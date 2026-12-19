@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 — 2026-12-19
+
+- Rules 6 and 7 now specify cache verification across A → B → A, failed updates,
+  versioned storage, old-client protection and service worker cleanup.
+- A separate `webapp7-cachekit-0.6.0.zip` contains a Python CLI, the Aside browser
+  rehearsal, synthetic previews and JavaScript modules for update checks, storage
+  migration and public worker caches. The repository also provides an opt-in GitHub
+  Action. Only a complete `verify` run can approve the declared preview scope.
+- One checksum list covers both reproducible ZIPs. The installed plugin still contains
+  nine text files and one PNG icon, without scripts, hooks or background network access.
+  Host prompts remain `/webapp7:webapp7`, `$webapp7:webapp7` and `/webapp7`.
+- Use separate live tests for private data, CDN locations and installed mobile sessions.
+  Passing a rehearsal cannot guarantee the absence of all cache issues.
+
 ## 0.5.0 — 2026-12-12
 
 - Test Android install prompts before installation. Cover dismissal, missing events,

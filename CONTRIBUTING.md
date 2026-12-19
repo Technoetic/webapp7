@@ -23,6 +23,8 @@ three-host plugin packaging are welcome.
    python -m unittest discover -s tests -v
    python tools/generate_art.py --check
    python tools/build_release_zip.py --check-temp
+   python tools/build_cache_release.py --check-temp
+   node --test tests/runtime.test.mjs
    ```
 
 6. Before a release, run `python tools/verify_hosts.py` with trusted, installed CLI binaries.
@@ -31,7 +33,13 @@ three-host plugin packaging are welcome.
    Report CLI versions, registration and file matches separately from live agent or device tests.
 7. Check that both READMEs point to the new release and that the release notes preserve the
    literal `$webapp7:webapp7` prompt. Pass a UTF-8 notes file to the release tool to avoid shell
-   expansion. Compare the published ZIP and checksum with the tag build.
+   expansion. Build both ZIPs with `python tools/build_cache_release.py --out dist`. Compare
+   each published ZIP and `SHA256SUMS.txt` with a clean build of the tag.
+8. Keep executable cache checks outside the host plugin. Use Node.js 22 or 24 for the runtime
+   tests. Run `python -I -B cachekit/gate.py demo` with and without `--worker` in a trusted
+   Aside session. Include the actual results separately from hosted CI. Confirm that
+   `--fault version` and `--fault missing` both block. Use only synthetic builds and
+   test data. Review the [companion contract](cachekit/README.md) before making changes.
 
 ## Style and hygiene
 

@@ -61,6 +61,41 @@ Handle version-check network failures, timeouts, and invalid responses gracefull
 
 Application data can change even while the app build stays identical. Never reload the entire document merely because data changed. Fetch fresh data on navigation, user refresh, or other appropriate triggers using matching server cache policies. Request API endpoints via same-origin **absolute paths or absolute URLs** (for example `new URL('/api/orders', location.origin)` with `cache: 'no-store'`, respecting any configured subpath base) so nested screen URLs do not produce broken relative API paths. Maintain auth/permission checks and response validation, and distinguish data-fetch failures from app build updates in the UI.
 
+### Persistent local data during an upgrade
+
+Separate replaceable caches, schema-versioned records, unsent work and credentials.
+Partition by application and account. Use an opaque account key and check the active
+account before reading, migrating, exposing or writing a value. Never flush origin-wide
+storage to fix an update. Coordinate localStorage writers across tabs, apply ordered
+migration steps to a copy, validate the value and commit in one replacement. A failed
+migration, quota error, unknown user or newer schema must preserve the previous record.
+Run IndexedDB upgrades inside one version-change transaction. Handle blocked upgrades,
+close obsolete connections and let a failed transaction abort. Verify rollback using
+newer data, including a recovery path for an older client that cannot write it safely.
+
+### Release evidence for cache-sensitive changes
+
+1. Pin the builds and the full JS/CSS graph from the trusted build output. Include lazy
+   imports and retain the previous assets on the candidate. Check actual HTTP status,
+   MIME, bytes, build IDs, validators and shared-cache headers on both previews. Send
+   the old ETag to the candidate and reject a stale 304. Exercise an API version canary
+   with synthetic data, then test private routes in an approved account environment.
+2. Keep A open, change delivery to B, navigate the clean tab to a deep link and open a
+   fresh tab. Observe the actual document replacement, loaded bundle, stylesheet, URL
+   and data. Preserve another tab's draft, saves and edits arriving during a check.
+   Simulate a failed version lookup, recover, roll back to A, then inject stale entry
+   HTML. Bound repeated transitions in the same tab and provide a usable retry path.
+3. For an instrumented pair use the separate
+   [v0.6.0 companion and preview contract](https://github.com/Technoetic/webapp7/blob/v0.6.0/cachekit/README.md).
+   Run `python -I -B cachekit/gate.py verify before.json after.json` from the extracted root.
+   Record both IDs, declared scope, exact checks and exit status. Its HTTP checks use
+   the declared previews. Browser steps replay the checked responses on loopback.
+   Require all applicable checks before promotion. Where the app needs a different
+   test harness, require equivalent observations and document the remaining gaps.
+4. Require independent checks on the actual delivery path for regional CDN behavior,
+   personalized responses, private storage and the device matrix. Never extend a sample
+   pass or a single preview result to a claim about all users.
+
 ## 7. Installable web app on iOS and Android (PWA baseline)
 
 When the product ships an installable web app, meet this baseline on both platforms. Apply it on request or when the product is meant to be installed; a plain website is not required to satisfy it.
@@ -78,6 +113,14 @@ When the product ships an installable web app, meet this baseline on both platfo
 - **Account isolation.** Allowlist public resources for Cache Storage. Exclude personalized HTML, authenticated API responses and credentials, even when HTTP caching is disabled. On sign-out or account switch, clear private views across tabs, invalidate pending responses and lock or purge account-specific storage. Verify the active account before restoring drafts or replaying writes, including after offline launch or BFCache restoration.
 - **Saves.** Show whether data is local, pending sync or confirmed. Retry idempotently on reconnect under the original account. Require confirmation from the intended store before reporting success.
 - **Multiple tabs.** Detect `registration.waiting` and `controllerchange` alongside Rule 6's build comparison. Check every affected client before forced activation or takeover. Defer `skipWaiting` and `clients.claim` if any client has edits, a save in flight or unknown state. Keep prior-build assets available while older clients can still request them. The active worker must revalidate online HTML and pass through requests for new assets even while the next worker waits. Let each clean client load its intended full document on its next navigation. Never reload every tab on a worker event.
+
+### Verify worker transitions in both directions
+
+In addition to the two-client check below, confirm that a waiting worker keeps the old
+cache available. After the old clients retire naturally, verify the new controller and
+removal of only the obsolete, app-owned public cache. Repeat on rollback. Leave unrelated
+caches, other accounts and pending work intact. A broken install must leave the previous
+working version available. Test browser and installed sessions separately.
 
 ## Real-app acceptance matrix
 
