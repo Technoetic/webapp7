@@ -7,7 +7,7 @@
 
 <div align="center">
 
-<a href="https://github.com/Technoetic/webapp7/releases/tag/v0.5.0"><img src="docs/art/badges/release.svg" alt="Release v0.5.0"></a>
+<a href="https://github.com/Technoetic/webapp7/releases/tag/v0.6.0"><img src="docs/art/badges/release.svg" alt="Release v0.6.0"></a>
 <a href="LICENSE"><img src="docs/art/badges/license.svg" alt="License MIT"></a>
 <a href="https://github.com/Technoetic/webapp7/actions/workflows/ci.yml"><img src="https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <a href="#-설치"><img src="docs/art/badges/hosts.svg" alt="Hosts: agy, Claude, Codex"></a>
@@ -15,30 +15,32 @@
 <a href="#-웹앱-7원칙"><img src="docs/art/badges/principles.svg" alt="Principles: 7 (6 + PWA)"></a>
 <a href="#-제7원칙-설치형-웹앱-ios안드로이드-pwa"><img src="docs/art/mdviz/badge-pwa.svg" alt="Rule 7: iOS & Android PWA"></a>
 <a href="#-실제-앱-합격-기준"><img src="docs/art/badges/checks.svg" alt="Real-app checks: 20"></a>
-<a href="tests/"><img src="docs/art/badges/tests.svg" alt="Tests: 40"></a>
-<a href="#-하는-일과-하지-않는-일"><img src="docs/art/badges/payload.svg" alt="Plugin payload: 10 files · 44 KiB"></a>
+<a href="tests/"><img src="docs/art/badges/tests.svg" alt="Tests: 89"></a>
+<a href="#-하는-일과-하지-않는-일"><img src="docs/art/badges/payload.svg" alt="Plugin payload: 10 files · 49 KiB"></a>
 
 </div>
 
 <p align="center">
-  <img src="docs/art/mdviz/hero.svg" width="880" alt="webapp7 v0.5.0 히어로 배너: 웹앱 7원칙(기본 6원칙 + iOS·안드로이드 PWA), 실제 앱 검증 20건, 3호스트, 자동 검사 40건, MIT.">
+  <img src="docs/art/mdviz/hero.svg" width="880" alt="webapp7 v0.6.0 히어로 배너: 웹앱 7원칙(기본 6원칙 + iOS·안드로이드 PWA), 실제 앱 검증 20건, 3호스트, 자동 검사 89건, MIT.">
 </p>
 
 <div align="center">
 
-[English README](README.md) · [변경 이력](CHANGELOG.md) · [보안](SECURITY.md) · [기여 안내](CONTRIBUTING.md) · [MIT 라이선스](LICENSE) · **v0.5.0**
+[English README](README.md) · [변경 이력](CHANGELOG.md) · [보안](SECURITY.md) · [기여 안내](CONTRIBUTING.md) · [MIT 라이선스](LICENSE) · **v0.6.0**
 
 </div>
 
 <p align="center">
-  <kbd>agy</kbd> <kbd>/webapp7</kbd> &nbsp;·&nbsp; <kbd>Claude Code</kbd> <kbd>/webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>Codex</kbd> <kbd>&#36;webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>외부 의존성 0개</kbd>
+  <kbd>agy</kbd> <kbd>/webapp7</kbd> &nbsp;·&nbsp; <kbd>Claude Code</kbd> <kbd>/webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>Codex</kbd> <kbd>&#36;webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>플러그인 외부 의존성 0개</kbd>
 </p>
 
 <p align="center">
-  <img src="docs/art/mdviz/kpi.svg" width="880" alt="webapp7 v0.5.0 핵심 지표: 7원칙(+1 PWA), 실제 앱 검증 20건(PWA 5건), 3호스트(단일 폴더), 플러그인 10개 파일(~44 KiB, 텍스트 + 아이콘 전용).">
+  <img src="docs/art/mdviz/kpi.svg" width="880" alt="webapp7 v0.6.0 핵심 지표: 7원칙(+1 PWA), 실제 앱 검증 20건(PWA 5건), 3호스트(단일 폴더), 플러그인 10개 파일(~49 KiB, 텍스트 + 아이콘 전용).">
 </p>
 
 ## 🧭 한눈에 보기
+
+**v0.6.0 새 기능** · 별도 실행 도구로 [배포와 롤백을 브라우저에서 미리 검증](cachekit/README.md)할 수 있습니다.
 
 경량 플러그인 폴더 하나(`plugins/webapp7/`)에 세 호스트의 매니페스트와 단일 스킬을 담았습니다.
 세 호스트 모두 동일한 영문 정본 `SKILL.md`와 두 참고 문서(`references/motion.md`는 모션이 해당할 때만 읽기)를
@@ -131,6 +133,32 @@ flowchart LR
   <img src="docs/art/rule6-sequence.svg" width="840" alt="열려 있던 빌드 A 탭이 빌드 B 배포 후 버전 확인을 거쳐 안전한 전체 문서 전환, 초안·저장 보호, 네트워크 실패 유지의 세 분기로 동작하는 시퀀스 다이어그램.">
 </p>
 
+### 배포 전 로컬 캐시 검사
+
+[캐시 검증 도구](cachekit/README.md)는 두 버전의 미리보기 서버 응답을 빌드 원본과 대조합니다.
+이어 실제 브라우저에서 기존 A 탭과 새 탭이 B로 전환되는지, A로 롤백되는지,
+버전 확인 실패나 오래된 HTML 때문에 새로고침이 반복되지 않는지 검사합니다.
+편집·저장소·서비스 워커를 사용하는 앱은 초안 보호, 저장 중 이동, 스키마 이전,
+서비스 워커 교체와 캐시 정리도 검사합니다.
+
+[별도 실행 도구 ZIP](https://github.com/Technoetic/webapp7/releases/download/v0.6.0/webapp7-cachekit-0.6.0.zip)을
+받아 릴리스의 SHA-256과 대조한 다음 압축을 풉니다. `cachekit/` 폴더가 보이는 위치에서
+실행합니다. 첫 명령은 Python 3.12만 필요합니다. 뒤의 두 명령은 실행 중인 Aside 브라우저와
+PATH에 등록한 Aside CLI가 필요합니다.
+
+```sh
+python -I -B cachekit/gate.py demo --http-only
+python -I -B cachekit/gate.py demo --worker
+python -I -B cachekit/gate.py verify --rollback rollback.json before.json after.json
+```
+
+마지막 명령은 [대상 앱에 맞춘 설정 파일과 시험용 빌드](cachekit/README.md)가 필요합니다.
+`verify`가 지정한 항목을 모두 통과해야 `releaseAllowed: true`가 나옵니다.
+[GitHub Action](action.yml)을 배포 작업에 연결하면 검사 실패 시 배포를 막을 수 있습니다.
+플러그인 설치만으로 앱이나 배포 설정이 바뀌지 않습니다. 신뢰할 수 있는 공개 시험용 빌드와
+가상 데이터만 사용하세요. 브라우저는 점검한 응답을 로컬에서 재현합니다.
+인증 후 화면, 실제 CDN 지점과 설치형 모바일 앱은 각 환경에서 별도 확인해야 합니다.
+
 ## 📲 제7원칙: 설치형 웹앱 (iOS·안드로이드 PWA)
 
 | 영역 | 요구 사항 |
@@ -206,7 +234,7 @@ $$
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/hero.png">
-    <img src="docs/art/hero.gif" width="840" alt="webapp7 v0.5.0 지표(7원칙, 3호스트, PWA 2플랫폼, 20개 실제 앱 검증, 자동 검사 40건, 2개 CI OS)를 1.2초 동안 한 번만 카운트업하는 모션 시연.">
+    <img src="docs/art/hero.gif" width="840" alt="webapp7 v0.6.0 지표(7원칙, 3호스트, PWA 2플랫폼, 20개 실제 앱 검증, 자동 검사 89건, 2개 CI OS)를 1.2초 동안 한 번만 카운트업하는 모션 시연.">
   </picture>
 </p>
 
@@ -223,8 +251,8 @@ agy plugin install https://github.com/Technoetic/webapp7/tree/main/plugins/webap
 ```
 
 > [!TIP]
-> 이 불변 릴리스에 고정하려면 `https://github.com/Technoetic/webapp7/tree/v0.5.0/plugins/webapp7`을 사용하세요.
-> [릴리스 v0.5.0](https://github.com/Technoetic/webapp7/releases/tag/v0.5.0)에 결정적 슬림 플러그인 ZIP과 `SHA256SUMS.txt`도 첨부되어 있습니다.
+> 이 불변 릴리스에 고정하려면 `https://github.com/Technoetic/webapp7/tree/v0.6.0/plugins/webapp7`을 사용하세요.
+> [릴리스 v0.6.0](https://github.com/Technoetic/webapp7/releases/tag/v0.6.0)에 플러그인 ZIP, 캐시 검증 도구 ZIP과 `SHA256SUMS.txt`가 있습니다.
 
 ### 🤖 Claude Code
 
@@ -265,17 +293,19 @@ codex plugin add webapp7@technoetic-webapp7
   지침 전달을 뜻할 뿐 준수 자체를 보장하지 않습니다.
 
 > [!CAUTION]
-> 배포 ZIP에는 **텍스트 파일 9개와 PNG 아이콘 1개**가 들어갑니다. 일반 빌드와 재현성 검사 모두 추가·누락·링크 파일을
+> 플러그인 ZIP에는 **텍스트 파일 9개와 PNG 아이콘 1개**가 들어갑니다. 일반 빌드와 재현성 검사 모두 추가·누락·링크 파일을
 > 발견하면 중단합니다. 개발 도구는 `plugins/webapp7/` 밖에 둡니다.
 
 ## 🧪 저장소 검증
 
-저장소 루트에서 Python 3.12로 지침과 배포 파일, 도구를 검사합니다. 실제 앱 검증 20건은 대상 앱에서 별도로 수행합니다.
+저장소 루트에서 Python 3.12와 Node.js 22 또는 24로 지침과 배포 파일, 도구를 검사합니다. 실제 앱 검증 20건은 대상 앱에서 별도로 수행합니다.
 
 ```sh
 python -m unittest discover -s tests -v
 python tools/generate_art.py --check
 python tools/build_release_zip.py --check-temp
+python tools/build_cache_release.py --check-temp
+node --test tests/runtime.test.mjs
 ```
 
 신뢰할 수 있는 CLI가 설치되어 있으면 `python tools/verify_hosts.py`로 각 호스트의 임시 프로필에 로컬 사본을 설치하고
@@ -307,6 +337,8 @@ webapp7/                          ← 저장소 루트
 │       ├── hero.png              ← prefers-reduced-motion용 최종 프레임 정지 PNG
 │       ├── motion-curve.svg      ← ease-out 곡선 및 6타일 시차 타임라인 도식
 │       └── rule6-sequence.svg    ← 제6원칙 열린 탭 무중단 배포 전환 시퀀스 도식
+├── action.yml                    ← 신뢰하는 실행 환경에서 선택적으로 연동하는 배포 검사
+├── cachekit/                     ← 별도 CLI, 브라우저 시험, 앱 연동 모듈
 ├── plugins/                      ← 설치형 플러그인 패키지
 │   └── webapp7/                  ← 3호스트 공용 단일 플러그인 (10개 파일: 텍스트 + 아이콘)
 │       ├── .claude-plugin/       ← Claude Code 매니페스트 폴더
@@ -318,18 +350,21 @@ webapp7/                          ← 저장소 루트
 │       └── README.md             ← 플러그인 폴더 단독 안내
 ├── tests/                        ← 자동 검증 테스트 스위트
 │   ├── test_contracts.py         ← 실제 앱 검증 항목과 필수 지침 검사
+│   ├── runtime.test.mjs          ← 화면 전환, 저장소, 워커 검사
+│   ├── test_cache_*.py           ← 미리보기, 브라우저 결과, 배포 파일 검사
 │   ├── test_plugin.py            ← 매니페스트·설치 문서·링크·그림·ZIP 검사
 │   ├── test_release_policy.py    ← 독립 패키지 빌드 검사
 │   └── test_verify_hosts.py      ← CLI 실패 상황 모의 검사
 ├── tools/                        ← Python 표준 라이브러리만 사용
 │   ├── templates/                ← README 배너와 핵심 지표 SVG 원본
+│   ├── build_cache_release.py    ← ZIP 두 개와 공통 체크섬 파일 생성
 │   ├── build_release_zip.py      ← 재현 가능한 플러그인 ZIP과 SHA256SUMS 생성
 │   ├── generate_art.py           ← README 그림 생성 및 비교
 │   └── verify_hosts.py           ← 로컬 CLI 등록 및 파일 대조
 
 ├── .gitattributes                ← LF 줄바꿈 강제 설정
 ├── .gitignore                    ← 로컬 캐시·임시 산출물 제외 설정
-├── CHANGELOG.md                  ← 버전별 변경 이력 (v0.1.0–v0.5.0)
+├── CHANGELOG.md                  ← 버전별 변경 이력 (v0.1.0–v0.6.0)
 ├── CODE_OF_CONDUCT.md            ← 커뮤니티 행동 강령
 ├── CONTRIBUTING.md               ← 기여 절차 및 로컬 검증 명령
 ├── LICENSE                       ← MIT 라이선스

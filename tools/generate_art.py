@@ -123,6 +123,8 @@ def collect_repo_metrics() -> dict[str, object]:
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
     )
 
+    runtime_tests = (ROOT / "tests/runtime.test.mjs").read_text(encoding="utf-8")
+    test_count += len(re.findall(r"(?m)^test\(", runtime_tests))
     ci_text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     os_match = re.search(r"os:\s*\[([^\]]+)\]", ci_text)
     ci_os_count = len([x.strip() for x in os_match.group(1).split(",") if x.strip()]) if os_match else 2

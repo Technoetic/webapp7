@@ -1,4 +1,4 @@
 interface:
   display_name: "webapp7 · Seven Web-App Principles"
-  short_description: "Six core web-app rules and optional PWA guidance"
-  default_prompt: "$webapp7:webapp7 Review this app against the six core rules and optional Rule 7 for installable PWAs. Separate verified findings from untested behavior."
+  short_description: "Six web-app rules, cache checks and optional PWA guidance"
+  default_prompt: "$webapp7:webapp7 Review this app against the six core rules and optional Rule 7 for installable PWAs. Check cache behavior across deployment and rollback. Separate verified findings from untested behavior."

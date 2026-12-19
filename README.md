@@ -7,7 +7,7 @@
 
 <div align="center">
 
-<a href="https://github.com/Technoetic/webapp7/releases/tag/v0.5.0"><img src="docs/art/badges/release.svg" alt="Release v0.5.0"></a>
+<a href="https://github.com/Technoetic/webapp7/releases/tag/v0.6.0"><img src="docs/art/badges/release.svg" alt="Release v0.6.0"></a>
 <a href="LICENSE"><img src="docs/art/badges/license.svg" alt="License MIT"></a>
 <a href="https://github.com/Technoetic/webapp7/actions/workflows/ci.yml"><img src="https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <a href="#-install"><img src="docs/art/badges/hosts.svg" alt="Hosts: agy, Claude, Codex"></a>
@@ -15,30 +15,32 @@
 <a href="#-the-seven-principles"><img src="docs/art/badges/principles.svg" alt="Principles: 7 (6 + PWA)"></a>
 <a href="#-rule-7-installable-pwa-ios--android"><img src="docs/art/mdviz/badge-pwa.svg" alt="Rule 7: iOS & Android PWA"></a>
 <a href="#-real-app-acceptance-checks"><img src="docs/art/badges/checks.svg" alt="Real-app checks: 20"></a>
-<a href="tests/"><img src="docs/art/badges/tests.svg" alt="Tests: 40"></a>
-<a href="#-what-the-plugin-does-and-does-not-do"><img src="docs/art/badges/payload.svg" alt="Plugin payload: 10 files · 44 KiB"></a>
+<a href="tests/"><img src="docs/art/badges/tests.svg" alt="Tests: 89"></a>
+<a href="#-what-the-plugin-does-and-does-not-do"><img src="docs/art/badges/payload.svg" alt="Plugin payload: 10 files · 49 KiB"></a>
 
 </div>
 
 <p align="center">
-  <img src="docs/art/mdviz/hero.svg" width="880" alt="webapp7 v0.5.0 hero banner: 7 Web-App Principles — six core rules plus optional iOS and Android PWA, 20 real-app checks, 3 AI hosts, 40 automated tests, MIT.">
+  <img src="docs/art/mdviz/hero.svg" width="880" alt="webapp7 v0.6.0 hero banner: 7 Web-App Principles — six core rules plus optional iOS and Android PWA, 20 real-app checks, 3 AI hosts, 89 automated tests, MIT.">
 </p>
 
 <div align="center">
 
-[한국어 README](README.ko.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · **v0.5.0**
+[한국어 README](README.ko.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · **v0.6.0**
 
 </div>
 
 <p align="center">
-  <kbd>agy</kbd> <kbd>/webapp7</kbd> &nbsp;·&nbsp; <kbd>Claude Code</kbd> <kbd>/webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>Codex</kbd> <kbd>&#36;webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>0 external deps</kbd>
+  <kbd>agy</kbd> <kbd>/webapp7</kbd> &nbsp;·&nbsp; <kbd>Claude Code</kbd> <kbd>/webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>Codex</kbd> <kbd>&#36;webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>plugin · 0 external deps</kbd>
 </p>
 
 <p align="center">
-  <img src="docs/art/mdviz/kpi.svg" width="880" alt="webapp7 v0.5.0 snapshot KPI strip: 7 principles (+1 PWA), 20 real-app acceptance checks (5 PWA), 3 AI hosts from one folder, and 10 plugin files (~44 KiB, text + icon only).">
+  <img src="docs/art/mdviz/kpi.svg" width="880" alt="webapp7 v0.6.0 snapshot KPI strip: 7 principles (+1 PWA), 20 real-app acceptance checks (5 PWA), 3 AI hosts from one folder, and 10 plugin files (~49 KiB, text + icon only).">
 </p>
 
 ## 🧭 At a glance
+
+**New in v0.6.0** · [Rehearse a deployment and rollback in a browser](cachekit/README.md) with the optional companion.
 
 One lightweight plugin folder (`plugins/webapp7/`) carries a manifest for each host and a single skill.
 All three hosts receive the same English canonical `SKILL.md` and two reference guides (`references/motion.md`
@@ -131,6 +133,32 @@ Full-document transition condition for target URL `u`:
   <img src="docs/art/rule6-sequence.svg" width="840" alt="Sequence diagram of Rule 6 showing open tab build A checking a fresh same-origin version endpoint after build B deploys, with three branches: clean full-document reload, dirty/saving protection, and graceful network failure fallback.">
 </p>
 
+### Check a deployment before promotion
+
+Use the [cache verification companion](cachekit/README.md) for an executable check.
+It compares the A/B previews with your build outputs and tests a clean transition,
+a new tab, failed version checks, retained assets, rollback and repeated stale HTML
+in a real browser. Declare editing, storage or worker support to exercise draft and
+save protection, schema migrations and worker handover in both directions.
+
+Download the [separate companion ZIP](https://github.com/Technoetic/webapp7/releases/download/v0.6.0/webapp7-cachekit-0.6.0.zip),
+check its SHA-256 against the release and extract it. Run from the directory containing
+`cachekit/`. The first command needs Python 3.12. The other two also require an available
+Aside desktop session with the native CLI on PATH.
+
+```sh
+python -I -B cachekit/gate.py demo --http-only
+python -I -B cachekit/gate.py demo --worker
+python -I -B cachekit/gate.py verify --rollback rollback.json before.json after.json
+```
+
+The last command needs [your own plans and instrumented test builds](cachekit/README.md).
+Only a complete `verify` result can report `releaseAllowed: true`. The [GitHub Action](action.yml)
+lets an authorized runner block promotion on failure. Use trusted public previews and
+synthetic records. Browser checks replay the inspected responses locally. Check private
+flows, live CDN locations and installed mobile sessions independently. A plugin install
+alone does not enable the runtime or change any deployment job.
+
 ## 📲 Rule 7: Installable PWA (iOS & Android)
 
 | Area | Requirement |
@@ -206,7 +234,7 @@ $$
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/hero.png">
-    <img src="docs/art/hero.gif" width="840" alt="Live demonstration of the play-once cubic ease-out count-up rule showing webapp7 v0.5.0 metrics: 7 principles, 3 hosts, 2 PWA platforms, 20 real-app checks, 40 automated tests, and 2 CI platforms.">
+    <img src="docs/art/hero.gif" width="840" alt="Live demonstration of the play-once cubic ease-out count-up rule showing webapp7 v0.6.0 metrics: 7 principles, 3 hosts, 2 PWA platforms, 20 real-app checks, 89 automated tests, and 2 CI platforms.">
   </picture>
 </p>
 
@@ -223,8 +251,8 @@ agy plugin install https://github.com/Technoetic/webapp7/tree/main/plugins/webap
 ```
 
 > [!TIP]
-> Pin to this immutable release: `https://github.com/Technoetic/webapp7/tree/v0.5.0/plugins/webapp7`
-> (a deterministic slim plugin ZIP + `SHA256SUMS.txt` are also attached to [Release v0.5.0](https://github.com/Technoetic/webapp7/releases/tag/v0.5.0)).
+> Pin to this immutable release: `https://github.com/Technoetic/webapp7/tree/v0.6.0/plugins/webapp7`
+> (the slim plugin ZIP, optional cache tool ZIP and `SHA256SUMS.txt` are attached to [Release v0.6.0](https://github.com/Technoetic/webapp7/releases/tag/v0.6.0)).
 
 ### 🤖 Claude Code
 
@@ -265,18 +293,20 @@ none, it explains the rules and invocation without creating an app.
   Skill discovery proves delivery, not guaranteed agent compliance.
 
 > [!CAUTION]
-> The release ZIP contains **nine text files and one PNG icon**. Both build modes reject extra,
+> The plugin ZIP contains **nine text files and one PNG icon**. Both build modes reject extra,
 > missing or linked files. Keep developer tools outside `plugins/webapp7/`.
 
 ## 🧪 Verify a checkout
 
-Run these checks from the repository root with Python 3.12. The suite checks the instructions,
+Run these checks from the repository root with Python 3.12 and Node.js 22 or 24. The suite checks the instructions,
 release files and tools. The 20 app scenarios still require testing against an actual app.
 
 ```sh
 python -m unittest discover -s tests -v
 python tools/generate_art.py --check
 python tools/build_release_zip.py --check-temp
+python tools/build_cache_release.py --check-temp
+node --test tests/runtime.test.mjs
 ```
 
 With trusted CLIs installed, `python tools/verify_hosts.py` installs a temporary local copy for
@@ -308,6 +338,8 @@ webapp7/                          ← Repository root
 │       ├── hero.png              ← Static final-frame PNG for prefers-reduced-motion
 │       ├── motion-curve.svg      ← Ease-out timing curve & staggered tile diagram
 │       └── rule6-sequence.svg    ← Rule 6 open-tab deployment update sequence diagram
+├── action.yml                    ← Optional deployment check for trusted runners
+├── cachekit/                     ← Separate CLI, browser rehearsal and runtime modules
 ├── plugins/                      ← Installable plugin packages
 │   └── webapp7/                  ← 3-host plugin payload (10 files: text + 1024x1024 icon)
 │       ├── .claude-plugin/       ← Claude Code manifest directory
@@ -319,18 +351,21 @@ webapp7/                          ← Repository root
 │       └── README.md             ← Standalone plugin-folder guide
 ├── tests/                        ← Automated verification suite
 │   ├── test_contracts.py         ← Acceptance rows and critical instructions
+│   ├── runtime.test.mjs          ← Navigation, storage and worker tests
+│   ├── test_cache_*.py           ← Preview, browser report and release checks
 │   ├── test_plugin.py            ← Manifests, installation docs, links, art and ZIP
 │   ├── test_release_policy.py    ← Standalone package checks
 │   └── test_verify_hosts.py      ← CLI failure cases using simulated hosts
 ├── tools/                        ← Python standard library only
 │   ├── templates/                ← README banner and snapshot SVG sources
+│   ├── build_cache_release.py    ← Both ZIPs with one checksum list
 │   ├── build_release_zip.py      ← Deterministic plugin ZIP and SHA256SUMS
 │   ├── generate_art.py           ← Generate and compare README assets
 │   └── verify_hosts.py           ← Local CLI registration and file checks
 
 ├── .gitattributes                ← LF line-ending enforcement rules
 ├── .gitignore                    ← Ignored local build & cache artifacts
-├── CHANGELOG.md                  ← Versioned release history (v0.1.0–v0.5.0)
+├── CHANGELOG.md                  ← Versioned release history (v0.1.0–v0.6.0)
 ├── CODE_OF_CONDUCT.md            ← Community participation standards
 ├── CONTRIBUTING.md               ← Contribution workflow & verification commands
 ├── LICENSE                       ← MIT License

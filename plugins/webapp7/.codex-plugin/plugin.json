@@ -1,8 +1,8 @@
 {
   "name": "webapp7",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
-  "description": "Seven web-app principles for building and reviewing apps. Six core rules cover JavaScript modules, layered CSS, screen and service boundaries, asynchronous data, navigation and safe updates in open tabs. Optional Rule 7 covers installable PWAs on iOS and Android. Motion guidance covers count-ups and scroll animations.",
+  "description": "Seven web-app principles for building and reviewing apps. Six core rules cover JavaScript modules, layered CSS, screen and service boundaries, asynchronous data, navigation and safe updates in open tabs. Includes guidance for the separate cache verification tool. Optional Rule 7 covers installable PWAs on iOS and Android. Motion guidance covers count-ups and scroll animations.",
   "author": {
     "name": "Technoetic"
   },
@@ -11,13 +11,13 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "webapp7",
-    "shortDescription": "Six core web-app rules and optional PWA guidance",
+    "shortDescription": "Six web-app rules, cache checks and optional PWA guidance",
     "developerName": "Technoetic",
     "category": "Productivity",
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/icon.png",
     "defaultPrompt": [
-      "Review this app against the six core rules and optional Rule 7 for installable PWAs. Separate verified findings from untested behavior."
+      "Review this app against the six core rules and optional Rule 7 for installable PWAs. Check cache behavior across deployment and rollback. Separate verified findings from untested behavior."
     ]
   }
 }

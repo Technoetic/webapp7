@@ -12,6 +12,11 @@ The same folder installs on Antigravity CLI (`plugin.json`), Claude Code (`.clau
 and Codex (`.codex-plugin/plugin.json`). The package contains nine text files and one PNG icon. It ships
 no scripts, hooks or MCP servers and makes no network calls. MIT licensed.
 
+For deployment rehearsals the skill links to the
+[separate cache verification tool](https://github.com/Technoetic/webapp7/blob/v0.6.0/cachekit/README.md).
+It checks trusted A/B previews and rollback in a browser when explicitly run. Installing
+the skill does not install this tool or change your app, server or deployment pipeline.
+
 ## Install
 
 Claude Code 2.1.275 or later, in one step inside a session:
@@ -24,7 +29,7 @@ Other hosts and versions:
 
 ```sh
 claude plugin marketplace add Technoetic/webapp7 && claude plugin install webapp7@technoetic-webapp7
-agy plugin install https://github.com/Technoetic/webapp7/tree/v0.5.0/plugins/webapp7
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.6.0/plugins/webapp7
 codex plugin marketplace add Technoetic/webapp7 && codex plugin add webapp7@technoetic-webapp7
 ```
 

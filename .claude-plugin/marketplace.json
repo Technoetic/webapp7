@@ -8,8 +8,8 @@
     {
       "name": "webapp7",
       "source": "./plugins/webapp7",
-      "description": "Seven web-app principles for building and reviewing apps. Six core rules cover JavaScript modules, layered CSS, screen and service boundaries, asynchronous data, navigation and safe updates in open tabs. Optional Rule 7 covers installable PWAs on iOS and Android. Motion guidance covers count-ups and scroll animations.",
-      "version": "0.5.0"
+      "description": "Seven web-app principles for building and reviewing apps. Six core rules cover JavaScript modules, layered CSS, screen and service boundaries, asynchronous data, navigation and safe updates in open tabs. Includes guidance for the separate cache verification tool. Optional Rule 7 covers installable PWAs on iOS and Android. Motion guidance covers count-ups and scroll animations.",
+      "version": "0.6.0"
     }
   ]
 }

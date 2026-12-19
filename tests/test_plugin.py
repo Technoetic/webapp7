@@ -19,7 +19,7 @@ INVISIBLE = {chr(c) for c in (
     0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2060, 0x2066, 0x2067, 0x2068,
     0x2069, 0x3164, 0xFFA0,
 )}
-TEXT_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".py", ".txt", ".svg", ".in"}
+TEXT_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".py", ".txt", ".svg", ".in", ".js", ".mjs"}
 TEXT_NAMES = {"LICENSE", ".gitattributes", ".gitignore"}
 # Catches local paths, profile folders, and e-mail addresses before a release.
 LEAK = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/](?![\\/])|[\\/]Users[\\/]|AppData|[\w.+-]+@[\w-]+\.[\w.]+")

@@ -1,0 +1,29 @@
+name: webapp7 cache gate
+description: Check two trusted public previews and rehearse a deployment and rollback in Aside.
+inputs:
+  before:
+    description: Checkout-relative path to the baseline JSON plan
+    required: true
+  after:
+    description: Checkout-relative path to the candidate JSON plan
+    required: true
+  rollback:
+    description: Optional plan for a prepared rollback origin retaining the candidate assets
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Require the HTTP checks and a real browser rehearsal
+      shell: bash
+      env:
+        WEBAPP7_BEFORE: ${{ inputs.before }}
+        WEBAPP7_AFTER: ${{ inputs.after }}
+        WEBAPP7_ROLLBACK: ${{ inputs.rollback }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$WEBAPP7_ROLLBACK" ]]; then
+          python -I -B "$GITHUB_ACTION_PATH/cachekit/gate.py" verify --rollback="$WEBAPP7_ROLLBACK" -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"
+        else
+          python -I -B "$GITHUB_ACTION_PATH/cachekit/gate.py" verify -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"
+        fi

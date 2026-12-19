@@ -4,6 +4,8 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 *.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
 *.svg text eol=lf
 *.txt text eol=lf
 LICENSE text eol=lf

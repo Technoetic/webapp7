@@ -74,6 +74,21 @@ identities, and fresh data requests as separate concerns. A query parameter on H
 does not invalidate imported assets. Do not add a service worker or polling dependency
 solely for this rule.
 
+### Cache verification before promotion
+
+When update behavior is in scope, inventory the entry documents, version signal, JS/CSS
+including lazy chunks, API caching, persistent data and any worker. Reuse existing guards
+and tests where they cover the same risks. For authorized deployments, require evidence
+from both HTTP delivery and an existing tab across A → B → A. Treat missing observations
+as unverified. Do not approve a release from static checks or a sample run alone.
+
+The [v0.6.0 cache companion](https://github.com/Technoetic/webapp7/blob/v0.6.0/cachekit/README.md)
+is a separate download. In an approved environment with trusted public test builds, run
+`python -I -B cachekit/gate.py verify before.json after.json`. Require a successful exit
+and `releaseAllowed: true` for the declared scope. Report each uncovered route, origin,
+device and authenticated flow separately. Never install or run tools on a review-only
+request without authorization.
+
 ## Optional: count-up and scroll animations
 
 Only for landing, portfolio, and introduction pages, KPI summaries, or when the user asks;
