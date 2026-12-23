@@ -1,6 +1,7 @@
 name: macOS
 
 # Apart from CI, because GitHub sometimes has no computer with macOS for a quarter of an hour and then cancels the job.
+# There are more of them with an Intel processor than with one from Apple.
 # Start it again with: gh run rerun RUN --failed
 on:
   pull_request:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   tests:
     name: Tests on Python ${{ matrix.python }} and Node ${{ matrix.node }} (macOS)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 20
     strategy:
       fail-fast: false

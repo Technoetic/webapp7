@@ -131,7 +131,7 @@ class Readmes(unittest.TestCase):
         flows = "".join((ROOT / ".github/workflows" / name).read_text(encoding="utf-8") for name in ("ci.yml", "macos.yml"))
         python = sorted(int(minor) for minor in set(re.findall(r"python: '3\.(\d+)'", flows)))
         node = sorted(int(major) for major in set(re.findall(r"node: '(\d+)'", flows)))
-        self.assertEqual({*re.findall(r"runs-on: (\w+)-latest|os: (\w+)-latest", flows)}, {("ubuntu", ""), ("macos", ""), ("", "ubuntu"), ("", "windows")})
+        self.assertEqual({*re.findall(r"(?:runs-on|os): ([a-z]+)-", flows)}, {"ubuntu", "windows", "macos"})
         self.assertIn(f"Python 3.{python[0]} to 3.{python[-1]} and Node.js {node[0]} to {node[-1]}", " ".join(PAGES["README.md"].split()))
         self.assertIn(f"Python 3.{python[0]}–3.{python[-1]}, Node.js {node[0]}–{node[-1]}", " ".join(PAGES["README.ko.md"].split()))
         for browser in ("chrome", "edge", "firefox"):
