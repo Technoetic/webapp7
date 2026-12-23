@@ -1169,6 +1169,13 @@
   "new": "freedom += len(side)"
  },
  {
+  "id": "m18",
+  "file": "evals/summarize.py",
+  "what": "Old rows after a failed search count as cleared",
+  "old": "search[\"rows\"] == 0",
+  "new": "True"
+ },
+ {
   "id": "k01",
   "file": "plugins/webapp7/skills/webapp7/SKILL.md",
   "what": "The guide allows a forced reload",

@@ -337,7 +337,7 @@ const parts = {
       const state = await look(tab);
       await rules(tab, []);
       return { rows: state.rows, text: state.text, again: await tab.evaluate(() =>
-        [...document.querySelectorAll('main button, main a')].some(e => /다시|재시도|retry|again/i.test(e.innerText))) };
+        [...document.querySelectorAll('button,a')].some(e => /다시|재시도|retry|again/i.test(e.innerText))) };
     });
   },
 

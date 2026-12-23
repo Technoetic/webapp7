@@ -210,9 +210,17 @@ class Repository(unittest.TestCase):
         self.assertEqual(set(jobs) - set(needed), {"verify", "provenance"})
         self.assertIn('= "' + " ".join(["success"] * len(needed)) + '"', ci)
 
+    def test_safari_leaves_no_browser_test_out(self):
+        """Its two jobs name the tests one by one."""
+        flow = (ROOT / ".github/workflows/macos.yml").read_text(encoding="utf-8")
+        named = re.findall(r"\btest_\w+", flow.partition("  safari:\n")[2].partition("    steps:\n")[0].partition("include:")[2])
+        self.assertEqual(sorted(named), sorted(re.findall(r"(?m)^    def (test_\w+)", (ROOT / "tests/test_browser.py").read_text(encoding="utf-8"))))
+
     def test_every_planted_fault_still_fits(self):
         faults = planted_faults.load()
-        self.assertGreater(len(faults), 150)
+        self.assertGreater(len(faults), 250)
+        self.assertIn("more than 250 times", PAGES["README.md"])
+        self.assertIn("250번 넘게", PAGES["README.ko.md"])
         broken = {fault["file"] for fault in faults}
         programs = {file.relative_to(ROOT).as_posix() for folder in ("cachekit", "tools", "plugins/webapp7/skills/webapp7/references")
                     for file in (ROOT / folder).rglob("*") if file.suffix in {".py", ".mjs", ".js", ".md"} and file in FILES}

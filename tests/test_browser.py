@@ -150,14 +150,19 @@ class BrowserTests(unittest.TestCase):
                     self.assertEqual((report["reason"], report.get("side")), wanted[name], report)
 
     def test_the_demo_and_its_faults(self):
+        self.demo((), lambda file: file != "runtime/worker.mjs")
+
+    def test_the_demo_with_a_worker_and_its_faults(self):
+        self.demo(("--worker",), lambda file: file == "runtime/worker.mjs")
+
+    def demo(self, extra, wanted):
         sys.path.insert(0, str(ROOT))
         from cachekit.demo import FAULTS as demo_faults
         with ThreadPoolExecutor(JOBS) as pool:
-            good = [pool.submit(gate, "demo", "--browser", BROWSER, *extra) for extra in ((), ("--worker",))]
-            bad = {name: pool.submit(gate, "demo", "--browser", BROWSER, "--fault", name) for name in demo_faults}
-            for run in good:
-                code, report = run.result()
-                self.assertEqual((code, report["status"], report["releaseAllowed"]), (0, "passed", False), report)
+            good = pool.submit(gate, "demo", "--browser", BROWSER, *extra)
+            bad = {name: pool.submit(gate, "demo", "--browser", BROWSER, "--fault", name) for name, (_, file, *_) in demo_faults.items() if wanted(file)}
+            code, report = good.result()
+            self.assertEqual((code, report["status"], report["releaseAllowed"]), (0, "passed", False), report)
             for name, run in bad.items():
                 with self.subTest(name):
                     code, report = run.result()

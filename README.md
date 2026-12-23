@@ -24,8 +24,10 @@ know which was which.
 | Time the agent needed | 5.0–14.9 min | **3.3–8.4 min** |
 <!-- /numbers -->
 
-The apps hold up better. The price is time, and code that reviewers find less simple.
-[All results](#measured) · [How it was measured, with the raw files](evals/README.md)
+The apps hold up better. The price is time, and code that reviewers find less simple. These twelve were made with
+0.7.0. The six with webapp7 had a fault that nobody had asked about: links to files and forms that the browser sends
+ended in “no screen at this address”. The guide of 0.7.1 repairs that. Six more apps made with it do both, and the
+first five rows, every time. [All results](#measured) · [How it was measured, with the raw files](evals/README.md)
 
 ## Install
 
@@ -49,6 +51,7 @@ codex plugin add webapp7@technoetic-webapp7
 agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.1/plugins/webapp7
 ```
 
+To stay on this version in Claude Code or Codex, add `Technoetic/webapp7@v0.7.1` in the first line instead.
 The plugin is thirteen text files and an icon: no program, no package, no account, nothing is sent anywhere.
 
 ## Use
@@ -64,8 +67,8 @@ reviewing one. To be sure, call it by name:
 
 Small changes need only [one page](plugins/webapp7/skills/webapp7/SKILL.md). For a new app the agent copies
 from [working code](plugins/webapp7/skills/webapp7/references/starter.md), the main files of an app with
-three screens. [The whole app](examples/starter/) has fewer than 500 lines and needs no package: `node build.mjs`,
-then `node server.mjs`, and it runs on port 3000.
+three screens. [The whole app](examples/starter/) has about 500 lines and needs no package. In `examples/starter`
+run `node build.mjs`, then `node server.mjs`, and open http://127.0.0.1:3000.
 
 ## The seven rules
 
@@ -84,6 +87,8 @@ The rules follow the project: with a framework the agent keeps its router, compo
 
 ### How an open tab gets the new version
 
+<img src="docs/art/open-tab.en.gif" width="440" alt="Four pictures of the example app. 1: someone is typing a note in version 1.0.0. 2: version 1.1.0 goes live, the tab stays as it is and says that a new version is ready. 3: the next screen, Summary, comes from version 1.1.0. 4: back at the ticket, still version 1.1.0, the unsaved text is still there.">
+
 ```mermaid
 flowchart TD
     A[Someone opens another screen] --> B[Load its data and ask the server for its version]
@@ -92,9 +97,9 @@ flowchart TD
     C --> E[Put typed text back where it was]
 ```
 
-An older version counts as another one, so a rollback works the same way. No banner, no forced reload, no
-“please press F5”. The [acceptance checks](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks)
-say how to try it by hand in your app.
+An older version counts as another one, so a rollback works the same way. No forced reload, no “please press F5”:
+the example app writes one line at the bottom. The [acceptance
+checks](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks) say how to try it by hand.
 
 ## Measured
 
@@ -130,9 +135,10 @@ What the program and the clock said, beside the table at the top:
 Every app, with or without the skill, opened each screen by its address, dropped late answers, saved once on
 a double click, answered 404 for missing files, and kept saved data over a restart.
 
-**What this does not show.** Twelve apps, one model (Claude Opus 5.6), one language, no framework. The reviewers
-were sessions of the same model, not people. Ten of the twelve saw that two of their four apps were alike. The first
-try missed our own limit for simplicity, so the guide became shorter. [Both tries and every weakness we know](evals/README.md).
+**What this does not show.** Twelve apps, one model (Claude Opus 5.6), one language, no framework. The questions of the
+program come from the rules of this skill. The reviewers were sessions of the same model, not people, and ten of the
+twelve saw that two of their four apps were alike. The intervals say how much they differ, not what more apps would
+bring. It was the second try, the first missed our limit for simplicity. [Both, and every weakness we know](evals/README.md).
 
 ## Check a deployment before it goes live
 
@@ -150,7 +156,7 @@ code 0 or a reason.
 ```
 
 It needs Python 3.11, Node.js 22 and Chrome, Edge, Firefox or Safari, as they are on the runners of GitHub Actions.
-Apps made with the starter pass without changes.
+Apps made with the starter pass without changes. [All steps with it](cachekit/README.md#all-steps-with-the-starter-app)
 
 ## When to use something else
 
@@ -165,23 +171,17 @@ Apps made with the starter pass without changes.
 ## Limits and safety
 
 - A skill is advice. The agent can still overlook a rule, so let it run the acceptance checks and read its report.
-- Apps made from the starter need Chrome or Edge 123, Firefox 124 or Safari 17.5, or newer.
+- Apps made from the starter need Chrome or Edge 123, Firefox 124 or Safari 17.5, or newer. It has no sign-in, and if
+  two people change the same record, the later save wins. The other text is shown before.
 - Notes on frameworks and hosts were checked on 2026-12-23 and will age.
 - `cachekit` cannot see a CDN in other places, phones, or a signed-in session. It starts code of your app, so
   run it only with code you trust. [More](SECURITY.md)
 
 ## Develop
 
-```sh
-python -m unittest discover -s tests       # the guide, the plugin, cachekit, the documents
-node --test tests/*.test.mjs               # the starter app, navigation, storage, service worker
-python tools/planted_faults.py             # break the programs on purpose: do the tests notice?
-python evals/summarize.py --check          # evals/results.json follows from the raw files
-python tools/show_results.py --check       # the numbers on this page follow from evals/results.json
-```
-
-CI runs the tests on Linux, Windows and macOS with Python 3.11 to 3.15 and Node.js 22 to 26, the planted faults on
-Linux, and the deployments in Chrome, Edge, Firefox and Safari. [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+CI runs the tests on Linux, Windows and macOS with Python 3.11 to 3.15 and Node.js 22 to 26, and the deployments in
+Chrome, Edge, Firefox and Safari. On Linux it also breaks the programs on purpose, more than 250 times, and looks
+whether the tests notice. [The commands](CONTRIBUTING.md#checks) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 | Folder | Content |
 |---|---|
@@ -192,7 +192,7 @@ Linux, and the deployments in Chrome, Edge, Firefox and Safari. [Contributing](C
 
 `tools/build_cache_release.py` makes the release files with the same bytes on every computer. To check a download:
 `gh release verify-asset v0.7.1 FILE --repo Technoetic/webapp7` and
-`gh attestation verify FILE --repo Technoetic/webapp7`.
+`gh attestation verify FILE --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.1`.
 
 ## Origin and license
 

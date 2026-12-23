@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -65,8 +66,9 @@ class EvaluationTests(unittest.TestCase):
 
     def test_sentences_with_numbers_in_the_report(self):
         text = (ROOT / "evals/README.md").read_text(encoding="utf-8")
-        parts = self.results["comparisons"].values()
-        without = [part["scores"]["overall"]["without"] for part in parts]
+        parts = self.results["comparisons"]
+        self.assertEqual([name for name, part in parts.items() if "scores" not in part], ["0.7.1/round-1/large", "0.7.1/round-1/small"])
+        without = [part["scores"]["overall"]["without"] for part in parts.values() if "scores" in part]
         self.assertIn(f"The apps without the skill got {min(without):.2f} to {max(without):.2f} points overall", text)
         with zipfile.ZipFile(ROOT / "evals/raw.zip") as archive:
             reviews = [json.loads(archive.read(name))["reviews"] for name in archive.namelist() if name.startswith("0.7.0/") and name.endswith("/scores.json")]
@@ -76,6 +78,11 @@ class EvaluationTests(unittest.TestCase):
         published = [app for name, part in self.results["comparisons"].items() if name.startswith(show_results.COMPARISON) for app in part["apps"]]
         self.assertEqual(len(published), 12)
         self.assertFalse(any(app["browser"]["staysOnTheScreenInstead"] for app in published))
+        self.assertIn("the new apps are about a fifth longer than those of 0.7.0", " ".join(text.split()))
+        for size in show_results.SIZES:
+            before, after = (statistics.mean(app["lines"]["browser"] + app["lines"]["server"] for app in parts[f"{name}/{size}"]["apps"] if app["skill"])
+                             for name in (show_results.COMPARISON, show_results.REPAIRED))
+            self.assertAlmostEqual(after / before, 1.2, delta=0.05)
 
     def test_a_step_that_went_wrong_is_no_answer(self):
         parts = {"basics": {"name": "r1", "step": {"error": "gone"}, "direct": {}}, "network": {"name": "r1"},
@@ -87,7 +94,7 @@ class EvaluationTests(unittest.TestCase):
         with zipfile.ZipFile(ROOT / "evals/raw.zip") as archive:
             whole = json.loads(archive.read(f"{AGAIN}/measures.json"))["r1"]
         summarize.measured(whole)
-        for part, step in [("network", "version_request"), ("network", "slow_version"), ("basics", "leave_note"), ("deployments", "deploy_note")]:
+        for part, step in [("network", "version_request"), ("network", "slow_version"), ("basics", "leave_note"), ("deployments", "deploy_note"), ("others", "file"), ("others", "failed_search")]:
             with self.subTest(step), self.assertRaisesRegex(ValueError, f"^r1: the step {step} ended with an error: gone$"):
                 summarize.measured({**whole, part: {**whole[part], step: {"error": "gone"}}})
 
@@ -135,7 +142,7 @@ class EvaluationTests(unittest.TestCase):
     def test_every_reviewer_read_two_apps_of_each_side(self):
         for name, part in self.results["comparisons"].items():
             skill = {app["app"]: app["skill"] for app in part["apps"]}
-            for review in part["reviews"]:
+            for review in part.get("reviews", []):
                 self.assertEqual(sorted(skill[app] for app in review["apps"].values()), [False, False, True, True], name)
 
     def test_reviewers_cannot_see_how_an_app_was_made(self):

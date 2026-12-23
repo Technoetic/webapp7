@@ -7,7 +7,7 @@
 
 Every comparison in raw.zip is a folder such as 0.7.0/round-2/small with the finished apps (apps/r1, apps/r2, …)
 and what the other programs wrote about them: sessions.json (make_apps.py), measures.json (measure.py), http.json
-(http.mjs) and scores.json (judge_apps.py).
+(http.mjs) and, if somebody read the code, scores.json (judge_apps.py).
 """
 from __future__ import annotations
 
@@ -61,14 +61,18 @@ class Steps(dict):
 
 def measured(parts):
     """What the browser saw. None means that the question does not arise, for example without a version file."""
-    basics, deployments, network = (Steps(parts[name]) for name in ("basics", "deployments", "network"))
-    for part in (basics, deployments, network):
+    basics, deployments, network, others = (Steps(parts.get(name, {})) for name in ("basics", "deployments", "network", "others"))
+    for part in (basics, deployments, network, others):
         if "fatal" in part:
             raise ValueError(f"{part.get('name')}: the measurement is not complete: {part['fatal']}")
     typed = [part[key]["kept"] for part in (basics, deployments) for key in part if key.startswith(("leave_", "deploy_"))]
     update = deployments["update"]["moves"]
     save = deployments["save_and_leave"]
     network["version_request"]  # If this step was lost, slow_version says that the app never asks.
+    later = {}
+    if others:  # The first apps were not asked these.
+        search = others["failed_search"]
+        later = {"opensAFile": others["file"]["ok"], "sendsAForm": others["form"]["ok"], "clearsTheRowsOfAFailedSearch": search["rows"] == 0, "offersToSearchAgain": search["again"]}
     return {
         "movesToTheNewBuild": update,
         # A tab that never took the new build cannot return to the old one.
@@ -82,6 +86,7 @@ def measured(parts):
         "savesOnceOnADoubleClick": basics["double_save"]["requests"] == 1,
         "opensEveryAddress": all(basics["direct"].values()),
         "msUsual": network["usual_time"]["ms"], "msSlowVersion": network["slow_version"]["ms"], "msNoVersion": network["no_version"]["ms"],
+        **later,
     }
 
 
@@ -95,12 +100,15 @@ def asked(answers):
 
 
 def comparison(folder):
-    measures, http, scores = (load(folder / name) for name in ("measures.json", "http.json", "scores.json"))
+    measures, http = (load(folder / name) for name in ("measures.json", "http.json"))
     apps = []
     for session in load(folder / "sessions.json"):
         name = session["app"]
         apps.append({"app": name, "skill": session["skill"], "called": session.get("called"), "seconds": session["seconds"], "usd": session["usd"], "lines": lines(folder / "apps" / name),
                      "browser": measured(measures[name]), "http": asked(http[name])})
+    if not (folder / "scores.json").is_file():
+        return {"apps": apps}
+    scores = load(folder / "scores.json")
     reviews = [{"apps": {letter: app["app"] for letter, app in review["apps"].items()},
                 "scores": {letter: {field: score[field] for field in FIELDS} for letter, score in review["answer"]["scores"].items()}}
                for review in scores["reviews"]]
@@ -151,7 +159,7 @@ def summarize(raw):
     for file in sorted(raw.rglob("sessions.json")):
         name = file.parent.relative_to(raw).as_posix()
         result["comparisons"][name] = comparison(file.parent)
-    rounds = sorted({name.rpartition("/")[0] for name in result["comparisons"]})
+    rounds = sorted({name.rpartition("/")[0] for name, part in result["comparisons"].items() if "reviews" in part})
     for name in rounds:
         result["together"][name] = together([value for key, value in result["comparisons"].items() if key.rpartition("/")[0] == name])
     return result
