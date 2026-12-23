@@ -4,6 +4,7 @@ import http.client
 import io
 import json
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -87,14 +88,14 @@ class Server(Fixture):
 
     def test_the_version_file_fails_or_is_late(self):
         stage = self.stage()
-        with rehearsal.serve(stage.answer, stage.switch) as (origin, _), patch.object(rehearsal.time, "sleep") as sleep:
+        with rehearsal.serve(stage.answer, stage.switch) as (origin, _), patch.object(stage.over, "wait") as wait:
             stage.switch({"version": "fail"})
             self.assertEqual(ask(origin, "/version.json")[0], 503)
             stage.switch({"version": "late"})
             self.assertEqual(ask(origin, "/orders")[0], 200)
-            sleep.assert_not_called()
+            wait.assert_not_called()
             self.assertEqual(ask(origin, "/version.json")[0], 200)
-            sleep.assert_called_once_with(3.0)
+            wait.assert_called_once_with(3.0)
 
     def test_a_save_is_answered_from_the_plan_and_nothing_is_written(self):
         self.a["save"] = {"button": "button", "request": "/api/note", "answer": {"id": 7}}
@@ -117,11 +118,33 @@ class Server(Fixture):
             waiting.join(30)
             self.assertEqual(answers, [200])
             stage.switch({"save": "hold"})
-            stage.closed = True  # the end of a run lets go of everything
+            stage.over.set()  # the end of a run lets go of everything
             self.assertEqual(ask(origin, "/api/note", "PUT", b"x")[0], 200)
         self.assertEqual([e["kind"] for e in stage.log], ["save", "other", "other", "other", "save", "save"])
         self.a["save"] = None
         self.assertEqual(self.stage().answer(type("Request", (), {"headers": {}}), "PUT", "/api/note").status, 405)
+
+    def test_no_thread_is_left_over(self):
+        """A browser keeps connections open, also in the middle of an answer. Python can crash if such a thread outlives the program."""
+        stage = self.stage()
+        before = threading.active_count()
+        idle = []
+        with rehearsal.serve(stage.answer, stage.switch) as (origin, _):
+            stage.switch({"version": "late"})
+            for path in ("/", "/version.json"):
+                connection = socket.create_connection(("127.0.0.1", int(origin.rpartition(":")[2])))
+                connection.sendall(f"GET {path} HTTP/1.1\r\nHost: {origin[7:]}\r\n\r\n".encode())
+                idle.append(connection)
+            for _ in range(600):
+                if len(stage.log) == 2 and stage.open == 1:
+                    break
+                time.sleep(0.05)
+            started = time.monotonic()
+            stage.over.set()
+        self.assertLess(time.monotonic() - started, 2.5)
+        self.assertEqual(threading.active_count(), before)
+        for connection in idle:
+            connection.close()
 
     def test_live_requests_go_to_the_server_of_the_build_without_cookies(self):
         seen = []

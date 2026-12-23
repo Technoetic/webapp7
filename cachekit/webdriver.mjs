@@ -5,6 +5,7 @@
 // Every run has its own empty browser profile. A "tab" is a window here: hidden tabs would slow their timers down.
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import http from 'node:http';
 import { createServer } from 'node:net';
 import path from 'node:path';
 
@@ -35,12 +36,19 @@ const driver = spawn(command, name === 'safari' ? ['-p', String(port)] : ['--por
 let missing = false;
 driver.on('error', () => { missing = true; });
 
+// Every command has its own connection: a driver may close an idle one at any time.
 async function send(method, address, body) {
-  const response = await fetch('http://127.0.0.1:' + port + address, {
-    method, body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json' },
+  const [status, text] = await new Promise((done, fail) => {
+    const request = http.request({ host: '127.0.0.1', port, method, path: address, agent: false, headers: { 'Content-Type': 'application/json' } }, response => {
+      const parts = [];
+      response.on('data', part => parts.push(part)).on('error', fail);
+      response.on('end', () => done([response.statusCode, Buffer.concat(parts).toString('utf8')]));
+    });
+    request.on('error', fail);
+    request.end(body && JSON.stringify(body));
   });
-  const { value } = await response.json();
-  if (!response.ok) throw new Error(value.error + ': ' + value.message);
+  const { value } = JSON.parse(text);
+  if (status !== 200) throw new Error(value.error + ': ' + value.message);
   return value;
 }
 

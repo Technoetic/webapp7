@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Turn the raw files of the comparisons into results.json, the numbers behind the READMEs.
 
-    python evals/summarize.py <folder with the raw files> [--check]
+    python evals/summarize.py            writes results.json from raw.zip
+    python evals/summarize.py --check    compares only
+    python evals/summarize.py --pack ../raw    makes raw.zip from a folder first
 
-The raw files are an attachment of the release, webapp7-evals-<version>.zip. Every comparison is a folder such as
-0.7.0/round-2/small with the finished apps (apps/r1, apps/r2, …) and what the other programs wrote about them:
-sessions.json (make_apps.py), measures.json (measure.py), http.json (http.mjs) and scores.json (judge_apps.py).
+Every comparison in raw.zip is a folder such as 0.7.0/round-2/small with the finished apps (apps/r1, apps/r2, …)
+and what the other programs wrote about them: sessions.json (make_apps.py), measures.json (measure.py), http.json
+(http.mjs) and scores.json (judge_apps.py).
 """
 from __future__ import annotations
 
@@ -14,6 +16,8 @@ import json
 from pathlib import Path
 import statistics
 import sys
+import tempfile
+import zipfile
 
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -21,6 +25,7 @@ if __name__ == "__main__" and not __package__:
 from evals.judge_apps import FIELDS, interval
 
 RESULTS = Path(__file__).resolve().parent / "results.json"
+RAW = RESULTS.with_name("raw.zip")
 CODE = {".js", ".mjs", ".css", ".html"}
 MADE = {"dist", "node_modules", "data"}  # written by the app itself
 
@@ -73,8 +78,7 @@ def asked(answers):
     return {
         "pageHasAnEtag": answers["etag"], "missingFileIs404": answers["missingFile"].startswith("404"), "missingApiIs404": answers["missingApi"].startswith("404"),
         "unknownScreen": answers["unknownScreen"], "keepsOldFiles": answers["oldFileAfterDeployment"] == 200,
-        "noticesABuildWithoutANewVersion": answers["sameVersionIsNoticed"], "refusesFiveMegabytes": answers["fiveMegabytes"].startswith("413"),
-        "savedAfterRestart": answers["savedAfterRestart"], "leaked": answers["leaked"],
+        "refusesFiveMegabytes": answers["fiveMegabytes"].startswith("413"), "savedAfterRestart": answers["savedAfterRestart"], "leaked": answers["leaked"],
     }
 
 
@@ -113,12 +117,27 @@ def summarize(raw):
     return result
 
 
+def pack(folder):
+    """The same folder always gives the same archive."""
+    with zipfile.ZipFile(RAW, "w") as archive:
+        for file in sorted(folder.rglob("*"), key=lambda path: path.relative_to(folder).as_posix()):
+            if file.is_file():
+                info = zipfile.ZipInfo(file.relative_to(folder).as_posix(), date_time=(2026, 12, 23, 0, 0, 0))
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                archive.writestr(info, file.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("raw", type=Path)
     parser.add_argument("--check", action="store_true", help="Compare with results.json and write nothing.")
+    parser.add_argument("--pack", type=Path, metavar="FOLDER", help="Make raw.zip from the raw files in this folder.")
     options = parser.parse_args(argv)
-    text = json.dumps(summarize(options.raw), ensure_ascii=False, indent=1) + "\n"
+    if options.pack:
+        pack(options.pack)
+    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(RAW) as archive:
+        archive.extractall(folder)
+        text = json.dumps(summarize(Path(folder)), ensure_ascii=False, indent=1) + "\n"
     if options.check:
         same = RESULTS.read_text(encoding="utf-8") == text
         print("OK: results.json follows from the raw files." if same else "ERROR: results.json differs from the raw files.")

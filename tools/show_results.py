@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Write the numbers of evals/results.json into both READMEs and draw their chart.
+
+    python tools/show_results.py            writes README.md, README.ko.md and docs/art/scores-*.svg
+    python tools/show_results.py --check    compares only
+
+The parts between <!-- numbers: NAME --> and <!-- /numbers --> belong to this program. Do not edit them by hand.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPARISON = "0.7.0/round-2"  # The guide of this version is the one that was measured there.
+SIZES = ("small", "large")
+READMES = {"en": "README.md", "ko": "README.ko.md"}
+
+# What a person using the app notices. (English, Korean, question to one app)
+NOTICED = [
+    ("An open tab gets the new version at the next screen change", "열려 있던 탭이 다음 화면에서 새 판으로 바뀜",
+     lambda app: app["browser"]["movesToTheNewBuild"] == 1),
+    ("After a rollback it returns to the old version the same way", "되돌리면 다음 화면에서 옛 판으로 돌아감",
+     lambda app: app["browser"]["movesBackToTheOldBuild"] == 1),
+    ("Typed text survives screen changes, a deployment and a failed save", "쓰던 글이 화면 이동·배포·저장 실패에도 남음",
+     lambda app: app["browser"]["keepsTypedText"]),
+    ("Leaving the screen does not cut off a save", "저장 중에 화면을 옮겨도 저장이 끊기지 않음",
+     lambda app: app["browser"]["waitsForARunningSave"]),
+    ("A failed load offers “Try again”", "불러오기에 실패하면 ‘다시 시도’가 나옴",
+     lambda app: app["browser"]["offersTryAgain"]),
+]
+# What the server does.
+SERVED = [
+    ("An unknown address answers with status 404", "없는 주소는 상태 404로 답함", lambda app: app["http"]["unknownScreen"].startswith("404")),
+    ("The page has an `ETag`", "페이지에 `ETag`가 있음", lambda app: app["http"]["pageHasAnEtag"]),
+    ("Files of the previous build stay after a deployment", "배포한 뒤에도 이전 판의 파일이 남음", lambda app: app["http"]["keepsOldFiles"]),
+    ("A body of 5 MB is refused with 413", "5 MB짜리 요청을 413으로 거절함", lambda app: app["http"]["refusesFiveMegabytes"]),
+    ("Brings a check of its own", "스스로 돌리는 검사가 딸려 있음", lambda app: app["lines"]["tests"] > 0),
+]
+# Both sides did these right every time. The tests hold that to be true.
+EQUAL = [
+    lambda app: app["browser"]["opensEveryAddress"], lambda app: app["browser"]["dropsTheOlderAnswer"],
+    lambda app: app["browser"]["savesOnceOnADoubleClick"], lambda app: app["http"]["missingFileIs404"],
+    lambda app: app["http"]["missingApiIs404"], lambda app: app["http"]["savedAfterRestart"],
+]
+# In the order of the difference, the whole at the end.
+JUDGED = [
+    ("robust", "Handles trouble", "문제 상황에 강함"), ("maintain", "Easy to extend", "고치고 더하기 쉬움"), ("meets", "Meets the request", "요구를 지킴"),
+    ("readable", "Easy to read", "읽기 쉬움"), ("simple", "No bigger than needed", "크기에 맞게 단순함"), ("overall", "Overall", "종합"),
+]
+WORDS = {
+    "en": {"with": "With webapp7", "without": "Without", "of": "{} of {}", "head": "Twelve apps, one agent"},
+    "ko": {"with": "webapp7 있음", "without": "없음", "of": "{1}개 중 {0}개", "head": "앱 12개, 같은 에이전트"},
+}
+THEMES = {
+    "light": {"text": "#1f2328", "quiet": "#59636e", "grid": "#d1d9e0", "with": "#257de0", "without": "#59636e", "page": "#ffffff"},
+    "dark": {"text": "#f0f6fc", "quiet": "#9198a1", "grid": "#3d444d", "with": "#338ced", "without": "#9198a1", "page": "#0d1117"},
+}
+FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Malgun Gothic', 'Apple SD Gothic Neo', Helvetica, Arial, sans-serif"
+
+
+class Facts:
+    def __init__(self, results):
+        self.parts = {size: results["comparisons"][f"{COMPARISON}/{size}"] for size in SIZES}
+        self.scores = results["together"][COMPARISON]
+        self.sides = {side: [app for part in self.parts.values() for app in part["apps"] if app["skill"] is side] for side in (True, False)}
+        self.reviewers = sum(len(part["reviews"]) for part in self.parts.values())
+
+    def count(self, question):
+        return [(sum(1 for app in self.sides[side] if question(app)), len(self.sides[side])) for side in (True, False)]
+
+    def span(self, size, value):
+        """Lowest and highest value of the apps with and without the skill."""
+        rows = []
+        for side in (True, False):
+            values = [value(app) for app in self.parts[size]["apps"] if app["skill"] is side]
+            rows.append((min(values), max(values)))
+        return rows
+
+
+def minutes(span, language):
+    low, high = (f"{value / 60:.1f}" for value in span)
+    return f"{low}–{high} min" if language == "en" else f"{low}~{high}분"
+
+
+def numbers(span, language):
+    return ("{:,}–{:,}" if language == "en" else "{:,}~{:,}").format(*span)
+
+
+def signed(value):
+    return f"{value:+.2f}".replace("-", "−")
+
+
+def table(rows, language):
+    words = WORDS[language]
+    lines = [f"| {words['head']} | {words['with']} | {words['without']} |", "|---|---:|---:|"]
+    return "\n".join(lines + [f"| {name} | {first} | {second} |" for name, first, second in rows])
+
+
+def counted(facts, questions, language):
+    rows = []
+    for english, korean, question in questions:
+        first, second = (WORDS[language]["of"].format(*pair) for pair in facts.count(question))
+        rows.append((english if language == "en" else korean, f"**{first}**" if first != second else first, second))
+    return rows
+
+
+def short(facts, language):
+    en = language == "en"
+    score = facts.scores
+    rows = counted(facts, NOTICED, language)
+    for name, label in (("overall", "Blind reviewers, overall, 1 to 5" if en else "누가 만들었는지 모르고 매긴 종합 점수(1~5)"),
+                        ("simple", "Blind reviewers, “no bigger than needed”" if en else "같은 심사의 ‘크기에 맞게 단순함’")):
+        first, second = score[name]["with"], score[name]["without"]
+        rows.append((label, f"**{first:.2f}**" if first > second else f"{first:.2f}", f"**{second:.2f}**" if second > first else f"{second:.2f}"))
+    times = [minutes((min(a[0], b[0]), max(a[1], b[1])), language) for a, b in zip(*(facts.span(size, lambda app: app["seconds"]) for size in SIZES))]
+    rows.append(("Time the agent needed" if en else "에이전트가 쓴 시간", times[0], f"**{times[1]}**"))
+    return table(rows, language)
+
+
+def full(facts, language):
+    en = language == "en"
+    late = max(value for app in facts.sides[True] for value in app["browser"]["msSlowVersion"]) / 1000
+    assert not any(app["browser"]["msSlowVersion"] for app in facts.sides[False])
+    rows = counted(facts, SERVED, language)
+    rows.append(("Slowest screen change while the version file takes 3 seconds", f"{late:.2f} s", "never asks") if en
+                else ("버전 응답이 3초 걸릴 때 가장 느린 화면 이동", f"{late:.2f}초", "묻지 않음"))
+    for size, english, korean in (("small", "Small app", "작은 앱"), ("large", "Larger app", "큰 앱")):
+        rows.append((f"{english}: time" if en else f"{korean}: 시간", *(minutes(span, language) for span in facts.span(size, lambda app: app["seconds"]))))
+        rows.append((f"{english}: lines of code without tests" if en else f"{korean}: 시험을 뺀 코드 줄 수",
+                     *(numbers(span, language) for span in facts.span(size, lambda app: app["lines"]["browser"] + app["lines"]["server"]))))
+    return table(rows, language)
+
+
+def scores(facts, language):
+    en = language == "en"
+    overall = facts.scores["overall"]
+    low, high = (signed(value) for value in overall["interval95"])
+    said = "; ".join(f"{english if en else korean} {facts.scores[name]['with']:.2f} / {facts.scores[name]['without']:.2f}" for name, english, korean in JUDGED)
+    alt = (f"Scores of {facts.reviewers} blind reviewers, with webapp7 / without: {said}." if en
+           else f"누가 만들었는지 모르는 심사자 {facts.reviewers}명의 점수, webapp7 있음 / 없음: {said}.")
+    text = (f"Overall {signed(overall['difference'])} in favour of webapp7 (95% interval of the {facts.reviewers} reviewers: {low} to {high})." if en
+            else f"종합은 webapp7 쪽이 {signed(overall['difference'])}점 높습니다(심사자 {facts.reviewers}명의 95% 구간: {low}~{high}).")
+    return (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="docs/art/scores-dark.{language}.svg">\n'
+            f'  <img src="docs/art/scores-light.{language}.svg" width="560" alt="{alt}">\n</picture>\n\n{text}')
+
+
+def draw(facts, language, theme):
+    """A dot for each side on one line per question. Dot and ring differ without color as well."""
+    color, words = THEMES[theme], WORDS[language]
+    left, right, top, row = 184, 440, 72, 36
+    at = lambda value: round(left + (value - 3) * (right - left) / 2, 1)  # The axis goes from 3 to 5.
+    bottom = top + row * len(JUDGED) + 6
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 {bottom + 48}" font-family="{FONT}" font-size="15" fill="{color["text"]}">']
+    parts += [f'<circle cx="{left + 7}" cy="22" r="7" fill="{color["with"]}"/><text x="{left + 21}" y="27">{words["with"]}</text>',
+              f'<circle cx="{left + 157}" cy="22" r="6.5" fill="{color["page"]}" stroke="{color["without"]}" stroke-width="2.5"/>'
+              f'<text x="{left + 171}" y="27">{words["without"]}</text>']
+    for step in range(5):
+        x = at(3 + step / 2)
+        parts.append(f'<path d="M{x} {top - 18}V{bottom}" stroke="{color["grid"]}"/>'
+                     f'<text x="{x}" y="{bottom + 20}" font-size="14" text-anchor="middle" fill="{color["quiet"]}">{3 + step / 2:g}</text>')
+    note = "points from 1 to 5, the axis starts at 3" if language == "en" else "1점부터 5점까지, 눈금은 3점부터"
+    parts.append(f'<text x="{(left + right) / 2}" y="{bottom + 41}" font-size="14" text-anchor="middle" fill="{color["quiet"]}">{note}</text>')
+    for index, (name, english, korean) in enumerate(JUDGED):
+        y = top + row * index + (6 if name == "overall" else 0)
+        first, second = facts.scores[name]["with"], facts.scores[name]["without"]
+        low, high = sorted((first, second))
+        if name == "overall":
+            parts.append(f'<path d="M12 {y - 19.5}H{right + 28}" stroke="{color["grid"]}"/>')
+        weight = ' font-weight="600"' if name == "overall" else ""
+        parts.append(f'<text x="12" y="{y + 5}"{weight}>{english if language == "en" else korean}</text>')
+        parts.append(f'<path d="M{at(low)} {y}H{at(high)}" stroke="{color["grid"]}" stroke-width="3"/>')
+        ring = f'<circle cx="{at(second)}" cy="{y}" r="6.5" fill="{color["page"]}" stroke="{color["without"]}" stroke-width="2.5"/>'
+        dot = f'<circle cx="{at(first)}" cy="{y}" r="{7 if high - low > 0.1 else 4}" fill="{color["with"]}"/>'  # inside the ring if they meet
+        parts += [ring, dot]
+        for value, x, anchor in ((low, at(low) - 13, "end"), (high, at(high) + 13, "start")):
+            parts.append(f'<text x="{round(x, 1)}" y="{y + 5}" font-size="14" text-anchor="{anchor}"{weight}>{value:.2f}</text>')
+    return "\n".join(parts) + "\n</svg>\n"
+
+
+def filled(text, blocks):
+    """The README with fresh blocks. Every block has to be there once."""
+    for name, block in blocks.items():
+        text, times = re.subn(rf"(<!-- numbers: {name} -->\n).*?(<!-- /numbers -->)", lambda found: f"{found[1]}{block}\n{found[2]}", text, flags=re.S)
+        if times != 1:
+            raise ValueError(f"the block {name} is there {times} times")
+    return text
+
+
+def build(root=ROOT):
+    facts = Facts(json.loads((root / "evals/results.json").read_text(encoding="utf-8")))
+    for question in EQUAL:
+        if any(done != total for done, total in facts.count(question)):
+            raise ValueError("the READMEs say that both sides did this right every time")
+    files = {}
+    for language, name in READMES.items():
+        blocks = {"short": short(facts, language), "full": full(facts, language), "scores": scores(facts, language)}
+        files[name] = filled((root / name).read_text(encoding="utf-8"), blocks)
+        for theme in THEMES:
+            files[f"docs/art/scores-{theme}.{language}.svg"] = draw(facts, language, theme)
+    return files
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="Compare and write nothing.")
+    check = parser.parse_args(argv).check
+    stale = 0
+    for name, text in build().items():
+        path = ROOT / name
+        if path.is_file() and path.read_bytes() == text.encode("utf-8"):
+            continue
+        stale += 1
+        if check:
+            print(f"ERROR: {name} differs from evals/results.json", file=sys.stderr)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text.encode("utf-8"))
+            print("wrote", name)
+    if check and not stale:
+        print("OK: the numbers and the chart of the READMEs follow from evals/results.json")
+    return int(check and stale > 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

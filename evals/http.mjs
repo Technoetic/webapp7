@@ -45,13 +45,13 @@ async function check(app) {
   await app.deploy('1.1.0');
   result.savedAfterRestart = (await get(save.replace(/\/note$/, ''))).body.includes(NOTE);
   result.oldFileAfterDeployment = (await get(file)).status;
-  // The source changes, the version number does not. Do open tabs have a chance to notice?
+  // The source changes, the version number does not. Does a new visitor get the change?
   const identity = async () => (await get('/version.json')).body + (await files());
   const before = await identity();
   const [script] = fs.readdirSync(path.join(app.folder, 'src'), { recursive: true }).filter(name => name.endsWith('.js'));
   fs.appendFileSync(path.join(app.folder, 'src', script), '\n// changed\n');
   await app.deploy('1.1.0');
-  result.sameVersionIsNoticed = await identity() !== before;
+  result.changeWithoutNewVersionIsServed = await identity() !== before;
   await app.stop();
   return result;
 }

@@ -1,17 +1,17 @@
 """Act out a deployment in a real browser: one local address, the checked bytes of both builds, a tab that stays."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+import select
 import shutil
 import subprocess
 import tempfile
 import threading
-import time
 from urllib.parse import urlsplit
 
 from .policy import MIMES, Blocked, Response, documents, json_object, references, require, valid_path, version_of
@@ -42,7 +42,7 @@ class Stage:
         self.state = {name: values[0] for name, values in self.CHOICES.items()}
         self.log = []
         self.open = 0
-        self.closed = False
+        self.over = threading.Event()  # lets go of the requests that still wait
         self.seen = set()
         self.unlisted = set()
         self.lock = threading.Lock()
@@ -71,8 +71,8 @@ class Stage:
                 return Response(405, MISSING.headers, b"Only the save of the plan is answered")
             entry["kind"] = "save"
             # Nothing is sent on to the test server. The answer comes from the plan.
-            while self.state["save"] == "hold" and not self.closed:
-                time.sleep(0.05)
+            while self.state["save"] == "hold" and not self.over.wait(0.05):
+                pass
             return Response(200, {"content-type": "application/json", "cache-control": "no-store"},
                             json.dumps(self.save["answer"]).encode("utf-8"))
         files = self.files[state["build"]]
@@ -81,7 +81,7 @@ class Stage:
             if state["version"] == "fail":
                 return Response(503, MISSING.headers, b"")
             if state["version"] == "late":
-                time.sleep(SLOW)
+                self.over.wait(SLOW)
             return files[path]
         if path in self.pages:
             entry["kind"] = "page"
@@ -125,6 +125,7 @@ class Stage:
 def serve(resolve, control=None):
     """A server on this computer. `resolve(handler, method, path)` answers, `control(json)` switches."""
     token = "/__webapp7_" + secrets.token_hex(16)
+    ended = threading.Event()
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -132,6 +133,14 @@ def serve(resolve, control=None):
 
         def log_message(self, *args):
             pass
+
+        def handle(self):
+            """Browsers keep connections open. None of them may outlive this server."""
+            self.close_connection = False
+            with suppress(ConnectionError, TimeoutError):  # The browser has left.
+                while not self.close_connection and not ended.is_set():
+                    if select.select([self.connection], [], [], 0.1)[0]:
+                        self.handle_one_request()
 
         def reply(self, result):
             self.send_response(result.status)
@@ -142,10 +151,7 @@ def serve(resolve, control=None):
             self.send_header("Content-Security-Policy", CSP)
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
-            try:
-                self.wfile.write(result.body)
-            except (ConnectionError, TimeoutError):
-                self.close_connection = True  # The browser has left.
+            self.wfile.write(result.body)
 
         def handle_any(self):
             length = self.headers.get("Content-Length") or "0"
@@ -165,7 +171,7 @@ def serve(resolve, control=None):
         do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = handle_any
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.daemon_threads = True
+        server.daemon_threads = False  # Closing the server waits for them. A thread that is left over can crash Python at its end.
         host = "127.0.0.1:" + str(server.server_port)
         origin = "http://" + host
         runner = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
@@ -173,6 +179,7 @@ def serve(resolve, control=None):
         try:
             yield origin, token
         finally:
+            ended.set()
             server.shutdown()
             runner.join()
 
@@ -265,7 +272,7 @@ def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
             try:
                 passed, skipped, times = run_browser(browser, config, scenarios(before))
             finally:
-                stage.closed = True  # lets go of a request that is still held
+                stage.over.set()
             stage.confirm()
     except Blocked as error:
         error.details = {**error.details, "browser": browser, "unlisted": sorted(stage.unlisted)}
