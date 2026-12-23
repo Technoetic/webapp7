@@ -14,7 +14,7 @@ inputs:
     description: Address of a server with the old build that still has the files of the new one
     required: true
   browser:
-    description: chrome, edge, firefox or aside
+    description: chrome, edge, firefox, safari or aside
     required: false
     default: chrome
 runs:

@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from .policy import MIMES, Blocked, Response, documents, json_object, references, require, valid_path, version_of
 
 HERE = Path(__file__).resolve().parent
-BROWSERS = ("auto", "aside", "chrome", "edge", "firefox")
+BROWSERS = ("auto", "aside", "chrome", "edge", "firefox", "safari")
 MISSING = Response(404, {"cache-control": "no-store", "content-type": "text/plain"}, b"Missing")
 SLOW = 3.0  # seconds that a late version answer takes
 # Inline script is common in frameworks. Nothing may leave this computer.

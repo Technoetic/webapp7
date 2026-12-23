@@ -25,14 +25,18 @@ async function check(name, run) {
 // Asks until there is an answer. A page can be replaced while it is asked.
 async function until(probe, problem, limit = 8000) {
   const start = Date.now();
+  let last = '';
   do {
     try {
       const value = await probe();
       if (value) return value;
-    } catch { /* The page is being replaced. */ }
+      last = '';
+    } catch (error) { // The page is being replaced.
+      last = ' (' + String(error?.message ?? error).split('\n')[0].slice(0, 90) + ')';
+    }
     await pause(40);
   } while (Date.now() - start < limit);
-  throw new Error(problem);
+  throw new Error(problem + last);
 }
 
 async function open(path) {
@@ -54,7 +58,7 @@ const look = tab => tab.evaluate(({ a, b, onlyA, onlyB }) => {
   return {
     address: location.pathname + location.search,
     build: document.querySelector('meta[name="webapp-build"]')?.content ?? (fromA === fromB ? null : fromA ? a : b),
-    document: performance.timeOrigin,
+    document: window.webapp7Rehearsal ??= Math.random(), // Not performance.timeOrigin: in Safari it changes while a page is open.
     loaded: document.readyState === 'complete' && [...document.querySelectorAll('link[rel~="stylesheet"]')].every(l => l.sheet),
     lines: document.body.innerText.split('\n').map(line => line.trim()).filter(Boolean),
   };
