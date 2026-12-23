@@ -57,8 +57,9 @@ server and knows no screen. In a project with function components or hooks keep 
 boundaries in that style, and do not rewrite it into classes.
 
 **4. Every load has four faces.** Loading, content, nothing found, and an error with "Try again".
-A search is a load as well. Give every request a time limit. Drop an answer once a newer request has started or the screen is
-gone. Block the save button while saving. A failed save says so and keeps the text.
+A failed search shows the error in place of the old rows. Give every request a time limit. Drop an
+answer once a newer request has started or the screen is gone. Block the save button while saving.
+A failed save says so and keeps the text.
 
 **5. Every screen has an address.** Opening it directly, refresh, Back and Forward show that
 screen. An unknown address shows the app's own "not found" screen. A missing file or API route is

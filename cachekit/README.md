@@ -7,7 +7,7 @@ back in a real browser, with tabs that stay open and half typed text in one of t
 deploys nothing. Exit code 0 means go, everything else means stop, with the reason.
 
 It belongs to [webapp7](https://github.com/Technoetic/webapp7) but is not a part of the plugin. Get
-`webapp7-cachekit-0.7.0.zip` from the [release](https://github.com/Technoetic/webapp7/releases/tag/v0.7.0), or
+`webapp7-cachekit-0.7.1.zip` from the [release](https://github.com/Technoetic/webapp7/releases/tag/v0.7.1), or
 use the [GitHub Action](#github-actions).
 
 ## What it needs
@@ -122,7 +122,7 @@ Start your three servers as in step 1. Then these steps do the rest:
 ```yaml
 - name: Get cachekit
   uses: actions/checkout@v7
-  with: { repository: Technoetic/webapp7, ref: v0.7.0, path: webapp7 }
+  with: { repository: Technoetic/webapp7, ref: v0.7.1, path: webapp7 }
 - name: Pin both builds
   run: |
     python3 -I -B webapp7/cachekit/gate.py pin before.source.json --root dist-before --out before.json
@@ -136,8 +136,8 @@ Start your three servers as in step 1. Then these steps do the rest:
 ```
 
 `browser: edge` or `firefox` picks another one. Safari needs a macOS runner and `sudo safaridriver --enable`, as in
-[macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.0/.github/workflows/macos.yml). The job `action` in
-[ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.0/.github/workflows/ci.yml) does the same with the
+[macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.1/.github/workflows/macos.yml). The job `action` in
+[ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.1/.github/workflows/ci.yml) does the same with the
 starter app, servers included. Let your deployment job need this one. A released tag of this repository cannot
 be moved. If your rules ask for more, name the full commit.
 

@@ -127,7 +127,7 @@ open tab. Both parts are needed.
 |---|---|
 | HTML, `/version.json`, service worker | `no-cache` with an `ETag`. `max-age=0, must-revalidate` with an `ETag`, the default of several hosts, does the same. |
 | Files under an address with a hash or a build ID | `public, max-age=31536000, immutable` |
-| Files under a fixed address | Like HTML. Only for files that hardly ever change, such as an icon: a tab of the old build would get the new script. |
+| Files under a fixed address | Like HTML. Only for files that hardly ever change, such as an icon. A changed script would also reach tabs of the old build. |
 | Personal data | `private, no-store` |
 
 Do not send `Last-Modified` alone: browsers derive a lifetime from it and keep old files. Keep the

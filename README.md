@@ -3,7 +3,7 @@
 **A skill that teaches coding agents to build web apps that stay right while people use them:** after a
 deployment, on a slow network, and with text half typed. For Claude Code, Codex and Antigravity CLI.
 
-[한국어](README.ko.md) · [Changelog](CHANGELOG.md) · [v0.7.0](https://github.com/Technoetic/webapp7/releases/tag/v0.7.0) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
+[한국어](README.ko.md) · [Changelog](CHANGELOG.md) · [v0.7.1](https://github.com/Technoetic/webapp7/releases/tag/v0.7.1) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
 
 ## What changes
 
@@ -46,7 +46,7 @@ codex plugin add webapp7@technoetic-webapp7
 **Antigravity CLI**
 
 ```sh
-agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/webapp7
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.1/plugins/webapp7
 ```
 
 The plugin is thirteen text files and an icon: no program, no package, no account, nothing is sent anywhere.
@@ -142,7 +142,7 @@ that stay open: does the open tab update, is typed text kept, does a running sav
 code 0 or a reason.
 
 ```yaml
-- uses: Technoetic/webapp7@v0.7.0
+- uses: Technoetic/webapp7@v0.7.1
   with:
     before: before.json
     after: after.json
@@ -191,7 +191,7 @@ Linux, and the deployments in Chrome, Edge, Firefox and Safari. [Contributing](C
 | [`evals`](evals/) | The comparison: requests, programs, raw files |
 
 `tools/build_cache_release.py` makes the release files with the same bytes on every computer. To check a download:
-`gh release verify-asset v0.7.0 FILE --repo Technoetic/webapp7` and
+`gh release verify-asset v0.7.1 FILE --repo Technoetic/webapp7` and
 `gh attestation verify FILE --repo Technoetic/webapp7`.
 
 ## Origin and license

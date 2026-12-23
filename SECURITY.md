@@ -31,8 +31,8 @@ Since v0.2.0 releases of this repository cannot be changed later, and neither ca
 signed record of its tag and commit. Since v0.7.0 the files also have one of the build:
 
 ```sh
-gh release verify-asset v0.7.0 webapp7-plugin-0.7.0.zip --repo Technoetic/webapp7
-gh attestation verify webapp7-plugin-0.7.0.zip --repo Technoetic/webapp7
+gh release verify-asset v0.7.1 webapp7-plugin-0.7.1.zip --repo Technoetic/webapp7
+gh attestation verify webapp7-plugin-0.7.1.zip --repo Technoetic/webapp7
 ```
 
 You can also build them yourself. The bytes are the same on every computer: `python tools/build_cache_release.py`.

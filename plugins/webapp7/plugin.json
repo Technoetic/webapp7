@@ -1,7 +1,7 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "webapp7",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "MIT",
   "description": "Rules, working code and checks for web apps that survive deployments, slow networks and half-typed text. Six core rules cover JavaScript modules, layered CSS, one class per screen, loading and errors, an address for every screen, and updates in tabs that are already open. Rule 7 is optional and covers installable PWAs on iOS and Android. Also: a small starter app to copy, notes on frameworks and hosts, and count-up and scroll motion.",
   "author": {
