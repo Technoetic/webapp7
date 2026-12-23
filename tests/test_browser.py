@@ -193,7 +193,7 @@ class BrowserTests(unittest.TestCase):
         self.demo(("--worker",), lambda file: file == "runtime/worker.mjs")
 
     def test_a_worker_may_need_long_for_its_installation(self):
-        """In Edge it needed more than ten seconds in 9 of 720 runs. The page that was loaded then did not belong to it."""
+        """In Edge it was not ready at the second visit in 9 of 720 runs. The page that was loaded then did not belong to it."""
         sys.path.insert(0, str(ROOT))
         from cachekit import demo, gate as kit
         from cachekit.policy import Blocked
