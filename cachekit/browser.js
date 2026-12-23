@@ -48,8 +48,9 @@ async function open(path) {
 
 // Tells the local server what to answer from now on. Returns all requests so far, and how many are open.
 const stage = (tab, state = {}) => until(() => tab.evaluate(async ([path, body]) => {
-  const answer = await fetch(path, { method: 'POST', body });
-  return answer.ok && answer.json();
+  const answer = await fetch(path, { method: 'POST', body, signal: AbortSignal.timeout(3000) });
+  if (!answer.ok) throw new Error('status ' + answer.status);
+  return answer.json();
 }, [cfg.control, JSON.stringify(state)]), 'the page does not reach the local server');
 
 const look = tab => tab.evaluate(({ a, b, onlyA, onlyB }) => {

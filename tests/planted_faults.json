@@ -423,8 +423,8 @@
   "id": "r14",
   "file": "cachekit/rehearsal.py",
   "what": "Requests can outlive the local server",
-  "old": "server.daemon_threads = False",
-  "new": "server.daemon_threads = True"
+  "old": "daemon_threads = False",
+  "new": "daemon_threads = True"
  },
  {
   "id": "r15",

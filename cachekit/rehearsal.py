@@ -170,8 +170,11 @@ def serve(resolve, control=None):
 
         do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = handle_any
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.daemon_threads = False  # Closing the server waits for them. A thread that is left over can crash Python at its end.
+    class Server(ThreadingHTTPServer):
+        daemon_threads = False  # Closing the server waits for them. A thread that is left over can crash Python at its end.
+        request_queue_size = 64  # With the usual 5, Windows refuses connections while the computer is busy.
+
+    with Server(("127.0.0.1", 0), Handler) as server:
         host = "127.0.0.1:" + str(server.server_port)
         origin = "http://" + host
         runner = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
