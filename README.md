@@ -26,8 +26,8 @@ know which was which.
 
 The apps hold up better. The price is time, and code that reviewers find less simple. All six made with 0.7.0 share a
 fault that no question had asked about: links to files, and forms that the browser sends, end in “no screen at this
-address”. 0.7.1 repairs the guide. Six more apps made with it get both right, and the first five rows too. They are
-about a fifth longer, and nobody has scored them. [All results](#measured) · [How we measured, with the raw files](evals/README.md)
+address”. 0.7.1 repairs the guide. Six more apps made with it get both right, and the first five rows too. They are about
+a fifth longer than those with 0.7.0, and nobody has scored them. [All results](#measured) · [How we measured, with the raw files](evals/README.md)
 
 ## Install
 

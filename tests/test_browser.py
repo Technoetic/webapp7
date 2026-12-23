@@ -3,10 +3,11 @@
 Set WEBAPP7_BROWSER to aside, chrome, edge, firefox or safari. Without it these tests are skipped.
 """
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import json
 import os
 from pathlib import Path
+import random
 import shutil
 import socket
 import subprocess
@@ -47,6 +48,10 @@ COLD = [
      "      if (!sessionStorage.getItem('asked')) await new Promise(done => setTimeout(done, 6000));\n"
      "      sessionStorage.setItem('asked', 'yes');\n      return answer;\n    });\n"),
 ]
+# Healthy as well: a clock below every screen. The text of the page never rests.
+CLOCK = ("src/js/main.js", "'), update).start();\n",
+         "'), update).start();\nconst clock = document.body.appendChild(document.createElement('p'));\n"
+         "setInterval(() => { clock.textContent = new Date().toLocaleTimeString(); }, 1000);\n")
 EMPTY = "if (document.querySelector('footer').textContent.includes('1.1.0')) return [];"
 ANSWER = "http.createServer(async (request, response) => {\n"
 # Healthy as well: a server with a security policy that allows no more than the app needs, and names its own address.
@@ -70,12 +75,14 @@ FAULTS = {
 
 
 def free_ports(count):
-    sockets = [socket.create_server(("127.0.0.1", 0)) for _ in range(count)]
-    try:
-        return [s.getsockname()[1] for s in sockets]
-    finally:
-        for s in sockets:
-            s.close()
+    """From below the ports that the systems hand out themselves: no other program gets one by chance before its server starts."""
+    found = []
+    for port in random.sample(range(20000, 32000), 100):
+        with suppress(OSError), socket.create_server(("127.0.0.1", port)):
+            found.append(port)
+        if len(found) == count:
+            return found
+    raise RuntimeError("no free ports")
 
 
 @contextmanager
@@ -143,7 +150,7 @@ class BrowserTests(unittest.TestCase):
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 
     def test_healthy_apps_that_are_harder_to_judge_pass_too(self):
-        apps = (HARDER, [LATE], COLD, GUARDED)
+        apps = (HARDER, [LATE], COLD, GUARDED, [CLOCK])
         with ThreadPoolExecutor(JOBS) as pool:
             for changes, (code, report) in zip(apps, pool.map(verify, apps)):
                 self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), (changes, report))
@@ -158,10 +165,11 @@ class BrowserTests(unittest.TestCase):
             runs["the next build lacks the old files"] = pool.submit(verify, (), ("after",))
             runs["the way back lacks the files of the next build"] = pool.submit(verify, (), ("rollback",))
             wanted = {name: fault[:2] for name, fault in FAULTS.items()}
-            for screen in ("first", "second"):  # "Loading…" stands there for a second and is no text of the screen.
+            for screen in ("first", "second"):  # Neither "Loading…" for a second nor a clock is a text of the screen.
                 name = f"the {screen} screen of the next build is empty"
-                runs[name + " and slow to draw"] = pool.submit(verify, [LATE, FAULTS[name][2:]])
-                wanted[name + " and slow to draw"] = wanted[name]
+                for what, change in ((" and slow to draw", LATE), (" below a clock", CLOCK)):
+                    runs[name + what] = pool.submit(verify, [change, FAULTS[name][2:]])
+                    wanted[name + what] = wanted[name]
             wanted["the next build lacks the old files"] = ("previous_asset_missing", "after")
             wanted["the way back lacks the files of the next build"] = ("previous_asset_missing", "rollback")
             for name, run in runs.items():

@@ -129,9 +129,10 @@ fault that no question had asked about, in all six apps with the skill: the rout
 the site for itself. A link to a file, or a form that the browser sends, ends in “There is no screen at this address”.
 The starter app did that, and the agents had copied it.
 
-Version 0.7.1 repairs the starter app and the guide, also where the weaknesses above came from. Then the program asked
-the twelve apps of the second try what it had not asked before. And the agent made six more apps from the same two
-requests, with the repaired guide:
+Version 0.7.1 repairs the starter app and the guide. That also ends the three faults of the starter app above and the
+old rows after a failed search. Its server still renames a saved file only once. Then the program asked the twelve apps
+of the second try what it had not asked before. And the agent made six more apps from the same two requests, with the
+repaired guide:
 
 <!-- numbers: repaired -->
 | Six apps each | With 0.7.0 | Without | With 0.7.1 |
@@ -149,7 +150,7 @@ requests, with the repaired guide:
 
 The repairs cost lines: the new apps are about a fifth longer than those of 0.7.0. Nobody has scored them, and no more
 apps without the skill were made. So the scores on this page are those of 0.7.0. We had written down what these six
-have to do before their sessions began.
+have to do before their sessions began. For that, too, you have to take our word.
 
 ## What this does not show
 

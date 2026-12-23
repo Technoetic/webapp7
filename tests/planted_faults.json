@@ -759,8 +759,8 @@
   "id": "r36",
   "file": "cachekit/rehearsal.py",
   "what": "A policy that names the test server blocks a healthy app",
-  "old": "                rules[name] = [*sources, \"'self'\"]\n",
-  "new": "                pass\n"
+  "old": "[*sources, *(control[:control.rindex(\"/\") + 1] + path if path else \"'self'\" for path in dict.fromkeys(paths))]",
+  "new": "sources"
  },
  {
   "id": "r37",
@@ -796,6 +796,20 @@
   "what": "Two policies are read as one",
   "old": "for policy in value.split(\",\"):",
   "new": "for policy in [value]:"
+ },
+ {
+  "id": "r42",
+  "file": "cachekit/rehearsal.py",
+  "what": "A path in the policy of the app does not count",
+  "old": "control[:control.rindex(\"/\") + 1] + path if path else \"'self'\"",
+  "new": "\"'self'\""
+ },
+ {
+  "id": "r43",
+  "file": "cachekit/rehearsal.py",
+  "what": "A run in Aside takes the scripts of an earlier run at the same port",
+  "old": "{**answer.headers, \"cache-control\": \"no-cache\"}",
+  "new": "answer.headers"
  },
  {
   "id": "r34",
@@ -1956,10 +1970,32 @@
   ]
  },
  {
+  "id": "b23",
+  "file": "cachekit/browser.js",
+  "what": "A tab that reloads by itself a little later passes",
+  "old": "await quiet(main);",
+  "new": "await pause(1500);",
+  "demo": [
+   "--fault",
+   "reloads-later"
+  ]
+ },
+ {
+  "id": "b24",
+  "file": "cachekit/browser.js",
+  "what": "An app behind another window does not learn that the person is back",
+  "old": "          Object.defineProperty(document, name, { configurable: true, get: () => value });\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "reloads-later"
+  ]
+ },
+ {
   "id": "b20",
   "file": "cachekit/browser.js",
   "what": "An empty next build passes",
-  "old": "return !own[path].length || lines.some(line => !other.lines.includes(line));",
+  "old": "return lines.some(line => later.includes(line) && !other.lines.includes(line));",
   "new": "return true;",
   "demo": [
    "--fault",

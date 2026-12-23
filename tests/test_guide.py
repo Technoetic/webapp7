@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import socket
@@ -193,8 +194,11 @@ class Starter(unittest.TestCase):
 
 
 def free_port():
-    with socket.create_server(("127.0.0.1", 0)) as found:
-        return found.getsockname()[1]
+    """From below the ports that the systems hand out themselves: no other program gets this one by chance before the server starts."""
+    for port in random.sample(range(20000, 32000), 100):
+        with contextlib.suppress(OSError), socket.create_server(("127.0.0.1", port)):
+            return port
+    raise RuntimeError("no free port")
 
 
 class Behaviour(unittest.TestCase):

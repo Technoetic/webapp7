@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager, suppress
+from dataclasses import replace
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -34,7 +35,7 @@ HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "conte
 
 
 def allows(source, server):
-    """Whether a source in a security policy means this test server. A path behind the host is not compared."""
+    """Whether a source in a security policy means this test server. Its path does not matter here."""
     source, parts = source.lower(), urlsplit(server)
     if source in ("*", "http:", "https:"):
         return True
@@ -58,8 +59,9 @@ def own_policy(value, server, control):
             rules.setdefault(rule[0].lower(), rule[1:])  # A browser takes the first of two as well.
         rules = {name: sources for name, sources in rules.items() if name not in LEFT_OUT}
         for name, sources in rules.items():
-            if name != "trusted-types" and any(allows(source, server) for source in sources):
-                rules[name] = [*sources, "'self'"]
+            if name != "trusted-types":
+                paths = [source.rpartition("://")[2].partition("/")[2] for source in sources if allows(source, server)]
+                rules[name] = [*sources, *(control[:control.rindex("/") + 1] + path if path else "'self'" for path in dict.fromkeys(paths))]
         asked = rules.get("connect-src", rules.get("default-src"))
         if asked is not None:
             rules["connect-src"] = [source for source in asked if source.lower() != "'none'"] + [control]
@@ -74,7 +76,10 @@ class Stage:
 
     def __init__(self, before, after, rollback, snapshots):
         self.origins = dict(zip("ABR", (before["origin"], after["origin"], rollback["origin"])))
-        self.files = dict(zip("ABR", snapshots))
+        # Aside keeps its profile, and a later run can get the same port. It must not take a file from there that belongs to this run.
+        assets = {*before["assets"], *after["assets"]}
+        self.files = {build: {path: replace(answer, headers={**answer.headers, "cache-control": "no-cache"}) if path in assets else answer
+                              for path, answer in files.items()} for build, files in zip("ABR", snapshots)}
         # A page may write the folder [id] of a plan as %5Bid%5D.
         self.plain = {build: {unquote(path): path for path in files} for build, files in self.files.items()}
         self.version, _ = version_of(before)

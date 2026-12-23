@@ -71,17 +71,17 @@ def run(command, copy):
 
 
 def tested(copy, tests):
-    """The name of the first test that fails, or None."""
+    """The name of the first test that fails and what it said, or None."""
     for name in tests:
         command = ["node", "--test", "tests/*.test.mjs"] if name == "node" else [
             sys.executable, "-X", "utf8", "-B", "-m", "unittest", "-f", "tests." + name]
         done = run(command, copy)
         if done is None:
-            return "time limit of " + name
+            return "time limit of " + name, ""
         if done.returncode:
             text = (done.stdout + done.stderr).decode("utf-8", "replace")
             found = re.search(r"(?m)^(?:FAIL|ERROR): (\S+)|^\s*✖ (.+?) \(\d", text)
-            return (found and (found[1] or found[2])) or name
+            return (found and (found[1] or found[2])) or name, text
     return None
 
 
@@ -147,19 +147,20 @@ def main(argv=None):
     with tempfile.TemporaryDirectory(prefix="webapp7-faults-", ignore_cleanup_errors=True) as folder, ThreadPoolExecutor(options.jobs) as pool:
         copies = Copies(Path(folder), options.jobs)
         needed = sorted({name for fault in quiet for name in noticed_by(fault["file"])})
-        red = [name for name in pool.map(lambda name: copies.use(tested, (name,)), needed) if name]
+        red = [failed for failed in pool.map(lambda name: copies.use(tested, (name,)), needed) if failed]
         demos = sorted({tuple(fault["demo"]) for fault in seen})
         usual = dict(zip(demos, pool.map(lambda demo: copies.use(acted, options.browser, demo), demos)))
         for demo, answer in usual.items():
             print("without a planted fault:", " ".join(("demo", *demo)), "->", answer)
-            red += [answer] if answer in ("time limit", "browser_unavailable") else []
+            red += [(answer, "")] if answer in ("time limit", "browser_unavailable") else []
         if red:
-            print("These have to pass first:", ", ".join(red))
+            print("These have to pass first:", ", ".join(name for name, _ in red))
+            print(*(said[-4000:] for _, said in red if said), sep="\n")
             return 1
 
         def noticed(fault):
             if "demo" not in fault:
-                return copies.plant(fault, tested, noticed_by(fault["file"]))
+                return (copies.plant(fault, tested, noticed_by(fault["file"])) or [None])[0]
             answer = copies.plant(fault, acted, options.browser, fault["demo"])
             return answer if answer != usual[tuple(fault["demo"])] else None
 

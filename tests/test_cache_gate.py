@@ -291,7 +291,10 @@ class Server(Fixture):
         for sent, read in [
             ("default-src 'self'", "default-src 'self'; connect-src 'self'" + ask_here),
             ("default-src 'none'; script-src 'nonce-aB+/=' 'strict-dynamic'", "default-src 'none'; script-src 'nonce-aB+/=' 'strict-dynamic'; connect-src" + ask_here),
-            ("Script-Src https://APP.example.com/assets/;script-src *", "script-src https://APP.example.com/assets/ 'self'"),
+            ("Script-Src https://APP.example.com/;script-src *", "script-src https://APP.example.com/ 'self'"),
+            ("script-src https://app.example.com/js/ app.example.com/a.js; img-src app.example.com https://app.example.com/i/",  # only these paths
+             "script-src https://app.example.com/js/ app.example.com/a.js http://127.0.0.1:1/js/ http://127.0.0.1:1/a.js; "
+             "img-src app.example.com https://app.example.com/i/ 'self' http://127.0.0.1:1/i/"),
             ("connect-src 'none'; img-src data:", "connect-src" + ask_here + "; img-src data:"),
             ("script-src https://cdn.example.com", "script-src https://cdn.example.com"),
             ("default-src 'self', default-src https:; form-action app.example.com:443",  # two policies, for example of the app and of nginx
@@ -322,6 +325,16 @@ class Server(Fixture):
             self.assertEqual(headers.get_all("Content-Security-Policy"),
                              [f"script-src 'none'; connect-src http://127.0.0.1:7 'self' {origin}{token}", rehearsal.CSP])
             self.assertFalse(set(sent) - {"content-security-policy"} & {name.lower() for name in headers})
+
+    def test_the_browser_asks_for_every_file_of_a_run(self):
+        """Aside keeps its profile. At the same port a later run would get the scripts of this one from there."""
+        stage = self.stage()
+        for build, files in zip("ABR", (self.first, self.second, self.back)):
+            stage.switch({"build": build})
+            for path, sent in files.items():
+                answer = stage.answer(type("Request", (), {"headers": {}}), "GET", path)
+                wanted = "no-cache" if sent.headers["cache-control"] == demo.ASSET else sent.headers["cache-control"]
+                self.assertEqual((answer.headers["cache-control"], answer.body), (wanted, sent.body), (build, path))
 
     def test_a_run_counts_only_if_the_browser_asked_for_the_pages(self):
         stage = self.stage()

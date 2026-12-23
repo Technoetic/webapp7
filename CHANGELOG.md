@@ -20,9 +20,13 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 - **The security policy of your app counts.** 0.7.0 left the `Content-Security-Policy` of the test servers out and did not
   say so. If the policy of a build forbids its own scripts, people see an empty page, and the check still said yes.
 - It no longer stops healthy apps now and then. 0.7.0 did in 3 of 120 runs in Edge, because it looked before everything
-  was on the screen. Now a screen may take 8 seconds. [How often we tried](cachekit/README.md#see-it-work)
-- An app that draws its data late is recognised by the data and not by its “Loading…”. So a next build whose first
-  screen stays empty is stopped there as well.
+  was on the screen. Now it waits until the screen has its text. [How often we tried](cachekit/README.md#see-it-work)
+- An app that draws its data up to a second and a half after the answer is recognised by the data and not by its
+  “Loading…”. So a next build whose first screen stays empty is stopped there as well.
+- Aside keeps its cache from run to run. A run at the same port as an earlier one could take scripts from there, and a
+  broken build could pass. We saw that once, with the demo. File names with a hash were safe.
+- A clock that every screen shows no longer hides an empty first screen.
+- A tab that reloads by itself is noticed too if it asks the server something first, or if another window covers it.
 - A browser that hangs is called `browser_timeout`, with the check that was running, and not a fault of the app.
 - Wrong fields of a plan are named. A whole answer may take 30 seconds. A terminal shows letters and not their codes.
 - The manual has all steps with the starter app, says where the drivers come from, and what Next.js sends.
@@ -30,8 +34,8 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 **Evidence**
 
 - Six more apps, made with the repaired guide, open files, send forms and do everything that the READMEs count. They are
-  about a fifth longer. [Details](evals/README.md#what-the-questions-had-missed)
-- A film of an open tab during a deployment. The faults that CI plants are 271 instead of 218.
+  about a fifth longer than those made with 0.7.0. [Details](evals/README.md#what-the-questions-had-missed)
+- A film of an open tab during a deployment. The faults that CI plants are 275 instead of 218.
 
 ## 0.7.0 — 2026-12-23
 

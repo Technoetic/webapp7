@@ -90,6 +90,20 @@ async function settled(tab, known, rest = 600) {
   }, 'the screen does not come to rest');
 }
 
+// Waits until the app has asked the local server for nothing during 1.5 seconds. A time in which nobody answered says
+// nothing about the app, so the seconds begin again after it. An app that asks all the time gets 8 seconds.
+async function quiet(tab) {
+  const start = Date.now();
+  let [count, since, last] = [-1, start, start];
+  await until(async () => {
+    const { log, open: waiting } = await stage(tab);
+    const now = Date.now();
+    if (waiting || log.length !== count || now - last > 500) [count, since] = [log.length, now];
+    last = now;
+    return now - since > 1500 || now - start > 8000;
+  }, 'the page does not reach the local server');
+}
+
 // Clicks the first of these addresses that the screen links to. Returns the time of the click.
 async function click(tab, ...paths) {
   const addresses = paths.map(path => cfg.base + path);
@@ -271,12 +285,15 @@ try {
     const visited = [];
     for (const tab of writer ? [writer, main] : [main]) {
       visited.push([tab, await look(tab)]);
-      await tab.evaluate(() => {
-        document.dispatchEvent(new Event('visibilitychange'));
+      await tab.evaluate(() => { // Another window can cover this one, but for the app the person is back.
+        for (const [name, value] of [['visibilityState', 'visible'], ['hidden', false]]) {
+          Object.defineProperty(document, name, { configurable: true, get: () => value });
+        }
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
         window.dispatchEvent(new Event('focus'));
       });
     }
-    await pause(1500);
+    await quiet(main);
     for (const [tab, before] of visited) {
       const after = await until(() => look(tab), 'the tab does not answer');
       ensure(after.document === before.document && after.address === before.address, 'the tab loads its page again');
@@ -297,7 +314,10 @@ try {
       await settled(here, null, LONG);
       await until(async () => {
         const [{ lines }, other] = [await look(here), await look(there)];
-        return !own[path].length || lines.some(line => !other.lines.includes(line));
+        if (!own[path].length) return true;
+        await pause(1100); // A clock on every screen is no text of this one. By then it shows another time.
+        const later = (await look(here)).lines;
+        return lines.some(line => later.includes(line) && !other.lines.includes(line));
       }, 'the next build shows no text of its own at ' + path);
     }
   });

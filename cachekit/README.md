@@ -135,7 +135,8 @@ the build ID, a hash, or what Vite, webpack, esbuild and Next.js write. An addre
 files of the previous build are still there. An old `ETag` does not bring back an old page.
 
 **In the browser,** at one local address that switches from build to build. The `Content-Security-Policy` that your
-test servers send counts there too:
+test servers send counts there too, and what allows your test server allows the local address. Addresses for reports,
+`upgrade-insecure-requests` and policies that only report are left out:
 
 | Check | Question |
 |---|---|
@@ -200,10 +201,10 @@ The report names the reason, the server (`side`) and the address (`path`).
 | `unexpected_status`, `request_failed` | The address does not answer with 200, or the server does not answer. It may be silent for 8 seconds at most, and a whole answer may take 30 |
 | `invalid_plan_fields`, `incompatible_plans` | `fields` names them, ten at most: fields that are missing or unknown in a plan, or that differ between the two plans |
 | `invalid_input_or_environment` | A file or a folder. `message` names it. It also comes if `pin` finds a plan with that name |
-| `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds. If a screen stays empty, look at the console: perhaps the `Content-Security-Policy` of that build forbids its own scripts |
+| `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds. If a screen stays empty or shows an error, look at the console: perhaps the `Content-Security-Policy` of that build forbids its own scripts or data. On a test server it has to allow `'self'` or the address of that server |
 | `build_not_recognisable` | The pages name no build. Add `<meta name="webapp-build" content="…">` |
 | `browser_unavailable` | The browser or its driver. `message` says what, `during` names the running check |
-| `browser_timeout` | The browser did not finish in time. `during` names the check if the driver gave up waiting. Try again. If it stops at the same check again, look at the app. Without `during` the report cannot say where: try again, or take another `--browser` |
+| `browser_timeout` | The browser did not finish in time: a whole run may take 115 seconds in Aside and 180 in the others. `during` names the check if the driver gave up waiting. Try again. If it stops at the same check again, look at the app. Without `during` the report cannot say where: try again, or take another browser than Aside if every screen needs three seconds or more |
 
 Most other reasons name a field of the plan or something it does not support: a `<base>` element, a page that names
 no script file, scripts or style sheets from another address, compressed answers although none were asked for.
@@ -225,13 +226,17 @@ pictures, fonts or data outside of `live`. Most apps do well without them during
 - A save that the app gives up, if its code took its own reference to `fetch` when it was loaded.
 - Whether a file name really changes with the content. `dashboard-v2.js`, `bootstrap5min.js` and `checkout2026.js` look
   like names with a hash. If their content changes in the next build, `reused_asset_url` says so.
-- What a text says. An error message counts as a text of its own, and so does a “Loading…” that stays.
+- What a text says. An error message counts as a text of its own, and so does a “Loading…” that stands there for more
+  than a second and a half after the last answer. A healthy app with such a “Loading…” can be stopped.
+- An app whose security policy stands in a `<meta>` tag and forbids to ask its own server. It is stopped at `opens`,
+  because the check does that from inside the page. Send the policy as a header, or allow `connect-src 'self'`.
 - Compressed answers. It asks for plain ones, so an old `.gz` file beside a new script goes unnoticed.
 - Links inside a web component with a shadow root. The two screens need a link outside of it.
 
 **Only run code that you trust.** The browser runs the scripts of both builds at a local address. A second policy, beside
-the one of your app, keeps them from loading anything from elsewhere, but that is no sandbox. Use test data. In Aside
-the storage of that address stays in your profile, so use a browser with a driver if that matters.
+the one of your app, keeps them from loading anything from elsewhere, but that is no sandbox. A `preconnect` still opens
+a connection there, without asking for anything. Use test data. In Aside the storage of that address stays in your
+profile, so use a browser with a driver if that matters.
 
 ## Code to copy
 

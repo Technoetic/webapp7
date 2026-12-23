@@ -26,9 +26,10 @@ of somebody you do not know, both come from that person: the plans say which add
 on your runner. Use the action there only with the event `pull_request`, without secrets, and not on a computer of your
 own.
 
-The security policy that your test servers send stays in force, without its addresses for reports. A second one keeps the
-pages from loading anything from other computers, but that is no sandbox. The check passes on no cookies and no
-`Authorization`, sends nothing that writes, prints no content of your app, and never deploys.
+The security policy that your test servers send stays in force, without its addresses for reports and without
+`upgrade-insecure-requests`. A second one keeps the pages from loading anything from other computers, but that is no
+sandbox: a `preconnect` still opens a connection there, without asking for anything. The check passes on no cookies and
+no `Authorization`, sends nothing that writes, prints no content of your app, and never deploys.
 
 ## Release files
 
