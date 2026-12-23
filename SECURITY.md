@@ -24,8 +24,10 @@ It is a separate download and a GitHub Action. It runs only when you start it. T
 So run it only with builds and plans that you trust, with test data, and without a signed-in session. In a pull request
 of somebody you do not know, both come from that person: the plans say which addresses are asked, and the scripts run
 on your runner. Use the action there only with the event `pull_request`, without secrets, and not on a computer of your
-own. A policy keeps
-the pages from loading anything from other computers, but that is no sandbox. It passes on no cookies and no
+own.
+
+The security policy that your test servers send stays in force, without its addresses for reports. A second one keeps the
+pages from loading anything from other computers, but that is no sandbox. The check passes on no cookies and no
 `Authorization`, sends nothing that writes, prints no content of your app, and never deploys.
 
 ## Release files

@@ -738,15 +738,64 @@
   "id": "r32",
   "file": "cachekit/rehearsal.py",
   "what": "An answer without an end holds up the end of the run",
-  "old": " and time.monotonic() < end, \"endless_answer\"",
-  "new": ", \"endless_answer\""
+  "old": "connect(origin, PATIENCE, PATIENCE)",
+  "new": "connect(origin, PATIENCE, 1000)"
  },
  {
   "id": "r33",
   "file": "cachekit/rehearsal.py",
   "what": "An answer of any size is passed on",
-  "old": "len(body) <= MAX_FILE and ",
+  "old": "            require(len(body) <= MAX_FILE, \"response_too_large\")\n",
   "new": ""
+ },
+ {
+  "id": "r35",
+  "file": "cachekit/rehearsal.py",
+  "what": "The security policy of the app does not count, so a build that it blocks passes",
+  "old": "result.headers.get(\"content-security-policy\", \"\")",
+  "new": "\"\""
+ },
+ {
+  "id": "r36",
+  "file": "cachekit/rehearsal.py",
+  "what": "A policy that names the test server blocks a healthy app",
+  "old": "                rules[name] = [*sources, \"'self'\"]\n",
+  "new": "                pass\n"
+ },
+ {
+  "id": "r37",
+  "file": "cachekit/rehearsal.py",
+  "what": "The browser reports to the address in the policy of the app",
+  "old": "{\"report-uri\", \"report-to\", ",
+  "new": "{"
+ },
+ {
+  "id": "r38",
+  "file": "cachekit/rehearsal.py",
+  "what": "An app that asks for nothing cannot be checked",
+  "old": "            rules[\"connect-src\"] = [",
+  "new": "            rules[\"x\"] = ["
+ },
+ {
+  "id": "r39",
+  "file": "cachekit/rehearsal.py",
+  "what": "The browser reports to the addresses in the headers of the app",
+  "old": ",\n       \"report-to\", \"reporting-endpoints\", \"nel\"}",
+  "new": "}"
+ },
+ {
+  "id": "r40",
+  "file": "cachekit/rehearsal.py",
+  "what": "A policy that asks for HTTPS blocks a healthy app",
+  "old": "\"upgrade-insecure-requests\", ",
+  "new": ""
+ },
+ {
+  "id": "r41",
+  "file": "cachekit/rehearsal.py",
+  "what": "Two policies are read as one",
+  "old": "for policy in value.split(\",\"):",
+  "new": "for policy in [value]:"
  },
  {
   "id": "r34",
@@ -1915,6 +1964,17 @@
   "demo": [
    "--fault",
    "blank"
+  ]
+ },
+ {
+  "id": "b22",
+  "file": "cachekit/browser.js",
+  "what": "A screen that shows only that it is loading passes",
+  "old": "      await settled(here, null, LONG);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "stays-empty"
   ]
  },
  {

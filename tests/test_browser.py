@@ -48,6 +48,11 @@ COLD = [
      "      sessionStorage.setItem('asked', 'yes');\n      return answer;\n    });\n"),
 ]
 EMPTY = "if (document.querySelector('footer').textContent.includes('1.1.0')) return [];"
+ANSWER = "http.createServer(async (request, response) => {\n"
+# Healthy as well: a server with a security policy that allows no more than the app needs, and names its own address.
+GUARDED = [("server.mjs", ANSWER, ANSWER + "  response.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self'; style-src 'self'; "
+            "connect-src http://127.0.0.1:${PORT}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; "
+            "upgrade-insecure-requests; report-uri https://example.invalid/csp`);\n")]
 # name: (reason in the report, server that it belongs to, file, text in it, text that replaces it)
 FAULTS = {
     "the page may be used without asking": ("positive_cache_lifetime", "before", "static.mjs", ": 'no-cache'", ": 'max-age=600'"),
@@ -57,6 +62,9 @@ FAULTS = {
     "typed text is lost": ("browser_draft_kept", None, "src/js/draft.js", "      sessionStorage.setItem(this.key, JSON.stringify({ text, seen }));\n", ""),
     "an update cuts off a save": ("browser_save_finishes", None, "src/js/update.js", " && !this.api.saving", ""),
     "the first screen of the next build is empty": ("browser_new_tab_updates", None, "src/js/screens/list.js", "left) {\n    this.draw(items);\n", f"left) {{\n    {EMPTY}\n    this.draw(items);\n"),
+    "the policy of the next build forbids its scripts": ("browser_new_tab_updates", None, "server.mjs", ANSWER,
+                                                         ANSWER + "  if (fs.readFileSync('package.json', 'utf8').includes('1.1.0')) "
+                                                         "response.setHeader('Content-Security-Policy', \"script-src 'none'\");\n"),
     "the second screen of the next build is empty": ("browser_new_tab_updates", None, "src/js/screens/summary.js", "  render({ counts }) {\n", f"  render({{ counts }}) {{\n    {EMPTY}\n"),
 }
 
@@ -135,22 +143,25 @@ class BrowserTests(unittest.TestCase):
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 
     def test_healthy_apps_that_are_harder_to_judge_pass_too(self):
-        apps = (HARDER, [LATE], COLD)
+        apps = (HARDER, [LATE], COLD, GUARDED)
         with ThreadPoolExecutor(JOBS) as pool:
             for changes, (code, report) in zip(apps, pool.map(verify, apps)):
                 self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), (changes, report))
-                if changes is not COLD:
+                if changes in (HARDER, [LATE]):
                     self.assertGreater(report["milliseconds"]["usual"], 1000)
+                if changes == [LATE]:  # That screen was not recognised by its "Loading…".
+                    self.assertGreater(report["milliseconds"]["versionLate"], 1000)
 
     def test_planted_faults_are_stopped(self):
         with ThreadPoolExecutor(JOBS) as pool:
             runs = {name: pool.submit(verify, [fault[2:]]) for name, fault in FAULTS.items()}
             runs["the next build lacks the old files"] = pool.submit(verify, (), ("after",))
             runs["the way back lacks the files of the next build"] = pool.submit(verify, (), ("rollback",))
-            second = "the second screen of the next build is empty"
-            runs["the same in an app that is slow to draw"] = pool.submit(verify, [LATE, FAULTS[second][2:]])
             wanted = {name: fault[:2] for name, fault in FAULTS.items()}
-            wanted["the same in an app that is slow to draw"] = wanted[second]
+            for screen in ("first", "second"):  # "Loading…" stands there for a second and is no text of the screen.
+                name = f"the {screen} screen of the next build is empty"
+                runs[name + " and slow to draw"] = pool.submit(verify, [LATE, FAULTS[name][2:]])
+                wanted[name + " and slow to draw"] = wanted[name]
             wanted["the next build lacks the old files"] = ("previous_asset_missing", "after")
             wanted["the way back lacks the files of the next build"] = ("previous_asset_missing", "rollback")
             for name, run in runs.items():

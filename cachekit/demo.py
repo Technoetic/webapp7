@@ -24,6 +24,9 @@ FAULTS = {
                           "new Update(api, () => { if (!sessionStorage.getItem('draft:note')) location.reload();"),
     "never-updates": ("browser_open_tab_updates", "runtime/update.mjs", "return this.latest !== build", "return false"),
     "blank": ("browser_new_tab_updates", "demo/app.mjs", "\nshow();\n", "\nif (build === 'B') throw new Error('broken');\nshow();\n"),
+    "stays-empty": ("browser_new_tab_updates", "demo/app.mjs", "\nshow();\n",
+                    "\nif (build === 'B' && location.pathname === '/') {\n  main.textContent = 'Loading…';\n"
+                    "  setTimeout(() => main.replaceChildren(), 500);\n} else show();\n"),
     "loses-draft": ("browser_draft_kept", "demo/app.mjs", "sessionStorage.setItem('draft:note', field.value)", "{}"),
     "cuts-save": ("browser_save_finishes", "runtime/update.mjs", " && !this.api.saving", ""),
     "gives-up-save": ("browser_save_finishes", "demo/app.mjs", "    const answer = await fetch('/api/note', { method: 'PUT', body: field.value })",

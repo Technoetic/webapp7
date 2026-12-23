@@ -88,12 +88,22 @@ class Server(Fixture):
             connection = http.client.HTTPConnection(origin[7:], timeout=10)
             self.addCleanup(connection.close)
             for method, headers in [("HEAD", {}), ("GET", {"Sec-Purpose": "prefetch;prerender"}), ("GET", {"Sec-Fetch-Dest": "empty"})]:
-                connection.request(method, "/", headers=headers)  # All on one connection: a body after HEAD would spoil the next answer.
+                connection.request(method, "/", headers=headers)
                 answer = connection.getresponse()
                 self.assertEqual((answer.status, answer.headers["ETag"]), (200, self.first["/"].headers["etag"]))
                 self.assertEqual(answer.read(), b"" if method == "HEAD" else self.first["/"].body)
             self.assertEqual(ask(origin, "/api/orders?q=1", "HEAD")[0], 502)  # to the test server, and there is none
         self.assertEqual([e["kind"] for e in stage.log], ["other", "other", "page", "other"])
+
+    def test_the_answer_to_head_is_only_a_header(self):
+        """A body after it would be taken for the next answer. `http.client` hides one, so this reads what is sent."""
+        with rehearsal.serve(self.stage().answer) as (origin, _):
+            host = origin.removeprefix("http://")
+            with socket.create_connection(host.split(":"), timeout=10) as connection:
+                connection.sendall(f"HEAD / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+                sent = b"".join(iter(lambda: connection.recv(65536), b""))
+            self.assertTrue(sent.startswith(b"HTTP/1.1 200 "), sent)
+            self.assertEqual(sent.partition(b"\r\n\r\n")[2], b"")
 
     def test_an_address_may_be_written_in_two_ways(self):
         name = "/assets/A/[id]/page.js"
@@ -223,6 +233,7 @@ class Server(Fixture):
             "/api/parts": ("Transfer-Encoding: chunked", [chunk(b"one"), chunk(b"two"), b"0\r\n\r\n"], (200, b"onetwo")),
             "/api/large": ("Content-Length: 3000000", [large], (200, large)),
             "/api/old": ("Connection: close", [b"one", b"two"], (200, b"onetwo")),
+            "/api/header": (None, itertools.repeat(b"X-Slow: yes\r\n", 60), silent),
         }
 
         class Live(BaseHTTPRequestHandler):
@@ -233,14 +244,17 @@ class Server(Fixture):
 
             def do_GET(self):
                 headers, parts, _ = answers[self.path]
-                self.close_connection = "close" in headers
+                self.close_connection = "close" in (headers or "close")
                 with contextlib.suppress(OSError):  # The other side has seen enough.
-                    self.wfile.write(f"HTTP/1.1 200 OK\r\n{headers}\r\n\r\n".encode())
+                    self.wfile.write(b"HTTP/1.1 200 OK\r\n" + (f"{headers}\r\n\r\n".encode() if headers else b""))
                     for part in parts:
                         self.wfile.write(part)
                         time.sleep(0.05)
 
-        with ThreadingHTTPServer(("127.0.0.1", 0), Live) as live, patch.object(rehearsal, "PATIENCE", 1.5):
+        class Servers(ThreadingHTTPServer):
+            daemon_threads = False  # Leaving the block waits for their answers. Another test counts threads.
+
+        with Servers(("127.0.0.1", 0), Live) as live, patch.object(rehearsal, "PATIENCE", 1.5):
             threading.Thread(target=live.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
             stage = self.stage(A=f"http://127.0.0.1:{live.server_port}")
             with rehearsal.serve(stage.answer, stage.switch) as (origin, _):
@@ -270,6 +284,44 @@ class Server(Fixture):
             self.assertEqual(stage.state["build"], "B")
             with rehearsal.serve(stage.answer, stage.switch) as (_, other):
                 self.assertNotEqual(token, other)
+
+    def test_the_security_policy_of_the_app_counts_as_well(self):
+        """A build whose policy forbids its own scripts shows an empty page. The browser has to meet that policy here too."""
+        server, ask_here = "https://app.example.com", " http://127.0.0.1:1/control"
+        for sent, read in [
+            ("default-src 'self'", "default-src 'self'; connect-src 'self'" + ask_here),
+            ("default-src 'none'; script-src 'nonce-aB+/=' 'strict-dynamic'", "default-src 'none'; script-src 'nonce-aB+/=' 'strict-dynamic'; connect-src" + ask_here),
+            ("Script-Src https://APP.example.com/assets/;script-src *", "script-src https://APP.example.com/assets/ 'self'"),
+            ("connect-src 'none'; img-src data:", "connect-src" + ask_here + "; img-src data:"),
+            ("script-src https://cdn.example.com", "script-src https://cdn.example.com"),
+            ("default-src 'self', default-src https:; form-action app.example.com:443",  # two policies, for example of the app and of nginx
+             f"default-src 'self'; connect-src 'self'{ask_here}, default-src https: 'self'; form-action app.example.com:443 'self'; connect-src https: 'self'{ask_here}"),
+            ("img-src 'self'; report-uri /csp; report-to csp; upgrade-insecure-requests; block-all-mixed-content", "img-src 'self'"),
+            ("trusted-types *; require-trusted-types-for 'script'; sandbox allow-scripts", "trusted-types *; require-trusted-types-for 'script'; sandbox allow-scripts"),
+            ("upgrade-insecure-requests;", ""), ("", ""),
+        ]:
+            with self.subTest(sent):
+                self.assertEqual(rehearsal.own_policy(sent, server, ask_here.strip()), read)
+        yes = ["*", "https:", "http:", "https://app.example.com", "https://app.example.com:443/x", "http://app.example.com", "*.example.com", "https://*:*"]
+        no = ["'self'", "'none'", "data:", "app.example.com:8443", "https://example.com", "*.app.example.com", "wss://app.example.com", "https://app.example.com.net"]
+        self.assertEqual([source for source in yes + no if rehearsal.allows(source, server)], yes)
+        local = "http://127.0.0.1:4101"
+        self.assertEqual([s for s in (local, "127.0.0.1:*", "127.0.0.1", "http://127.0.0.1:4102", "https://127.0.0.1:4101") if rehearsal.allows(s, local)],
+                         [local, "127.0.0.1:*"])
+
+    def test_the_browser_gets_both_policies_and_sends_no_reports_away(self):
+        sent = {"content-security-policy": "script-src 'none'; connect-src http://127.0.0.1:7", "content-security-policy-report-only": "default-src 'none'",
+                "report-to": "{}", "reporting-endpoints": 'default="https://example.invalid/"', "nel": "{}"}
+        self.first["/"] = Response(200, {**self.first["/"].headers, **sent}, self.first["/"].body, "http://127.0.0.1:7")
+        stage = self.stage()
+        with rehearsal.serve(stage.answer, stage.switch) as (origin, token):
+            connection = http.client.HTTPConnection(origin.removeprefix("http://"), timeout=10)
+            self.addCleanup(connection.close)
+            connection.request("GET", "/")
+            headers = connection.getresponse().headers
+            self.assertEqual(headers.get_all("Content-Security-Policy"),
+                             [f"script-src 'none'; connect-src http://127.0.0.1:7 'self' {origin}{token}", rehearsal.CSP])
+            self.assertFalse(set(sent) - {"content-security-policy"} & {name.lower() for name in headers})
 
     def test_a_run_counts_only_if_the_browser_asked_for_the_pages(self):
         stage = self.stage()

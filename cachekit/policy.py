@@ -1,7 +1,7 @@
 """Read a plan and check over HTTP what a test server delivers. Only addresses named in the plan are asked."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 from html.parser import HTMLParser
 import http.client
@@ -179,6 +179,7 @@ class Response:
     status: int
     headers: dict[str, str]
     body: bytes
+    origin: str = field(default="", compare=False)  # the test server that sent it
 
     @property
     def mime(self):
@@ -188,9 +189,9 @@ class Response:
 class InTime(io.RawIOBase):
     """What a server sends. Neither the header nor the body may go on for ever, one byte at a time."""
 
-    def __init__(self, sock, source, end):
+    def __init__(self, sock, source, silence, end):
         super().__init__()
-        self.sock, self.source, self.end = sock, source, end
+        self.sock, self.source, self.silence, self.end = sock, source, silence, end
 
     def readable(self):
         return True
@@ -199,7 +200,7 @@ class InTime(io.RawIOBase):
         left = self.end - time.monotonic()
         if left <= 0:
             raise TimeoutError("the answer takes too long")
-        self.sock.settimeout(min(left, SILENCE))
+        self.sock.settimeout(min(left, self.silence))
         return self.source.readinto(buffer)
 
     def close(self):
@@ -207,24 +208,30 @@ class InTime(io.RawIOBase):
         super().close()
 
 
+def connect(origin, silence, whole):
+    """A connection to a test server. Its answer, header and body together, has `whole` seconds to arrive."""
+    parts = urlsplit(origin)
+    if parts.scheme == "https":
+        connection = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=silence,
+                                                 context=ssl.create_default_context())
+    else:
+        connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=silence)
+    end = time.monotonic() + whole
+
+    def in_time(sock, *args, **options):
+        answer = http.client.HTTPResponse(sock, *args, **options)
+        answer.fp = io.BufferedReader(InTime(sock, answer.fp.detach(), silence, end))
+        return answer
+
+    connection.response_class = in_time
+    return connection
+
+
 def fetch(origin, path, validator=None, page=False, limit=MAX_FILE):
     """One GET without cookies, credentials or redirects. `page`: as if somebody opens this address."""
     check_origin(origin)
     require(valid_path(path, True), "invalid_request_path")
-    parts = urlsplit(origin)
-    if parts.scheme == "https":
-        connection = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=SILENCE,
-                                                 context=ssl.create_default_context())
-    else:
-        connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=SILENCE)
-    end = time.monotonic() + WHOLE
-
-    def in_time(sock, *args, **options):
-        answer = http.client.HTTPResponse(sock, *args, **options)
-        answer.fp = io.BufferedReader(InTime(sock, answer.fp.detach(), end))
-        return answer
-
-    connection.response_class = in_time
+    connection = connect(origin, SILENCE, WHOLE)
     answer = None
     try:
         headers = {"Accept": "*/*", "Accept-Encoding": "identity", "User-Agent": "webapp7-cachekit/2", **(VISIT if page else {})}
@@ -246,7 +253,7 @@ def fetch(origin, path, validator=None, page=False, limit=MAX_FILE):
         require(len(data) <= limit, "response_too_large", path)
         length = answer.getheader("Content-Length")
         require(length is None or answer.status == 304 or length.strip() == str(len(data)), "length_mismatch", path)
-        return Response(answer.status, kept, data)
+        return Response(answer.status, kept, data, origin)
     except (OSError, http.client.HTTPException) as error:
         raise Blocked("request_failed", path) from error
     finally:

@@ -17,8 +17,12 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 
 **`cachekit`**
 
+- **The security policy of your app counts.** 0.7.0 left the `Content-Security-Policy` of the test servers out and did not
+  say so. If the policy of a build forbids its own scripts, people see an empty page, and the check still said yes.
 - It no longer stops healthy apps now and then. 0.7.0 did in 3 of 120 runs in Edge, because it looked before everything
   was on the screen. Now a screen may take 8 seconds. [How often we tried](cachekit/README.md#see-it-work)
+- An app that draws its data late is recognised by the data and not by its “Loading…”. So a next build whose first
+  screen stays empty is stopped there as well.
 - A browser that hangs is called `browser_timeout`, with the check that was running, and not a fault of the app.
 - Wrong fields of a plan are named. A whole answer may take 30 seconds. A terminal shows letters and not their codes.
 - The manual has all steps with the starter app, says where the drivers come from, and what Next.js sends.
@@ -27,7 +31,7 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 
 - Six more apps, made with the repaired guide, open files, send forms and do everything that the READMEs count. They are
   about a fifth longer. [Details](evals/README.md#what-the-questions-had-missed)
-- A film of an open tab during a deployment. The faults that CI plants are 263 instead of 218.
+- A film of an open tab during a deployment. The faults that CI plants are 271 instead of 218.
 
 ## 0.7.0 — 2026-12-23
 

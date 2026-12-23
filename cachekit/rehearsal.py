@@ -13,11 +13,10 @@ import shutil
 import subprocess
 import tempfile
 import threading
-import time
 from urllib.parse import unquote, urlsplit
 
 from .policy import (
-    MAX_FILE, MIMES, Blocked, Response, documents, json_object, read_page, references, require, valid_path, version_of,
+    MAX_FILE, MIMES, Blocked, Response, connect, documents, json_object, read_page, references, require, valid_path, version_of,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -27,8 +26,45 @@ SLOW = 3.0  # seconds that a late version answer takes
 PATIENCE = 10.0  # seconds that a test server may be silent, and that one of its answers may take
 # A page may do with its own code what it likes, as frameworks and template engines do. Nothing may leave this computer.
 CSP = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"
+# The policy of the app counts too, but not these parts: they send reports away or ask for HTTPS.
+LEFT_OUT = {"report-uri", "report-to", "upgrade-insecure-requests", "block-all-mixed-content"}
 HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-security-policy",
-       "content-security-policy-report-only", "strict-transport-security", "set-cookie", "date", "server", "alt-svc"}
+       "content-security-policy-report-only", "strict-transport-security", "set-cookie", "date", "server", "alt-svc",
+       "report-to", "reporting-endpoints", "nel"}
+
+
+def allows(source, server):
+    """Whether a source in a security policy means this test server. A path behind the host is not compared."""
+    source, parts = source.lower(), urlsplit(server)
+    if source in ("*", "http:", "https:"):
+        return True
+    scheme, _, rest = source.rpartition("://")
+    host, _, port = rest.partition("/")[0].partition(":")
+    usual = {"http": 80, "https": 443}.get(parts.scheme)
+    ports = ("*", str(parts.port)) if parts.port not in (None, usual) else ("*", str(usual), "")
+    return (scheme in ("", "http", parts.scheme) and port in ports
+            and (host == parts.hostname or (host[:1] == "*" and str(parts.hostname).endswith(host[1:]))))
+
+
+def own_policy(value, server, control):
+    """The security policy of a test server as it reads at the local address: what allows the server allows this address.
+
+    The program in the page asks `control`. It must be able to do that in an app that asks for nothing as well.
+    """
+    policies = []
+    for policy in value.split(","):
+        rules = {}
+        for rule in filter(None, map(str.split, policy.split(";"))):
+            rules.setdefault(rule[0].lower(), rule[1:])  # A browser takes the first of two as well.
+        rules = {name: sources for name, sources in rules.items() if name not in LEFT_OUT}
+        for name, sources in rules.items():
+            if name != "trusted-types" and any(allows(source, server) for source in sources):
+                rules[name] = [*sources, "'self'"]
+        asked = rules.get("connect-src", rules.get("default-src"))
+        if asked is not None:
+            rules["connect-src"] = [source for source in asked if source.lower() != "'none'"] + [control]
+        policies.append("; ".join(" ".join([name, *sources]) for name, sources in rules.items()))
+    return ", ".join(filter(None, policies))
 
 
 class Stage:
@@ -110,20 +146,16 @@ class Stage:
     @staticmethod
     def forward(origin, path, headers):
         """Ask the test server of the current build, without cookies."""
-        parts = urlsplit(origin)
-        kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-        connection = kind(parts.hostname, parts.port, timeout=PATIENCE)
+        connection = connect(origin, PATIENCE, PATIENCE)
         try:
             passed = {k: headers[k] for k in ("Accept", "If-None-Match", "RSC", "Next-Url", "X-Requested-With") if k in headers}
             connection.request("GET", path, headers={**passed, "Accept-Encoding": "identity"})
             answer = connection.getresponse()
             if answer.headers.get_content_type() == "text/event-stream":
                 return Response(502, MISSING.headers, b"Streams are not passed on")
-            body, end = bytearray(), time.monotonic() + PATIENCE
-            while part := answer.read1(1024 * 1024):  # Closing the local server waits for this thread: no answer may be endless.
-                body += part
-                require(len(body) <= MAX_FILE and time.monotonic() < end, "endless_answer")
-            return Response(answer.status, {k.lower(): v for k, v in answer.getheaders()}, bytes(body))
+            body = answer.read(MAX_FILE + 1)
+            require(len(body) <= MAX_FILE, "response_too_large")
+            return Response(answer.status, {k.lower(): v for k, v in answer.getheaders()}, body, origin)
         except (OSError, http.client.HTTPException, ValueError):
             return Response(502, MISSING.headers, b"The test server does not answer")
         finally:
@@ -162,7 +194,9 @@ def serve(resolve, control=None):
                 if key not in HOP:
                     self.send_header(key, value)
             self.send_header("Content-Length", str(len(result.body)))
-            self.send_header("Content-Security-Policy", CSP)
+            own = own_policy(result.headers.get("content-security-policy", ""), result.origin, origin + token)
+            for policy in filter(None, (own, CSP)):  # A browser obeys both.
+                self.send_header("Content-Security-Policy", policy)
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             if self.command != "HEAD":

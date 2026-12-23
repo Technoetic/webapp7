@@ -134,7 +134,8 @@ have the bytes of your build. They may be cached without asking only if their na
 the build ID, a hash, or what Vite, webpack, esbuild and Next.js write. An address never gets other bytes. The
 files of the previous build are still there. An old `ETag` does not bring back an old page.
 
-**In the browser,** at one local address that switches from build to build:
+**In the browser,** at one local address that switches from build to build. The `Content-Security-Policy` that your
+test servers send counts there too:
 
 | Check | Question |
 |---|---|
@@ -199,7 +200,7 @@ The report names the reason, the server (`side`) and the address (`path`).
 | `unexpected_status`, `request_failed` | The address does not answer with 200, or the server does not answer. It may be silent for 8 seconds at most, and a whole answer may take 30 |
 | `invalid_plan_fields`, `incompatible_plans` | `fields` names them, ten at most: fields that are missing or unknown in a plan, or that differ between the two plans |
 | `invalid_input_or_environment` | A file or a folder. `message` names it. It also comes if `pin` finds a plan with that name |
-| `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds |
+| `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds. If a screen stays empty, look at the console: perhaps the `Content-Security-Policy` of that build forbids its own scripts |
 | `build_not_recognisable` | The pages name no build. Add `<meta name="webapp-build" content="…">` |
 | `browser_unavailable` | The browser or its driver. `message` says what, `during` names the running check |
 | `browser_timeout` | The browser did not finish in time. `during` names the check if the driver gave up waiting. Try again. If it stops at the same check again, look at the app. Without `during` the report cannot say where: try again, or take another `--browser` |
@@ -213,6 +214,7 @@ pictures, fonts or data outside of `live`. Most apps do well without them during
 ## What it cannot see
 
 - Caches of a CDN in other places, phones, installed apps, other browsers than the one you ran.
+- Headers that only a CDN or a proxy in front of your app adds, such as a security policy. Let the test servers send them.
 - Anything behind a sign-in. It sends no cookies and no passwords, and it leaves out `Set-Cookie`.
 - Streams: live data over WebSocket or server-sent events is not passed on. The browser gets an error instead, also if
   an answer from `live` takes more than ten seconds or is larger than 8 MiB.
@@ -223,13 +225,13 @@ pictures, fonts or data outside of `live`. Most apps do well without them during
 - A save that the app gives up, if its code took its own reference to `fetch` when it was loaded.
 - Whether a file name really changes with the content. `dashboard-v2.js`, `bootstrap5min.js` and `checkout2026.js` look
   like names with a hash. If their content changes in the next build, `reused_asset_url` says so.
-- What a text says. An error message counts as a text of its own.
+- What a text says. An error message counts as a text of its own, and so does a “Loading…” that stays.
 - Compressed answers. It asks for plain ones, so an old `.gz` file beside a new script goes unnoticed.
 - Links inside a web component with a shadow root. The two screens need a link outside of it.
 
-**Only run code that you trust.** The browser runs the scripts of both builds at a local address. A policy keeps
-them from loading anything from elsewhere, but that is no sandbox. Use test data. In Aside the storage of that
-address stays in your profile, so use a browser with a driver if that matters.
+**Only run code that you trust.** The browser runs the scripts of both builds at a local address. A second policy, beside
+the one of your app, keeps them from loading anything from elsewhere, but that is no sandbox. Use test data. In Aside
+the storage of that address stays in your profile, so use a browser with a driver if that matters.
 
 ## Code to copy
 

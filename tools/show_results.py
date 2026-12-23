@@ -65,8 +65,8 @@ JUDGED = [
     ("readable", "Easy to read", "읽기 쉬움"), ("simple", "No bigger than needed", "크기에 맞게 단순함"), ("overall", "Overall", "종합"),
 ]
 WORDS = {
-    "en": {"with": "With webapp7", "without": "Without", "of": "{} of {}", "head": "Twelve apps, one agent"},
-    "ko": {"with": "webapp7 있음", "without": "없음", "of": "{}/{}", "head": "앱 12개, 같은 에이전트"},
+    "en": {"with": "With webapp7", "made": "With webapp7 {}", "without": "Without", "of": "{} of {}", "head": "Twelve apps, one agent"},
+    "ko": {"with": "webapp7 있음", "made": "webapp7 {} 있음", "without": "없음", "of": "{}/{}", "head": "앱 12개, 같은 에이전트"},
 }
 THEMES = {
     "light": {"text": "#1f2328", "quiet": "#59636e", "grid": "#d1d9e0", "with": "#257de0", "without": "#59636e", "page": "#ffffff"},
@@ -109,7 +109,8 @@ def numbers(span):
 
 def table(rows, language):
     words = WORDS[language]
-    lines = [f"| {words['head']} | {words['with']} | {words['without']} |", "|---|---:|---:|"]
+    made = words["made"].format(COMPARISON.partition("/")[0])  # the version of the plugin
+    lines = [f"| {words['head']} | {made} | {words['without']} |", "|---|---:|---:|"]
     return "\n".join(lines + [f"| {name} | {first} | {second} |" for name, first, second in rows])
 
 

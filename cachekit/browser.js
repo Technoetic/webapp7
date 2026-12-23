@@ -72,10 +72,13 @@ const shows = (tab, build, path) => until(async () => {
   return now.loaded && now.build === build && now.address === path;
 }, 'build ' + build + ' does not appear at ' + path);
 
-// The text of a screen, once nothing is being loaded and the text has not changed for a while. A busy computer can need long
+// "Loading…" can still stand there after the last answer. The text by which a screen is recognised has to rest for longer.
+const LONG = 1500;
+
+// The text of a screen, once nothing is being loaded and the text has not changed for `rest` ms. A busy computer can need long
 // from the last answer to the text on the screen, so with `known` the text must also have a line that is not among these.
 // Both have an end: some texts never rest, and a screen may have no line of its own. The second one is longer than `go` waits.
-async function settled(tab, known) {
+async function settled(tab, known, rest = 600) {
   const start = Date.now();
   let last = null;
   let since = start;
@@ -83,7 +86,7 @@ async function settled(tab, known) {
     const [{ lines }, { open: waiting }] = [await look(tab), await stage(tab)];
     const incomplete = known && lines.every(line => known.includes(line));
     if (lines.join('\n') !== last || waiting || incomplete) [last, since] = [lines.join('\n'), Date.now()];
-    return (Date.now() - since > 600 || Date.now() - start > (incomplete ? 10000 : 5000)) && lines;
+    return (Date.now() - since > rest || Date.now() - start > (incomplete ? 10000 : 5000)) && lines;
   }, 'the screen does not come to rest');
 }
 
@@ -237,7 +240,7 @@ try {
     for (const [path, other] of [[target, entry], [entry, target]]) {
       await click(main, path);
       await until(async () => (await look(main)).address === path, 'the address does not change to ' + path);
-      own[path] = await settled(main, own[other]);
+      own[path] = await settled(main, own[other], LONG);
     }
     const both = own[entry].filter(line => own[target].includes(line));
     for (const path of [entry, target]) own[path] = own[path].filter(line => !both.includes(line));
@@ -291,6 +294,7 @@ try {
     await shows(tab, cfg.b, entry);
     // A page can name the next build and stay empty, because its script stops with an error.
     for (const [path, here, there] of [[entry, tab, main], [target, main, tab]]) {
+      await settled(here, null, LONG);
       await until(async () => {
         const [{ lines }, other] = [await look(here), await look(there)];
         return !own[path].length || lines.some(line => !other.lines.includes(line));

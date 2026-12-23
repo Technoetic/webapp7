@@ -12,7 +12,7 @@ A program tried all twelve in a browser. Twelve more sessions of the same model 
 know which was which.
 
 <!-- numbers: short -->
-| Twelve apps, one agent | With webapp7 | Without |
+| Twelve apps, one agent | With webapp7 0.7.0 | Without |
 |---|---:|---:|
 | An open tab gets the new version at the next screen change | **6 of 6** | 3 of 6 |
 | After a rollback it returns to the old version the same way | **6 of 6** | 2 of 6 |
@@ -24,10 +24,10 @@ know which was which.
 | Time the agent needed | 5.0–14.9 min | **3.3–8.4 min** |
 <!-- /numbers -->
 
-The apps hold up better. The price is time, and code that reviewers find less simple. These twelve were made with
-0.7.0, and the six with webapp7 share a fault that no question had asked about: links to files, and forms that the
-browser sends, end in “no screen at this address”. 0.7.1 repairs the guide. Six more apps made with it get both right,
-and the first five rows too. [All results](#measured) · [How it was measured, with the raw files](evals/README.md)
+The apps hold up better. The price is time, and code that reviewers find less simple. All six made with 0.7.0 share a
+fault that no question had asked about: links to files, and forms that the browser sends, end in “no screen at this
+address”. 0.7.1 repairs the guide. Six more apps made with it get both right, and the first five rows too. They are
+about a fifth longer, and nobody has scored them. [All results](#measured) · [How we measured, with the raw files](evals/README.md)
 
 ## Install
 
@@ -118,7 +118,7 @@ Both are 95% intervals over the 12 reviewers.
 What the program and the clock said, beside the table at the top:
 
 <!-- numbers: full -->
-| Twelve apps, one agent | With webapp7 | Without |
+| Twelve apps, one agent | With webapp7 0.7.0 | Without |
 |---|---:|---:|
 | An unknown address answers with status 404 | **6 of 6** | 0 of 6 |
 | The page has an `ETag` | **6 of 6** | 0 of 6 |

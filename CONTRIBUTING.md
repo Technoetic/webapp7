@@ -47,8 +47,9 @@ python tools/planted_faults.py --browser chrome
 2. Install it with all three agents in empty profiles: `python tools/verify_hosts.py`. CI does it for Claude Code and
    Codex. Antigravity needs a computer that has it.
 3. Merge when all jobs are green, tag the merge commit, and wait until all runs of the tag are over, those on macOS too.
-4. Build the files from the tag with `python tools/build_cache_release.py --out dist`, and publish both ZIP files and
-   `SHA256SUMS.txt` together. A release cannot be changed later.
+4. Build the files from the tag with `python tools/build_cache_release.py --out dist`. Compare them with what the run of
+   the tag has signed: `gh attestation verify`. Then publish both ZIP files and `SHA256SUMS.txt` together. A release
+   cannot be changed later.
 5. Download them again and compare: `gh release verify`, `gh release verify-asset`, `gh attestation verify`.
 
 Be kind: [Code of conduct](CODE_OF_CONDUCT.md).
