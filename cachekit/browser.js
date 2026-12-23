@@ -8,7 +8,6 @@ const skipped = [];
 const milliseconds = {};
 const tabs = [];
 const own = {}; // address: the lines of text that only this screen shows in the first build
-const later = {}; // address: all lines of this screen in the next build
 const usual = {}; // address: how long this screen takes to open
 let step = 'opens';
 let failed = null;
@@ -24,8 +23,9 @@ async function check(name, run) {
   (await run() === 'not covered' ? skipped : passed).push(name);
 }
 
-// Asks until there is an answer. A page can be replaced while it is asked.
-async function until(probe, problem, limit = 8000) {
+// Asks until there is an answer. A page can be replaced while it is asked. The limit is long because a busy computer
+// is slow, and it costs time only when something is wrong.
+async function until(probe, problem, limit = 20000) {
   const start = Date.now();
   let last = '';
   do {
@@ -72,15 +72,17 @@ const shows = (tab, build, path) => until(async () => {
   return now.loaded && now.build === build && now.address === path;
 }, 'build ' + build + ' does not appear at ' + path);
 
-// The text of a screen, once nothing is being loaded and the text has not changed for a while.
-async function settled(tab) {
+// The text of a screen, once nothing is being loaded and the text has not changed for a while. A busy computer can need long
+// from the last answer to the text on the screen, so with `known` the text must also have a line that is not among these.
+async function settled(tab, known) {
   const start = Date.now();
   let last = null;
   let since = start;
   return until(async () => {
     const [{ lines }, { open: waiting }] = [await look(tab), await stage(tab)];
-    if (lines.join('\n') !== last || waiting) [last, since] = [lines.join('\n'), Date.now()];
-    return (Date.now() - since > 400 || Date.now() - start > 4000) && lines;
+    const incomplete = known && lines.every(line => known.includes(line));
+    if (lines.join('\n') !== last || waiting || incomplete) [last, since] = [lines.join('\n'), Date.now()];
+    return (Date.now() - since > 600 || Date.now() - start > 5000) && lines;
   }, 'the screen does not come to rest');
 }
 
@@ -230,13 +232,15 @@ try {
     own[entry] = await settled(main);
   });
   await check('changes_screen', async () => {
-    await click(main, target);
-    await until(async () => (await look(main)).address === target, 'the address does not change to ' + target);
-    own[target] = await settled(main);
+    // The second look at the first screen counts: the first one was perhaps too early.
+    for (const [path, other] of [[target, entry], [entry, target]]) {
+      await click(main, path);
+      await until(async () => (await look(main)).address === path, 'the address does not change to ' + path);
+      own[path] = await settled(main, own[other]);
+    }
     const both = own[entry].filter(line => own[target].includes(line));
     for (const path of [entry, target]) own[path] = own[path].filter(line => !both.includes(line));
     ensure(own[entry].length + own[target].length, 'the screens at ' + entry + ' and ' + target + ' show the same text');
-    await go(main, entry);
     for (const path of [target, entry]) usual[path] = await go(main, path);
     milliseconds.usual = Math.max(usual[target], usual[entry]);
   });
@@ -279,15 +283,17 @@ try {
     const start = await click(main, target);
     await shows(main, cfg.b, target);
     milliseconds.update = Date.now() - start;
-    later[target] = await settled(main);
+    await settled(main);
   });
   await check('new_tab_updates', async () => {
     const tab = await open(entry);
     await shows(tab, cfg.b, entry);
-    later[entry] = await settled(tab);
     // A page can name the next build and stay empty, because its script stops with an error.
-    for (const [path, other] of [[entry, target], [target, entry]]) {
-      ensure(!own[path].length || later[path].some(line => !later[other].includes(line)), 'the next build shows no text of its own at ' + path);
+    for (const [path, here, there] of [[entry, tab, main], [target, main, tab]]) {
+      await until(async () => {
+        const [{ lines }, other] = [await look(here), await look(there)];
+        return !own[path].length || lines.some(line => !other.lines.includes(line));
+      }, 'the next build shows no text of its own at ' + path);
     }
   });
   if (cfg.draft) await check('draft_kept', async () => {
@@ -303,7 +309,7 @@ try {
     await settled(writer);
     if (await asked(writer)) return;
     await writer.evaluate(() => { history.back(); });
-    await until(() => typed(writer), 'the typed text is gone', 5000);
+    await until(() => typed(writer), 'the typed text is gone');
   });
   if (cfg.save) await check('save_finishes', async () => {
     const before = (await stage(main, { save: 'hold' })).log.length;
@@ -337,8 +343,11 @@ try {
     const start = await click(main, entry);
     await shows(main, cfg.a, entry);
     milliseconds.rollback = Date.now() - start;
-    const lines = await settled(main);
-    ensure(!own[entry].length || own[entry].some(line => lines.includes(line)), 'the old build does not show its text again at ' + entry);
+    await until(async () => {
+      const { lines } = await look(main);
+      return !own[entry].length || own[entry].some(line => lines.includes(line));
+    }, 'the old build does not show its text again at ' + entry);
+    await settled(main);
   });
   if (cfg.storage.length) await check('storage_preserved', () => stored(main, 'preserved'));
   if (cfg.worker) await check('worker_rollback', async () => {

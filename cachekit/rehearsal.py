@@ -6,6 +6,7 @@ import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import select
 import shutil
@@ -232,8 +233,10 @@ def answer(output, nonce):
 def consume(output, nonce, expected):
     report = answer(output, nonce)
     if report.get("failed") in expected:
-        error = Blocked("browser_" + report["failed"])
-        error.details["because"] = str(report.get("because"))
+        because = str(report.get("because"))
+        hung = re.match("(script )?timeout: ", because)  # The driver says so when the browser does not answer it for 30 seconds.
+        error = Blocked("browser_timeout" if hung else "browser_" + report["failed"])
+        error.details.update({"because": because}, **({"during": report["failed"]} if hung else {}))
         raise error
     require(set(report) == {"webapp7", "passed", "skipped", "failed", "because", "milliseconds"} and report["failed"] is None,
             "incomplete_browser_checks")

@@ -153,6 +153,9 @@ class BrowserTests(unittest.TestCase):
                     self.assertEqual(code, 1, report)
                     if report["reason"] == "browser_unavailable":  # The driver of Edge stops when a page reloads without an end.
                         self.assertEqual("browser_" + report["during"], demo_faults[name][0], report)
+                    elif name == "takes-over" and report["reason"] == "browser_timeout":
+                        # A tab that is opened while a worker takes over can wait until the time of the driver is up. Seen once in Chrome.
+                        self.assertEqual(report["during"], "new_tab_updates", report)
                     else:
                         self.assertEqual(report["reason"], demo_faults[name][0], report)
 
