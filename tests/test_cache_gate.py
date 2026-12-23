@@ -3,6 +3,7 @@ import contextlib
 import http.client
 import io
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -78,6 +79,29 @@ class Server(Fixture):
         self.assertEqual([e["kind"] for e in stage.log[:3]], ["page", "page", "version"])
         self.assertEqual(stage.open, 0)
 
+    def test_only_a_visit_counts_as_a_page_load(self):
+        """Not a question for the ETag, and not a page that the browser fetches in advance. A service worker visits too."""
+        stage = self.stage()
+        with rehearsal.serve(stage.answer, stage.switch) as (origin, _):
+            connection = http.client.HTTPConnection(origin[7:], timeout=10)
+            self.addCleanup(connection.close)
+            for method, headers in [("HEAD", {}), ("GET", {"Sec-Purpose": "prefetch;prerender"}), ("GET", {"Sec-Fetch-Dest": "empty"})]:
+                connection.request(method, "/", headers=headers)  # All on one connection: a body after HEAD would spoil the next answer.
+                answer = connection.getresponse()
+                self.assertEqual((answer.status, answer.headers["ETag"]), (200, self.first["/"].headers["etag"]))
+                self.assertEqual(answer.read(), b"" if method == "HEAD" else self.first["/"].body)
+            self.assertEqual(ask(origin, "/api/orders?q=1", "HEAD")[0], 502)  # to the test server, and there is none
+        self.assertEqual([e["kind"] for e in stage.log], ["other", "other", "page", "other"])
+
+    def test_an_address_may_be_written_in_two_ways(self):
+        name = "/assets/A/[id]/page.js"
+        self.first[name] = demo.reply("1", "text/javascript", demo.ASSET)
+        stage = self.stage()
+        with rehearsal.serve(stage.answer, stage.switch) as (origin, _):
+            for written in (name, "/assets/A/%5Bid%5D/page.js", "/assets/A/%5bid%5d/page.js?dpl=1"):
+                self.assertEqual(ask(origin, written)[::2], (200, b"1"), written)
+            self.assertEqual(ask(origin, "/assets/A/%5Bno%5D/page.js")[0], 404)
+
     def test_only_known_switches_are_accepted(self):
         stage = self.stage()
         for state in ([], {"build": "C"}, {"other": "ok"}, {"save": None}):
@@ -102,6 +126,12 @@ class Server(Fixture):
         stage = self.stage()
         with rehearsal.serve(stage.answer, stage.switch) as (origin, _):
             self.assertEqual(ask(origin, "/api/note", "PUT", b"x")[::2], (200, b'{"id": 7}'))
+            connection = http.client.HTTPConnection(origin[7:], timeout=10)
+            self.addCleanup(connection.close)
+            for method, path, body in [("PUT", "/api/note", b"x" * 3_000_000), ("GET", "/", None)]:  # A large save does not spoil what follows.
+                connection.request(method, path, body)
+                answer = connection.getresponse()
+                self.assertEqual((answer.status, bool(answer.read())), (200, True))
             for method, path in [("PUT", "/api/other"), ("POST", "/"), ("DELETE", "/api/orders")]:
                 self.assertEqual(ask(origin, path, method, b"x")[0], 405)
             stage.switch({"save": "hold"})
@@ -120,7 +150,7 @@ class Server(Fixture):
             stage.switch({"save": "hold"})
             stage.over.set()  # the end of a run lets go of everything
             self.assertEqual(ask(origin, "/api/note", "PUT", b"x")[0], 200)
-        self.assertEqual([e["kind"] for e in stage.log], ["save", "other", "other", "other", "save", "save"])
+        self.assertEqual([e["kind"] for e in stage.log], ["save", "save", "page", "other", "other", "other", "save", "save"])
         self.a["save"] = None
         self.assertEqual(self.stage().answer(type("Request", (), {"headers": {}}), "PUT", "/api/note").status, 405)
 
@@ -174,7 +204,7 @@ class Server(Fixture):
         with rehearsal.serve(stage.answer, stage.switch) as (origin, token):
             headers = ask(origin, "/")[1]
             policy = headers["content-security-policy"]
-            self.assertTrue(policy.startswith("default-src 'self' 'unsafe-inline'"))
+            self.assertTrue(policy.startswith("default-src 'self' 'unsafe-inline' 'unsafe-eval' "))  # what frameworks and templates need
             self.assertNotIn("http", policy)
             self.assertNotIn("*", policy)
             self.assertEqual(headers["referrer-policy"], "no-referrer")
@@ -268,6 +298,12 @@ class Browser(Fixture):
         with patch.object(rehearsal.shutil, "which", return_value=None):
             self.assertEqual((rehearsal.choose("auto"), rehearsal.choose("firefox")), ("chrome", "firefox"))
 
+    def test_a_missing_driver_is_named(self):
+        with tempfile.TemporaryDirectory() as folder:  # There is no driver in it.
+            done = subprocess.run(["node", str(ROOT / "cachekit/webdriver.mjs"), "chrome", str(Path(folder) / "program.js")],
+                                  env={**os.environ, "CHROMEWEBDRIVER": folder}, capture_output=True, text=True, timeout=60)
+        self.assertEqual((done.returncode, done.stderr.strip()), (1, "chromedriver does not start. Is it installed and on PATH?"))
+
     def test_a_made_up_success_is_not_enough(self):
         plans = [{**plan, "origin": "http://127.0.0.1:1"} for plan in (self.a, self.b, self.a)]
         with patch.object(rehearsal, "run_browser", return_value=(self.names, [], TIMES)):
@@ -289,7 +325,8 @@ class Browser(Fixture):
 
         code, [config] = configuration(self.first, self.second)
         self.assertEqual((code, config["onlyA"], config["onlyB"]), ("stop", ["/assets/A/app.css", "/assets/A/app.mjs"], ["/assets/B/app.css", "/assets/B/app.mjs"]))
-        self.assertEqual((config["a"], config["b"], config["save"], config["worker"], config["prefix"]), ("A", "B", "button", "/sw.js", "demo"))
+        self.assertEqual((config["a"], config["b"], config["worker"], config["prefix"]), ("A", "B", "/sw.js", "demo"))
+        self.assertEqual(config["save"], {"button": "button", "request": "/api/note"})
 
         def without(files, *texts):
             page = files["/"].body
@@ -302,6 +339,9 @@ class Browser(Fixture):
         self.assertEqual((code, config["onlyA"]), ("stop", ["/assets/A/app.css", "/assets/A/app.mjs"]))
         same = {**self.first, "/": without(self.first, *marks)["/"], "/orders": without(self.first, *marks)["/"]}
         self.assertEqual(configuration(same, same), ("build_not_recognisable", []))
+        for quote in ('"', "'", ""):  # A minifier may leave the quotes out.
+            page = Response(200, same["/"].headers, same["/"].body.replace(b"<title>", f"<meta name={quote}webapp-build{quote} content={quote}A{quote}><title>".encode()))
+            self.assertEqual(configuration({**same, "/": page, "/orders": page}, {**same, "/": page, "/orders": page})[0], "stop", quote)
 
     def blocked_code(self, run, *args):
         with self.assertRaises(Blocked) as caught:
@@ -382,6 +422,7 @@ class CommandLine(Fixture):
             self.assertEqual(cli("audit", folder / "b.json")[0], 0)
             code, report = cli("pin", folder / "b.source.json", "--root", folder / "dist", "--out", folder / "b.json")
             self.assertEqual((code, report["reason"]), (1, "invalid_input_or_environment"))
+            self.assertIn("b.json", report["message"])  # A plan that exists is never replaced.
 
 
 class Demo(unittest.TestCase):

@@ -39,13 +39,13 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node }}
 
       - name: Run all tests that need no browser
         run: |
-          node --test tests/runtime.test.mjs
+          node --test tests/*.test.mjs
           python -m unittest discover -s tests -v
 
   safari:
@@ -64,7 +64,7 @@ jobs:
           python-version: '3.12'
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
 

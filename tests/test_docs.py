@@ -153,9 +153,9 @@ class Manual(unittest.TestCase):
 
     def test_every_reason_and_field_exists(self):
         text = PAGES["cachekit/README.md"]
-        code = "".join((ROOT / "cachekit" / name).read_text(encoding="utf-8") for name in ("policy.py", "pin.py", "rehearsal.py"))
+        code = "".join((ROOT / "cachekit" / name).read_text(encoding="utf-8") for name in ("policy.py", "pin.py", "gate.py", "rehearsal.py"))
         reasons = re.findall("`([a-z_]+)`", "".join(re.findall(r"(?m)^\| (`[a-z_`, ]+`) \|", text.partition("## When it says no")[2].partition("## What it cannot see")[0])))
-        self.assertGreater(len(reasons), 12)
+        self.assertGreater(len(reasons), 17)
         for reason in reasons:
             self.assertIn(f'"{reason}"', code)
         fields = re.findall("`([a-z]+)`", "".join(re.findall(r"(?m)^\| (`.+?`) \|", text.partition("### Fields of a plan")[2].partition("## What it checks")[0])))

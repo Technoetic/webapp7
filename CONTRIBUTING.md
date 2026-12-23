@@ -22,7 +22,7 @@ You need Python 3.11 and Node.js 22 or newer, and no packages.
 
 ```sh
 python -m unittest discover -s tests
-node --test tests/runtime.test.mjs
+node --test tests/*.test.mjs
 python tools/planted_faults.py             # about five minutes: 150 small faults, one at a time
 ```
 
@@ -39,7 +39,8 @@ python tools/planted_faults.py --browser chrome
 ## A release
 
 1. Set the version in the three `plugin.json` files and in `.claude-plugin/marketplace.json`, also in the links that
-   `tests/test_docs.py` names, and describe the changes in `CHANGELOG.md`.
+   `tests/test_docs.py` names and in the two places of `tests/planted_faults.json`. Describe the changes in
+   `CHANGELOG.md`.
 2. Install it with all three agents in empty profiles: `python tools/verify_hosts.py`. CI does it for Claude Code and
    Codex. Antigravity needs a computer that has it.
 3. Merge when all jobs are green, tag the merge commit, and wait for the job `provenance` of the tag.

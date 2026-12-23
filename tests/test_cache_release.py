@@ -70,7 +70,7 @@ class Distribution(unittest.TestCase):
         self.assertIn("/blob/v" + version + "/cachekit/README.md", page)
         self.assertIn("gate.py verify", page)
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("node --test tests/runtime.test.mjs", ci)
+        self.assertIn("node --test tests/*.test.mjs", ci)
         self.assertIn("tools/build_cache_release.py --check-temp", ci)
         self.assertIn("tools/build_cache_release.py --out", ci)
         self.assertNotIn("self-hosted", ci)

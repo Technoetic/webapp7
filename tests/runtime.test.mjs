@@ -126,6 +126,20 @@ test('failed migrations and account changes never overwrite the prior value', as
   assert.equal(base.storage.data.size, 2);
 });
 
+test('the first value is a copy, so one account never finds what another one added', async () => {
+  const base = { ...records(), initial: { recent: [] } };
+  const add = row => { row.recent.push('an order of A'); return row; };
+  assert.deepEqual(await localRecord({ ...base, change: add }), { recent: ['an order of A'] });
+  await assert.rejects(localRecord({ ...base, key: 'other', change: row => { add(row); throw new Error('own'); } }), /own/);
+  assert.deepEqual(await localRecord({ ...base, account: 'B', active: () => 'B' }), { recent: [] });
+  assert.deepEqual(await localRecord({ ...base, key: 'other' }), { recent: [] });
+  const saved = [...base.storage.data];
+  for (const initial of [new Date(), { get note() { return 'read each time'; } }]) { // A copy would hide what is lost.
+    await assert.rejects(localRecord({ ...base, key: 'third', initial }), /Lossless/);
+  }
+  assert.deepEqual([...base.storage.data], saved);
+});
+
 test('a change by another tab in the meantime is not overwritten', async () => {
   const base = records();
   await localRecord(base);

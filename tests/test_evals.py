@@ -77,6 +77,44 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(len(published), 12)
         self.assertFalse(any(app["browser"]["staysOnTheScreenInstead"] for app in published))
 
+    def test_a_step_that_went_wrong_is_no_answer(self):
+        parts = {"basics": {"name": "r1", "step": {"error": "gone"}, "direct": {}}, "network": {"name": "r1"},
+                 "deployments": {"name": "r1", "update": {"error": "the page was replaced"}}}
+        with self.assertRaisesRegex(ValueError, "^r1: the step update ended with an error: the page was replaced$"):
+            summarize.measured(parts)
+        with self.assertRaisesRegex(ValueError, "^r1: the measurement is not complete: no driver$"):
+            summarize.measured({**parts, "network": {"name": "r1", "fatal": "no driver"}})
+
+    def test_a_lost_step_is_tried_once_more(self):
+        """A driver can lose a step when the page changes at that moment. That says nothing about the app."""
+        tries = []
+
+        class Relay:
+            stdout = ["r1 ready 1\n", "all ready\n"]
+
+            def __init__(self, command, **options):
+                tries.append((Path(command[3]).name, *command[4:]))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *error):
+                pass
+
+        def run(browser, program):
+            app = json.loads(re.search("const cfg = (.+);", program)[1])
+            lost = app["name"] == "r5" and tries[-1][0] == "deployments"
+            return {"name": app["name"], "port": app["port"], "step": {"error": "gone"} if lost else {"ok": True}}
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as said, \
+                patch.object(measure.subprocess, "Popen", Relay), patch.object(measure, "run", run):
+            out = Path(folder) / "measures"
+            measure.main(["--settings", str(ROOT / "evals/specs/small.json"), "--apps", folder, "--out", str(out), "--names", "r1,r5"])
+            found = json.loads((out / "measures.json").read_text(encoding="utf-8"))
+        self.assertEqual(tries, [("basics", "4500", "r1,r5"), ("deployments", "4700", "r1,r5"), ("deployments-2", "5300", "r5"), ("network", "4900", "r1,r5")])
+        self.assertEqual(found["r5"]["deployments"], {"name": "r5", "port": 5305, "step": {"ok": True}})
+        self.assertIn("once more: deployments r5 (step)", said.getvalue())
+
     def test_every_reviewer_read_two_apps_of_each_side(self):
         for name, part in self.results["comparisons"].items():
             skill = {app["app"]: app["skill"] for app in part["apps"]}

@@ -69,8 +69,8 @@ def main(argv=None):
     except Blocked as error:
         result.update(status="blocked", reason=error.code)
         result.update({key: value for key, value in (("side", error.side), ("path", error.path)) if value}, **error.details)
-    except (OSError, ValueError, RecursionError):
-        result.update(status="blocked", reason="invalid_input_or_environment")
+    except (OSError, ValueError, RecursionError) as error:
+        result.update(status="blocked", reason="invalid_input_or_environment", message=str(error)[:300])
     print(json.dumps(result, ensure_ascii=True))
     return 1 if result["status"] == "blocked" else 0
 

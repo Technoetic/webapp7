@@ -28,7 +28,7 @@ NOTICED = [
      lambda app: app["browser"]["movesBackToTheOldBuild"] == 1),
     ("Typed text survives screen changes, a deployment and a failed save", "쓰던 글이 화면 이동·배포·저장 실패에도 남음",
      lambda app: app["browser"]["keepsTypedText"]),
-    ("Leaving the screen does not cut off a save", "저장 중에 화면을 옮겨도 저장이 끊기지 않음",
+    ("After leaving during a save the app still gets the answer", "저장 중에 화면을 옮겨도 앱이 저장 결과를 받음",
      lambda app: app["browser"]["waitsForARunningSave"]),
     ("A failed load offers “Try again”", "불러오기에 실패하면 ‘다시 시도’가 나옴",
      lambda app: app["browser"]["offersTryAgain"]),
@@ -220,7 +220,7 @@ def apps(results):
             rows.append([app["app"], label, app["called"] or "—", f"{app['seconds'] / 60:.1f} min", f"${app['usd']:.2f}", f"{lines['browser'] + lines['server']:,} + {lines['tests']}", str(lines["files"]),
                          update(browser["movesToTheNewBuild"]), update(browser["movesBackToTheOldBuild"]), yes(browser["keepsTypedText"]), yes(browser["waitsForARunningSave"]),
                          yes(browser["offersTryAgain"]), yes(http["pageHasAnEtag"]), http["unknownScreen"][:3], yes(http["keepsOldFiles"])])
-    return grid(["App", "Request", "Skill", "Time", "Tokens", "Lines + tests", "Files", "New build at", "Old build at", "Text kept", "Save not cut off", "Try again", "`ETag`", "Unknown address", "Old files stay"], rows)
+    return grid(["App", "Request", "Skill", "Time", "Tokens", "Lines + tests", "Files", "New build at", "Old build at", "Text kept", "Answer to a save", "Try again", "`ETag`", "Unknown address", "Old files stay"], rows)
 
 
 def draw(facts, language, theme):

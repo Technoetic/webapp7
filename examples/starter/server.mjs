@@ -53,8 +53,8 @@ async function api(request, response, url) {
 }
 
 http.createServer(async (request, response) => {
-  const url = new URL(request.url, 'http://localhost');
   try {
+    const url = new URL('http://localhost' + request.url); // in here, because some addresses are not valid
     if (url.pathname.startsWith('/api/')) await api(request, response, url);
     else sendFile(request, response, url.pathname);
   } catch (error) {

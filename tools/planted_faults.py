@@ -38,7 +38,8 @@ NOTICED_BY = {
     "tools/show_results.py": ("test_evals",),
     "evals/README.md": ("test_evals", "test_docs"),
     "evals/": ("test_evals",),
-    "examples/starter/": ("test_guide.Behaviour",),
+    "examples/starter/src/": ("node", "test_guide"),
+    "examples/starter/": ("test_guide",),
     "plugins/webapp7/skills/webapp7/agents/": ("test_plugin",),
     "plugins/webapp7/skills/": ("test_guide",),
     "": ("test_plugin", "test_docs"),
@@ -72,7 +73,7 @@ def run(command, copy):
 def tested(copy, tests):
     """The name of the first test that fails, or None."""
     for name in tests:
-        command = ["node", "--test", "tests/runtime.test.mjs"] if name == "node" else [
+        command = ["node", "--test", "tests/*.test.mjs"] if name == "node" else [
             sys.executable, "-X", "utf8", "-B", "-m", "unittest", "-f", "tests." + name]
         done = run(command, copy)
         if done is None:

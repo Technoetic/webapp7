@@ -8,7 +8,8 @@
 ## 무엇이 달라지나
 
 한 에이전트에게 요구서 두 가지로 웹앱을 만들게 했습니다. 요구서마다 webapp7을 쓴 것 3개, 쓰지 않은 것 3개입니다.
-프로그램이 앱 12개를 브라우저에서 써 보았고, 심사자 12명이 어느 쪽인지 모른 채 코드를 읽고 점수를 매겼습니다.
+프로그램이 앱 12개를 브라우저에서 써 보았고, 같은 모델의 다른 세션 12개가 어느 쪽인지 모른 채 코드를 읽고 점수를
+매겼습니다.
 
 <!-- numbers: short -->
 | 앱 12개, 같은 에이전트 | webapp7 있음 | 없음 |
@@ -16,7 +17,7 @@
 | 열려 있던 탭이 다음 화면에서 새 판으로 바뀜 | **6/6** | 3/6 |
 | 되돌리면 다음 화면에서 옛 판으로 돌아감 | **6/6** | 2/6 |
 | 쓰던 글이 화면 이동·배포·저장 실패에도 남음 | **6/6** | 3/6 |
-| 저장 중에 화면을 옮겨도 저장이 끊기지 않음 | **6/6** | 4/6 |
+| 저장 중에 화면을 옮겨도 앱이 저장 결과를 받음 | **6/6** | 4/6 |
 | 불러오기에 실패하면 ‘다시 시도’가 나옴 | **6/6** | 0/6 |
 | 심사 점수: 종합(1–5점) | **4.35** | 4.10 |
 | 심사 점수: 크기에 맞게 단순함 | 3.78 | **4.41** |
@@ -63,8 +64,9 @@ agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/web
 | Antigravity CLI | `/webapp7 열려 있는 탭이 새 판을 알아차리게 해 줘` |
 
 작은 수정에는 [한 쪽](plugins/webapp7/skills/webapp7/SKILL.md)만 읽습니다. 새 앱이면 에이전트가
-[돌아가는 코드](plugins/webapp7/skills/webapp7/references/starter.md)를 가져다 씁니다. 화면 3개, 빌드, 서버가 패키지
-없이 500줄 안쪽입니다. [같은 앱을 직접 돌려 볼 수 있습니다](examples/starter/).
+[돌아가는 코드](plugins/webapp7/skills/webapp7/references/starter.md)를 가져다 씁니다. 화면 3개짜리 앱의 주요
+파일입니다. [앱 전체](examples/starter/)는 패키지 없이 500줄 안쪽이고, `node build.mjs`에 이어 `node server.mjs`를
+실행하면 3000번 포트에서 돌아갑니다.
 
 ## 일곱 가지 규칙
 
@@ -130,7 +132,7 @@ flowchart TD
 파일에 404로 답했고, 서버를 다시 띄워도 저장한 내용이 남았습니다.
 
 **이 수치로 알 수 없는 것.** 앱 12개, 모델 하나(Claude Opus 5.6), 언어 하나, 프레임워크 없음입니다. 심사자는 사람이
-아니라 같은 모델의 다른 세션입니다. 이번 판의 첫 시도는 우리가 정한 단순함 한도를 넘지 못해 안내서를 줄였습니다.
+아니라 같은 모델의 다른 세션입니다. 이번 판의 첫 시도는 우리가 정한 단순함 기준에 못 미쳐 안내서를 줄였습니다.
 [두 번의 시도와 이전 판, 알고 있는 약점 전부(영문)](evals/README.md).
 
 ## 배포하기 전에 확인하기
@@ -155,7 +157,7 @@ Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하�
 | 하려는 일 | 더 나은 것 |
 |---|---|
 | SvelteKit, Nuxt, Next.js의 갱신 | 이미 있는 기능을 켭니다. [정리한 글](plugins/webapp7/skills/webapp7/references/frameworks.md)에 설정 이름과 남는 빈틈이 있습니다 |
-| Vercel·Netlify에서 열린 탭이 쓰는 옛 파일 보존 | 그곳의 skew protection. 규칙 6과 함께 씁니다 |
+| Vercel·Netlify에서 열린 탭이 쓰는 옛 파일 보존 | 그곳의 skew protection(Vercel은 유료 요금제). 규칙 6과 함께 씁니다 |
 | 네트워크 없이 쓰는 앱 | [Workbox](https://developer.chrome.com/docs/workbox)나 번들러의 PWA 플러그인. 규칙 7로 확인합니다 |
 | 보기 좋은 디자인 | 디자인 스킬. webapp7은 취향을 다루지 않습니다 |
 | 브라우저에서 하는 일반 시험 | [Playwright](https://playwright.dev/). `cachekit`은 배포만 압니다 |
@@ -163,6 +165,7 @@ Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하�
 ## 한계와 안전
 
 - 스킬은 조언입니다. 에이전트가 규칙을 빠뜨릴 수 있으니 확인 목록을 돌리게 하고 보고를 읽으세요.
+- 예제 앱으로 만든 앱은 Chrome·Edge 116, Firefox 124, Safari 17.4부터 돌아갑니다.
 - 프레임워크와 호스팅에 관한 글은 2026-12-23에 확인한 것이고, 시간이 지나면 낡습니다.
 - `cachekit`은 다른 지역의 CDN, 휴대전화, 로그인한 세션을 보지 못합니다. 앱의 코드를 실행하므로 믿는 코드에만
   쓰세요. [자세히(영문)](SECURITY.md)
@@ -171,13 +174,14 @@ Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하�
 
 ```sh
 python -m unittest discover -s tests       # 안내서, 플러그인, cachekit, 문서
-node --test tests/runtime.test.mjs         # 이동, 저장소, 서비스 워커
+node --test tests/*.test.mjs               # 예제 앱, 이동, 저장소, 서비스 워커
 python tools/planted_faults.py             # 일부러 망가뜨려 본다. 시험이 알아차리는가?
-python tools/show_results.py --check       # 이 쪽의 수치는 evals/raw.zip에서 나온다
+python evals/summarize.py --check          # evals/results.json은 원자료에서 나온다
+python tools/show_results.py --check       # 이 쪽의 수치는 evals/results.json에서 나온다
 ```
 
-CI가 이 명령을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로 돌리고,
-배포 시험을 Chrome·Edge·Firefox·Safari에서 돌립니다. [기여 방법(영문)](CONTRIBUTING.md) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
+CI가 시험을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로, 일부러 망가뜨려 보는 시험을 Linux에서, 배포
+시험을 Chrome·Edge·Firefox·Safari에서 돌립니다. [기여 방법(영문)](CONTRIBUTING.md) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
 
 | 폴더 | 내용 |
 |---|---|

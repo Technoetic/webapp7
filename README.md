@@ -8,7 +8,8 @@ deployment, on a slow network, and with text half typed. For Claude Code, Codex 
 ## What changes
 
 One agent built two web apps from written requests, each three times with webapp7 and three times without.
-A program tried all twelve in a browser. Twelve reviewers read the code and did not know which was which.
+A program tried all twelve in a browser. Twelve more sessions of the same model reviewed the code and did not
+know which was which.
 
 <!-- numbers: short -->
 | Twelve apps, one agent | With webapp7 | Without |
@@ -16,7 +17,7 @@ A program tried all twelve in a browser. Twelve reviewers read the code and did 
 | An open tab gets the new version at the next screen change | **6 of 6** | 3 of 6 |
 | After a rollback it returns to the old version the same way | **6 of 6** | 2 of 6 |
 | Typed text survives screen changes, a deployment and a failed save | **6 of 6** | 3 of 6 |
-| Leaving the screen does not cut off a save | **6 of 6** | 4 of 6 |
+| After leaving during a save the app still gets the answer | **6 of 6** | 4 of 6 |
 | A failed load offers “Try again” | **6 of 6** | 0 of 6 |
 | Reviewers: overall, 1 to 5 points | **4.35** | 4.10 |
 | Reviewers: no bigger than needed | 3.78 | **4.41** |
@@ -62,8 +63,9 @@ reviewing one. To be sure, call it by name:
 | Antigravity CLI | `/webapp7 Make open tabs notice a new version` |
 
 Small changes need only [one page](plugins/webapp7/skills/webapp7/SKILL.md). For a new app the agent copies
-from [working code](plugins/webapp7/skills/webapp7/references/starter.md): three screens, a build and a
-server in fewer than 500 lines without a package. [You can run the same app](examples/starter/).
+from [working code](plugins/webapp7/skills/webapp7/references/starter.md), the main files of an app with
+three screens. [The whole app](examples/starter/) has fewer than 500 lines and needs no package: `node build.mjs`,
+then `node server.mjs`, and it runs on port 3000.
 
 ## The seven rules
 
@@ -155,7 +157,7 @@ Apps made with the starter pass without changes.
 | You want | Better |
 |---|---|
 | Updates in SvelteKit, Nuxt or Next.js | Switch on what they have. [The notes](plugins/webapp7/skills/webapp7/references/frameworks.md) name the setting and the gap that stays |
-| Old files kept for open tabs on Vercel or Netlify | Their skew protection, together with rule 6 |
+| Old files kept for open tabs on Vercel or Netlify | Their skew protection (on Vercel in paid plans), together with rule 6 |
 | An app that works offline | [Workbox](https://developer.chrome.com/docs/workbox) or the PWA plugin of your bundler, with rule 7 as the check |
 | Good looks | A design skill. webapp7 says nothing about taste |
 | General tests in a browser | [Playwright](https://playwright.dev/). `cachekit` only knows deployments |
@@ -163,6 +165,7 @@ Apps made with the starter pass without changes.
 ## Limits and safety
 
 - A skill is advice. The agent can still overlook a rule, so let it run the acceptance checks and read its report.
+- Apps made from the starter need Chrome or Edge 116, Firefox 124 or Safari 17.4, or newer.
 - Notes on frameworks and hosts were checked on 2026-12-23 and will age.
 - `cachekit` cannot see a CDN in other places, phones, or a signed-in session. It starts code of your app, so
   run it only with code you trust. [More](SECURITY.md)
@@ -171,13 +174,14 @@ Apps made with the starter pass without changes.
 
 ```sh
 python -m unittest discover -s tests       # the guide, the plugin, cachekit, the documents
-node --test tests/runtime.test.mjs         # navigation, storage, service worker
+node --test tests/*.test.mjs               # the starter app, navigation, storage, service worker
 python tools/planted_faults.py             # break the programs on purpose: do the tests notice?
-python tools/show_results.py --check       # the numbers on this page come from evals/raw.zip
+python evals/summarize.py --check          # evals/results.json follows from the raw files
+python tools/show_results.py --check       # the numbers on this page follow from evals/results.json
 ```
 
-CI runs them on Linux, Windows and macOS with Python 3.11 to 3.15 and Node.js 22 to 26, and the deployments in
-Chrome, Edge, Firefox and Safari. [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+CI runs the tests on Linux, Windows and macOS with Python 3.11 to 3.15 and Node.js 22 to 26, the planted faults on
+Linux, and the deployments in Chrome, Edge, Firefox and Safari. [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 | Folder | Content |
 |---|---|

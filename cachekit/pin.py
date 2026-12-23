@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 import stat
 
-from .policy import MAX_FILE, MAX_FILES, MAX_PLAN, MAX_TOTAL, MIMES, json_object, require, sha, valid_path, validate, version_of
+from .policy import (MAX_FILE, MAX_FILES, MAX_PLAN, MAX_TOTAL, MIMES, json_object, require, sha, valid_path,
+                     valid_version, validate, version_of)
 
 
 def check(path, directory):
@@ -72,8 +73,8 @@ def pin(template, root, output):
         return sha(read(path))
 
     if "build" not in plan:
+        require(valid_version(plan["version"]), "invalid_version")
         path, key = version_of(plan)
-        require(valid_path(path), "invalid_version")
         plan["build"] = json_object(read(path)).get(key)
     plan["assets"] = {path: digest(path) for path in assets}
     if worker is not None:

@@ -38,7 +38,7 @@ Ask for a web app as usual, or call the skill by its name:
 | Page | Content |
 |---|---|
 | [SKILL.md](skills/webapp7/SKILL.md) | The seven rules, and which other page a task needs |
-| [starter.md](skills/webapp7/references/starter.md) | A small app that runs, to copy |
+| [starter.md](skills/webapp7/references/starter.md) | The main files of a small app, to copy. [The whole app](https://github.com/Technoetic/webapp7/tree/v0.7.0/examples/starter) |
 | [frameworks.md](skills/webapp7/references/frameworks.md) | What frameworks and hosts already do |
 | [webapp-principles.md](skills/webapp7/references/webapp-principles.md) | Reasons, difficult cases, acceptance checks |
 | [pwa.md](skills/webapp7/references/pwa.md) | Rule 7: apps that people install |

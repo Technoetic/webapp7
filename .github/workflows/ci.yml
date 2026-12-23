@@ -46,12 +46,12 @@ jobs:
           python-version: '3.12'
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
 
       - name: Test navigation, storage and worker code
-        run: node --test tests/runtime.test.mjs
+        run: node --test tests/*.test.mjs
 
       - name: Test the guide, the plugin, the deployment check and the documents
         run: python -m unittest discover -s tests -v
@@ -60,6 +60,7 @@ jobs:
         run: |
           python evals/summarize.py --check
           python tools/show_results.py --check
+        shell: bash
 
       - name: Build both release files twice and compare them
         run: python tools/build_cache_release.py --check-temp
@@ -93,13 +94,13 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node }}
 
       - name: Run all tests that need no browser
         run: |
-          node --test tests/runtime.test.mjs
+          node --test tests/*.test.mjs
           python -m unittest discover -s tests -v
         shell: bash
 
@@ -128,7 +129,7 @@ jobs:
           python-version: '3.12'
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
 
@@ -149,7 +150,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
 
@@ -199,7 +200,7 @@ jobs:
           python-version: '3.12'
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
 

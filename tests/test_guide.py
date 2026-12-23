@@ -94,7 +94,7 @@ class Rules(unittest.TestCase):
 
     def test_what_frameworks_hosts_and_the_deployment_check_leave_open(self):
         self.has(PAGES["frameworks"], "keep typed text, check that an open tab really changes, and try the way back", "Keep the old files",
-                 "Do not use a rewrite of `/*`: it also answers missing scripts with the page", "It does not move the tab to the new build",
+                 "Do not use a rewrite of `/*`: it also answers the scripts with the page", "It does not move the tab to the new build",
                  "Use it together with rule 6, not instead of it")
         self.has(PAGES["cache-gate"], "--rollback", 'Only an output with `"releaseAllowed": true` and exit code 0 allows a deployment', "Say so in the report")
 
@@ -163,6 +163,7 @@ class Starter(unittest.TestCase):
         self.assertIn("'public, max-age=31536000, immutable' : 'no-cache'", static)
         self.assertIn("sessionStorage", source("src/js/screens/ticket.js"))
         self.assertIn("AbortSignal.timeout(10000)", source("src/js/api.js"))
+        self.assertIn(".listen(Number(process.env.PORT || 3000), '127.0.0.1')", source("server.mjs"))  # for this computer only
         table = section(PAGES["webapp-principles"], "### Headers")
         self.assertIn("`public, max-age=31536000, immutable`", table)
         self.assertIn("`no-cache` with an `ETag`", table)
@@ -238,6 +239,12 @@ class Behaviour(unittest.TestCase):
                 status, headers, body = self.ask("GET", path)
                 self.assertEqual((status, body), (404, b"Not found"))
                 self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_a_strange_address_does_not_stop_the_server(self):
+        for path in ("//", "///", "/\\", "//:80", "//[", "*"):
+            with self.subTest(path):
+                self.assertIn(self.ask("GET", path)[0], (200, 404, 500))
+                self.assertEqual(self.ask("GET", "/summary")[0], 200)
 
     def test_only_a_proper_note_is_saved(self):
         before = self.ask("GET", "/api/tickets/T-1")[2]

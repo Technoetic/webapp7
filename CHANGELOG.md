@@ -27,9 +27,9 @@ A guide that fits the size of the app, a deployment check that agrees with it, a
 
 **Evidence**
 
-- Twelve apps and twelve reviewers, with requests, programs and raw files, also where the skill is behind:
-  [evals](evals/README.md).
-- `tools/planted_faults.py` breaks the programs in more than 150 ways and looks whether the tests notice.
+- Twelve apps, scored by twelve more sessions of the same model, with requests, programs and raw files, also where the
+  skill is behind: [evals](evals/README.md).
+- `tools/planted_faults.py` breaks the programs in more than 200 ways and looks whether the tests notice.
 - CI runs on Linux, Windows and macOS, with Python 3.11 to 3.15, Node.js 22 to 26 and four browsers. CodeQL looks for
   security problems. Release files have the same bytes on every computer and a signed record of their commit.
 - The READMEs are shorter. The large pictures are gone.

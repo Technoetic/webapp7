@@ -7,7 +7,8 @@ const passed = [];
 const skipped = [];
 const milliseconds = {};
 const tabs = [];
-const own = {}; // address: the lines of text that only this screen shows
+const own = {}; // address: the lines of text that only this screen shows in the first build
+const later = {}; // address: all lines of this screen in the next build
 let step = 'opens';
 let failed = null;
 let because = null;
@@ -60,7 +61,7 @@ const look = tab => tab.evaluate(({ a, b, onlyA, onlyB }) => {
     address: location.pathname + location.search,
     build: document.querySelector('meta[name="webapp-build"]')?.content ?? (fromA === fromB ? null : fromA ? a : b),
     document: window.webapp7Rehearsal ??= Math.random(), // Not performance.timeOrigin: in Safari it changes while a page is open.
-    loaded: document.readyState === 'complete' && [...document.querySelectorAll('link[rel~="stylesheet"]')].every(l => l.sheet),
+    loaded: document.readyState === 'complete' && [...document.querySelectorAll('link[rel~="stylesheet"]:not([disabled])')].every(l => l.sheet),
     lines: document.body.innerText.split('\n').map(line => line.trim()).filter(Boolean),
   };
 }, cfg);
@@ -125,8 +126,12 @@ async function type(tab) {
   await until(() => tab.evaluate(([selector, text]) => {
     const field = document.querySelector(selector);
     if (!field) return false;
-    const value = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value');
-    if (value) value.set.call(field, text);
+    let value; // React puts a `value` on the field itself, and a component can inherit its one.
+    for (let kind = Object.getPrototypeOf(field); kind && !value; kind = Object.getPrototypeOf(kind)) {
+      value = Object.getOwnPropertyDescriptor(kind, 'value');
+    }
+    if (value?.set) value.set.call(field, text);
+    else if ('value' in field) field.value = text;
     else field.textContent = text;
     for (const name of ['input', 'change']) field.dispatchEvent(new Event(name, { bubbles: true }));
     return true;
@@ -136,6 +141,29 @@ const typed = tab => tab.evaluate(([selector, text]) => {
   const field = document.querySelector(selector);
   return Boolean(field) && (field.value ?? field.textContent) === text;
 }, [cfg.draft.field, TEXT]);
+
+// Remembers in the tab that the page asks before it is left. The answer of this program is always "leave".
+const watchQuestions = tab => tab.evaluate(() => addEventListener('beforeunload', event => {
+  if (event.defaultPrevented || event.returnValue) sessionStorage.setItem('webapp7:asked', 'yes');
+}));
+const asked = tab => tab.evaluate(() => sessionStorage.getItem('webapp7:asked') === 'yes');
+
+// Remembers in the page that it gives up the save. The local server would not notice: the browser keeps the connection.
+const watchSave = tab => tab.evaluate(address => {
+  const giveUp = (url, from) => { if (new URL(url?.url ?? url, from).href === address) window.webapp7GaveUp = true; };
+  const { fetch: send, XMLHttpRequest: { prototype: request } } = window;
+  window.fetch = (...call) => {
+    const [answer, from] = [send(...call), location.href];
+    answer.catch(() => giveUp(call[0], from));
+    return answer;
+  };
+  const start = request.open;
+  request.open = function (method, url, ...rest) {
+    const from = location.href;
+    this.addEventListener('loadend', () => { if (!this.status) giveUp(url, from); });
+    return start.call(this, method, url, ...rest);
+  };
+}, cfg.base + cfg.save.request);
 
 const stored = (tab, state) => until(() => tab.evaluate(([kinds, wanted]) => {
   const { webappLocal, webappIndexed } = document.documentElement.dataset;
@@ -225,26 +253,40 @@ try {
   });
   if (cfg.storage.length) await check('storage_seeded', () => stored(main, 'seeded'));
 
-  // Three tabs are open when the next build arrives. Coming back to one must not reload it.
+  // Three tabs are open when the next build arrives. Coming back to one must not reload it, with or without typed text.
   await check('no_forced_reload', async () => {
     if (cfg.draft) await type(writer = await open(cfg.draft.page));
     if (cfg.save) await type(saver = await open(cfg.draft.page));
     await stage(main, { build: 'B' });
-    const tab = writer ?? main;
-    const before = await look(tab);
-    await tab.evaluate(() => {
-      document.dispatchEvent(new Event('visibilitychange'));
-      window.dispatchEvent(new Event('focus'));
-    });
+    const visited = [];
+    for (const tab of writer ? [writer, main] : [main]) {
+      visited.push([tab, await look(tab)]);
+      await tab.evaluate(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('focus'));
+      });
+    }
     await pause(1500);
-    const after = await look(tab);
-    ensure(after.document === before.document && after.address === before.address, 'the tab loads its page again');
+    for (const [tab, before] of visited) {
+      const after = await until(() => look(tab), 'the tab does not answer');
+      ensure(after.document === before.document && after.address === before.address, 'the tab loads its page again');
+    }
     ensure(!writer || await typed(writer), 'the typed text is gone');
   });
   await check('open_tab_updates', async () => {
     const start = await click(main, target);
     await shows(main, cfg.b, target);
     milliseconds.update = Date.now() - start;
+    later[target] = await settled(main);
+  });
+  await check('new_tab_updates', async () => {
+    const tab = await open(entry);
+    await shows(tab, cfg.b, entry);
+    later[entry] = await settled(tab);
+    // A page can name the next build and stay empty, because its script stops with an error.
+    for (const [path, other] of [[entry, target], [target, entry]]) {
+      ensure(!own[path].length || later[path].some(line => !later[other].includes(line)), 'the next build shows no text of its own at ' + path);
+    }
   });
   if (cfg.draft) await check('draft_kept', async () => {
     const before = await look(writer);
@@ -252,14 +294,12 @@ try {
       const now = await look(writer);
       return now.document !== before.document || now.address !== before.address;
     };
-    await writer.evaluate(() => addEventListener('beforeunload', event => {
-      if (event.defaultPrevented || event.returnValue) sessionStorage.setItem('webapp7:asked', 'yes');
-    }));
+    await watchQuestions(writer);
     await click(writer, ...[target, entry].filter(path => path !== cfg.draft.page));
     // The app may stay, may ask before it leaves, or may show the text again when the user comes back.
     try { await until(moved, '', milliseconds.usual + 2000); } catch { return ensure(await typed(writer), 'the typed text is gone'); }
     await settled(writer);
-    if (await writer.evaluate(() => sessionStorage.getItem('webapp7:asked'))) return;
+    if (await asked(writer)) return;
     await writer.evaluate(() => { history.back(); });
     await until(() => typed(writer), 'the typed text is gone', 5000);
   });
@@ -267,20 +307,21 @@ try {
     const before = (await stage(main, { save: 'hold' })).log.length;
     const saves = async () => (await stage(main)).log.slice(before).filter(request => request.kind === 'save').length;
     const page = (await look(saver)).document;
-    await saver.evaluate(selector => { document.querySelector(selector).click(); }, cfg.save);
+    await watchSave(saver);
+    await saver.evaluate(selector => { document.querySelector(selector).click(); }, cfg.save.button);
     await until(saves, 'the button sends nothing to the address of the plan');
+    await watchQuestions(saver);
     await click(saver, ...[target, entry].filter(path => path !== cfg.draft.page));
-    await pause(1500);
+    await pause(milliseconds.usual + 1500);
     // The page that waits for the answer must still be there. Whether the connection is cut depends on the browser.
-    ensure((await until(() => look(saver), 'the tab does not answer')).document === page, 'the page that was saving is gone');
+    const left = (await until(() => look(saver), 'the tab does not answer')).document !== page;
+    ensure(!left || await asked(saver), 'the page that was saving is gone');
+    ensure(left || !await saver.evaluate(() => window.webapp7GaveUp), 'the page gave the save up');
     await stage(main, { save: 'ok' });
     await pause(800);
     ensure(await saves() === 1, 'the save is sent more than once');
   });
   if (cfg.storage.length) await check('storage_migrated', () => stored(main, 'migrated'));
-  await check('new_tab_updates', async () => {
-    await shows(await open(entry), cfg.b, entry);
-  });
   if (cfg.worker) {
     await check('worker_waits', () => until(async () => {
       const now = await worker(main);
@@ -294,6 +335,8 @@ try {
     const start = await click(main, entry);
     await shows(main, cfg.a, entry);
     milliseconds.rollback = Date.now() - start;
+    const lines = await settled(main);
+    ensure(!own[entry].length || own[entry].some(line => lines.includes(line)), 'the old build does not show its text again at ' + entry);
   });
   if (cfg.storage.length) await check('storage_preserved', () => stored(main, 'preserved'));
   if (cfg.worker) await check('worker_rollback', async () => {
@@ -307,7 +350,7 @@ try {
     for (const path of [target, entry]) {
       const before = (await stage(main)).log.length;
       await click(main, path);
-      await pause(1500);
+      await pause(2 * milliseconds.usual + 1500); // A loop shows itself at the second load, and a slow app needs its time for both.
       const { log } = await stage(main);
       ensure(log.slice(before).filter(request => request.kind === 'page').length <= 1, 'the page is loaded again and again');
       ensure((await look(main)).address === path, 'the address does not change to ' + path);

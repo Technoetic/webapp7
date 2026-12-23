@@ -4,7 +4,8 @@
     python evals/measure.py --settings evals/specs/small.json --apps ../apps --out ../measures
 
 It starts relay.mjs in front of copies of the apps and runs probe.js in the Aside browser, or in another one
-through its driver with --browser chrome, edge or firefox (see cachekit/README.md).
+through its driver with --browser chrome, edge or firefox (see cachekit/README.md). A driver can lose a step when
+the page changes at that moment. That says nothing about the app, so such a part is tried once more.
 """
 from __future__ import annotations
 
@@ -38,6 +39,11 @@ def run(browser, program):
     return json.loads(rows[-1][len("MEASURED "):])
 
 
+def lost(answer):
+    """The steps that ended with an error of the browser program."""
+    return ["fatal"] if "fatal" in answer else [name for name, value in answer.items() if isinstance(value, dict) and "error" in value]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--settings", type=Path, required=True)
@@ -54,17 +60,18 @@ def main(argv=None):
         (f.name for f in options.apps.glob("r[0-9]*") if f.is_dir()), key=lambda name: int(name[1:]))
     options.out.mkdir(parents=True)
     text = (HERE / "probe.js").read_text(encoding="utf-8")
-    result = {name: {} for name in names}
-    # One part after the other: every part starts with its own copy of the apps.
-    for index, part in enumerate(options.parts.split(",")):
-        port = options.port + 200 * index
+    parts = options.parts.split(",")
+
+    def measure(part, names, folder, port):
+        """The answers for one part. Every try starts with its own copy of the apps."""
+        answers = {}
         # Leaving the block closes the input of relay.mjs, and with that it stops the apps and itself.
-        with subprocess.Popen(["node", str(HERE / "relay.mjs"), str(options.apps), str(options.out / part), str(port), ",".join(names)],
+        with subprocess.Popen(["node", str(HERE / "relay.mjs"), str(options.apps), str(options.out / folder), str(port), ",".join(names)],
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as relay:
             for line in relay.stdout:
                 if " failed " in line:
                     print(line.strip())
-                    result[line.split()[0]]["fatal"] = line.strip()
+                    answers[line.split()[0]] = {"name": line.split()[0], "fatal": line.strip()}
                 if line.startswith("all ready"):
                     break
 
@@ -73,8 +80,17 @@ def main(argv=None):
                 return name, run(options.browser, text.replace("__SETTINGS__", json.dumps(settings, ensure_ascii=True)))
 
             with ThreadPoolExecutor(options.jobs) as pool:
-                for name, answer in pool.map(one, [n for n in names if "fatal" not in result[n]]):
-                    result[name][part] = answer
+                return {**answers, **dict(pool.map(one, [n for n in names if n not in answers]))}
+
+    result = {name: {} for name in names}
+    for index, part in enumerate(parts):
+        answers = measure(part, names, part, options.port + 200 * index)
+        again = [name for name in names if lost(answers[name])]
+        if again:
+            print("once more:", part, ", ".join(f"{name} ({', '.join(lost(answers[name]))})" for name in again))
+            answers.update(measure(part, again, part + "-2", options.port + 200 * (index + len(parts))))
+        for name in names:
+            result[name][part] = answers[name]
     (options.out / "measures.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("wrote", options.out / "measures.json")
 

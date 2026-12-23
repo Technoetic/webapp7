@@ -108,7 +108,7 @@ class BrowserTests(unittest.TestCase):
         code, report = verify()
         self.assertEqual((code, report["status"], report["releaseAllowed"]), (0, "passed", True), report)
         self.assertEqual(report["checks"], ["opens", "changes_screen", "version_fails", "version_late", "no_forced_reload", "open_tab_updates",
-                                            "draft_kept", "save_finishes", "new_tab_updates", "open_tab_rolls_back", "no_reload_loop"])
+                                            "new_tab_updates", "draft_kept", "save_finishes", "open_tab_rolls_back", "no_reload_loop"])
         self.assertEqual(report["notCovered"], [])
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 

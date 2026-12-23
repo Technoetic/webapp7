@@ -73,7 +73,7 @@
   "id": "p11",
   "file": "cachekit/policy.py",
   "what": "A page may load scripts that are not in the plan",
-  "old": "require(target in plan[\"assets\"], \"undeclared_asset\", target)",
+  "old": "require(unquote(target) in names, \"undeclared_asset\", target)",
   "new": "pass"
  },
  {
@@ -100,15 +100,15 @@
  {
   "id": "p15",
   "file": "cachekit/policy.py",
-  "what": "An old ETag may bring the old page back",
-  "old": "require(checked.status == 200 and checked.body == right.body and checked.mime == right.mime,",
-  "new": "require(checked.status == 200,"
+  "what": "An old ETag may bring the old worker back",
+  "old": "            require(checked.body == right.body, \"old_validator_response\", path)\n",
+  "new": ""
  },
  {
   "id": "p16",
   "file": "cachekit/policy.py",
   "what": "Old files on the new server may have other bytes",
-  "old": "            check_asset(kept, path, digest, path in names)\n",
+  "old": "            named(path, check_asset, kept, path, digest, path in names)\n",
   "new": ""
  },
  {
@@ -164,7 +164,7 @@
   "id": "p24",
   "file": "cachekit/policy.py",
   "what": "The new server may lack the old files",
-  "old": "require(kept.status == 200, \"previous_asset_missing\", path)",
+  "old": "require(kept.status == 200 and kept.mime != \"text/html\", \"previous_asset_missing\", path)",
   "new": "if kept.status != 200: continue"
  },
  {
@@ -245,6 +245,69 @@
   "new": "if name in {\"connection\""
  },
  {
+  "id": "p36",
+  "file": "cachekit/policy.py",
+  "what": "A server that sends the app only to a visit is refused",
+  "old": "**(VISIT if page else {})",
+  "new": ""
+ },
+ {
+  "id": "p37",
+  "file": "cachekit/policy.py",
+  "what": "The screens are not asked for like a visit",
+  "old": "named(path, check_document, load(path, page=True), path, plan)",
+  "new": "named(path, check_document, load(path), path, plan)"
+ },
+ {
+  "id": "p38",
+  "file": "cachekit/policy.py",
+  "what": "A missing script gets the page of the app",
+  "old": "result = get(plan[\"origin\"], path, page=page)",
+  "new": "result = get(plan[\"origin\"], path, page=True)"
+ },
+ {
+  "id": "p39",
+  "file": "cachekit/policy.py",
+  "what": "A folder [id] of Next.js is not found in the plan",
+  "old": "require(unquote(target) in names,",
+  "new": "require(target in names,"
+ },
+ {
+  "id": "p40",
+  "file": "cachekit/policy.py",
+  "what": "A missing old file is reported as one of the wrong type",
+  "old": " and kept.mime != \"text/html\", \"previous_asset_missing\"",
+  "new": ", \"previous_asset_missing\""
+ },
+ {
+  "id": "p41",
+  "file": "cachekit/policy.py",
+  "what": "An old ETag may bring the old page back",
+  "old": "            require(checked.body != left.body, \"old_validator_response\", path)\n",
+  "new": ""
+ },
+ {
+  "id": "p42",
+  "file": "cachekit/policy.py",
+  "what": "After an old ETag any page is accepted",
+  "old": "            named(path, check_document, checked, path, after)\n",
+  "new": ""
+ },
+ {
+  "id": "p43",
+  "file": "cachekit/policy.py",
+  "what": "The same directive in two lines blocks a safe page",
+  "old": "require(name and result.get(name, arg) == arg, \"invalid_cache_directives\")",
+  "new": "require(name and name not in result, \"invalid_cache_directives\")"
+ },
+ {
+  "id": "p44",
+  "file": "cachekit/policy.py",
+  "what": "Three of a hundred builds of Next.js are refused",
+  "old": "re.compile(r\"(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\")",
+  "new": "re.compile(r\"(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\")"
+ },
+ {
   "id": "n01",
   "file": "cachekit/pin.py",
   "what": "A hard link to a file elsewhere is accepted",
@@ -287,6 +350,13 @@
   "new": "pass"
  },
  {
+  "id": "n07",
+  "file": "cachekit/pin.py",
+  "what": "A wrong version field ends in a traceback",
+  "old": "        require(valid_version(plan[\"version\"]), \"invalid_version\")\n",
+  "new": ""
+ },
+ {
   "id": "g01",
   "file": "cachekit/gate.py",
   "what": "The exit code is 0 although the check said no",
@@ -325,8 +395,15 @@
   "id": "g06",
   "file": "cachekit/gate.py",
   "what": "An error in the program counts as passed",
-  "old": "result.update(status=\"blocked\", reason=\"invalid_input_or_environment\")",
-  "new": "result.update(status=\"passed\")"
+  "old": "result.update(status=\"blocked\", reason=\"invalid_input_or_environment\",",
+  "new": "result.update(status=\"passed\","
+ },
+ {
+  "id": "g07",
+  "file": "cachekit/gate.py",
+  "what": "An error of the computer is not explained",
+  "old": ", message=str(error)[:300])",
+  "new": ")"
  },
  {
   "id": "r01",
@@ -476,6 +553,62 @@
   "new": "pass"
  },
  {
+  "id": "r22",
+  "file": "cachekit/rehearsal.py",
+  "what": "A page that is fetched in advance counts as a reload",
+  "old": " and not headers.get(\"Sec-Purpose\", \"\").startswith(\"prefetch\")",
+  "new": ""
+ },
+ {
+  "id": "r23",
+  "file": "cachekit/rehearsal.py",
+  "what": "A question for the ETag counts as a reload",
+  "old": "if method == \"GET\" and not headers",
+  "new": "if not headers"
+ },
+ {
+  "id": "r24",
+  "file": "cachekit/rehearsal.py",
+  "what": "The answer to HEAD has a body",
+  "old": "            if self.command != \"HEAD\":\n    ",
+  "new": ""
+ },
+ {
+  "id": "r25",
+  "file": "cachekit/rehearsal.py",
+  "what": "Templates that are compiled in the browser stay empty",
+  "old": "'unsafe-inline' 'unsafe-eval' data:",
+  "new": "'unsafe-inline' data:"
+ },
+ {
+  "id": "r26",
+  "file": "cachekit/rehearsal.py",
+  "what": "A folder [id] of Next.js is not found",
+  "old": ".get(unquote(name))",
+  "new": ".get(name)"
+ },
+ {
+  "id": "r27",
+  "file": "cachekit/rehearsal.py",
+  "what": "A build ID in other quotes is overlooked",
+  "old": "read_page(files[path], path).ids for files",
+  "new": "b'\"webapp-build\"' in files[path].body for files"
+ },
+ {
+  "id": "r28",
+  "file": "cachekit/rehearsal.py",
+  "what": "The rest of a large save is taken for the next request",
+  "old": "self.rfile.read(int(length))",
+  "new": "self.rfile.read(min(int(length), 1024 * 1024))"
+ },
+ {
+  "id": "r29",
+  "file": "cachekit/webdriver.mjs",
+  "what": "A missing driver looks like a crash",
+  "old": "console.error(missing || driver.exitCode === null",
+  "new": "console.error(driver.exitCode === null"
+ },
+ {
   "id": "u01",
   "file": "cachekit/runtime/update.mjs",
   "what": "The version may come from the browser cache",
@@ -585,6 +718,20 @@
   "file": "cachekit/runtime/storage.mjs",
   "what": "Data that JSON cannot hold is lost silently",
   "old": "    requireJSON(row);\n",
+  "new": ""
+ },
+ {
+  "id": "s08",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "Data of one account ends up in the record of the next one",
+  "old": "value: structuredClone(initial)",
+  "new": "value: initial"
+ },
+ {
+  "id": "s09",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A first value that JSON cannot hold is changed silently",
+  "old": "    if (old === null) requireJSON(initial);\n",
   "new": ""
  },
  {
@@ -777,6 +924,20 @@
   "new": "    if options.check:\n        if False:"
  },
  {
+  "id": "m06",
+  "file": "evals/measure.py",
+  "what": "A step that the driver lost counts as an answer of the app",
+  "old": "        if again:\n",
+  "new": "        if False:\n"
+ },
+ {
+  "id": "m07",
+  "file": "evals/summarize.py",
+  "what": "A step that went wrong is not named",
+  "old": "if isinstance(value, dict) and \"error\" in value:",
+  "new": "if False:"
+ },
+ {
   "id": "k01",
   "file": "plugins/webapp7/skills/webapp7/SKILL.md",
   "what": "The guide allows a forced reload",
@@ -945,6 +1106,62 @@
   "new": ""
  },
  {
+  "id": "a08",
+  "file": "examples/starter/server.mjs",
+  "what": "A request for // ends the server",
+  "old": "  try {\n    const url = new URL('http://localhost' + request.url); // in here, because some addresses are not valid\n",
+  "new": "  const url = new URL(request.url, 'http://localhost');\n  try {\n"
+ },
+ {
+  "id": "a09",
+  "file": "examples/starter/server.mjs",
+  "what": "Other computers reach the server",
+  "old": "|| 3000), '127.0.0.1');",
+  "new": "|| 3000));"
+ },
+ {
+  "id": "a10",
+  "file": "examples/starter/src/js/router.js",
+  "what": "A screen that was left draws over the next one",
+  "old": "    if (!signal.aborted) this.outlet",
+  "new": "    this.outlet"
+ },
+ {
+  "id": "a11",
+  "file": "examples/starter/src/js/api.js",
+  "what": "No update arrives after a save",
+  "old": "    } finally {\n      this.saving--;\n    }\n",
+  "new": "    } catch (error) {\n      throw error;\n    }\n"
+ },
+ {
+  "id": "a12",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "Text that is typed during a save is deleted",
+  "old": "if (unchanged) sessionStorage",
+  "new": "sessionStorage"
+ },
+ {
+  "id": "a13",
+  "file": "examples/starter/src/js/dom.js",
+  "what": "Text is read as HTML",
+  "old": "node.append(...children);",
+  "new": "node.innerHTML = children.join('');"
+ },
+ {
+  "id": "a14",
+  "file": "examples/starter/src/js/screens/list.js",
+  "what": "An older search replaces a newer one",
+  "old": "    this.search.abort(); // a later letter wins\n",
+  "new": ""
+ },
+ {
+  "id": "a15",
+  "file": "examples/starter/src/js/router.js",
+  "what": "An open tab never gets the new build",
+  "old": "if (await reload) return location.reload();",
+  "new": "await reload;"
+ },
+ {
   "id": "i01",
   "file": "plugins/webapp7/.codex-plugin/plugin.json",
   "what": "Codex gets another version number",
@@ -1075,7 +1292,7 @@
   "id": "b03",
   "file": "cachekit/browser.js",
   "what": "A save that is cut off passes",
-  "old": "    ensure((await until(() => look(saver), 'the tab does not answer')).document === page, 'the page that was saving is gone');\n",
+  "old": "    ensure(!left || await asked(saver), 'the page that was saving is gone');\n",
   "new": "",
   "demo": [
    "--fault",
@@ -1211,8 +1428,8 @@
   "id": "b15",
   "file": "cachekit/browser.js",
   "what": "A worker that brings old pages passes",
-  "old": "    await shows(await open(entry), cfg.b, entry);\n",
-  "new": "    await open(entry);\n",
+  "old": "    await shows(tab, cfg.b, entry);\n",
+  "new": "",
   "demo": [
    "--fault",
    "stores-pages"
@@ -1238,6 +1455,50 @@
   "demo": [
    "--fault",
    "keeps-newer-files"
+  ]
+ },
+ {
+  "id": "b18",
+  "file": "cachekit/browser.js",
+  "what": "A save that the page gives up passes",
+  "old": "    ensure(left || !await saver.evaluate(() => window.webapp7GaveUp), 'the page gave the save up');\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "gives-up-save"
+  ]
+ },
+ {
+  "id": "b19",
+  "file": "cachekit/browser.js",
+  "what": "A tab that reloads as long as nothing is typed passes",
+  "old": "for (const tab of writer ? [writer, main] : [main]) {",
+  "new": "for (const tab of [writer ?? main]) {",
+  "demo": [
+   "--fault",
+   "reloads-when-idle"
+  ]
+ },
+ {
+  "id": "b20",
+  "file": "cachekit/browser.js",
+  "what": "An empty next build passes",
+  "old": "      ensure(!own[path].length || later[path].some(line => !later[other].includes(line)), 'the next build shows no text of its own at ' + path);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "blank"
+  ]
+ },
+ {
+  "id": "b21",
+  "file": "cachekit/browser.js",
+  "what": "An old build that stays empty after the way back passes",
+  "old": "    ensure(!own[entry].length || own[entry].some(line => lines.includes(line)), 'the old build does not show its text again at ' + entry);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "blank-again"
   ]
  }
 ]

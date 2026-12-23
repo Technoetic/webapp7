@@ -12,17 +12,16 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
-from .policy import MIMES, Blocked, Response, documents, json_object, references, require, valid_path, version_of
+from .policy import MIMES, Blocked, Response, documents, json_object, read_page, references, require, valid_path, version_of
 
 HERE = Path(__file__).resolve().parent
 BROWSERS = ("auto", "aside", "chrome", "edge", "firefox", "safari")
 MISSING = Response(404, {"cache-control": "no-store", "content-type": "text/plain"}, b"Missing")
 SLOW = 3.0  # seconds that a late version answer takes
-# Inline script is common in frameworks. Nothing may leave this computer.
-CSP = ("default-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
-       "object-src 'none'; frame-src 'none'; form-action 'self'")
+# A page may do with its own code what it likes, as frameworks and template engines do. Nothing may leave this computer.
+CSP = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"
 HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-security-policy",
        "content-security-policy-report-only", "strict-transport-security", "set-cookie", "date", "server", "alt-svc"}
 
@@ -35,6 +34,8 @@ class Stage:
     def __init__(self, before, after, rollback, snapshots):
         self.origins = dict(zip("ABR", (before["origin"], after["origin"], rollback["origin"])))
         self.files = dict(zip("ABR", snapshots))
+        # A page may write the folder [id] of a plan as %5Bid%5D.
+        self.plain = {build: {unquote(path): path for path in files} for build, files in self.files.items()}
         self.version, _ = version_of(before)
         self.pages = documents(before)
         self.live = tuple(before["live"])
@@ -66,7 +67,7 @@ class Stage:
 
     def find(self, headers, method, path, entry, state):
         name = path.partition("?")[0]
-        if method != "GET":
+        if method not in ("GET", "HEAD"):
             if not self.save or path != self.save["request"]:
                 return Response(405, MISSING.headers, b"Only the save of the plan is answered")
             entry["kind"] = "save"
@@ -84,14 +85,17 @@ class Stage:
                 self.over.wait(SLOW)
             return files[path]
         if path in self.pages:
-            entry["kind"] = "page"
+            # Only this is a visit: not a question for the ETag, and not a page that is fetched in advance.
+            if method == "GET" and not headers.get("Sec-Purpose", "").startswith("prefetch"):
+                entry["kind"] = "page"
             self.seen.add((state["build"], path))
             # A cache on the way may still hold the page of the build before.
             return (self.files["A"] if state["page"] == "stale" else files)[path]
         if path in files:
             return files[path]
-        if name in files and Path(name).suffix in MIMES:  # /assets/app.js?dpl=…
-            return files[name]
+        same = self.plain[state["build"]].get(unquote(name))
+        if same and Path(same).suffix in MIMES:  # /assets/app.js?dpl=…
+            return files[same]
         if self.live and path.startswith(self.live):
             return self.forward(self.origins[state["build"]], path, headers)
         if valid_path(name) and len(self.unlisted) < 20:
@@ -151,11 +155,12 @@ def serve(resolve, control=None):
             self.send_header("Content-Security-Policy", CSP)
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
-            self.wfile.write(result.body)
+            if self.command != "HEAD":
+                self.wfile.write(result.body)
 
         def handle_any(self):
             length = self.headers.get("Content-Length") or "0"
-            body = self.rfile.read(min(int(length), 1024 * 1024)) if length.isdecimal() else b""
+            body = self.rfile.read(int(length)) if length.isdecimal() else b""  # All of it: the next request follows.
             if self.headers.get("Host") != host:
                 self.close_connection = True
                 return self.reply(MISSING)
@@ -168,7 +173,7 @@ def serve(resolve, control=None):
                                            json.dumps(answer).encode("utf-8")))
             self.reply(resolve(self, self.command, self.path))
 
-        do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = handle_any
+        do_GET = do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = handle_any
 
     class Server(ThreadingHTTPServer):
         daemon_threads = False  # Closing the server waits for them. A thread that is left over can crash Python at its end.
@@ -192,11 +197,10 @@ def scenarios(plan):
     names = ["opens", "changes_screen", "version_fails", "version_late"]
     names += ["worker_controls"] if plan["worker"] else []
     names += ["storage_seeded"] if plan["storage"] else []
-    names += ["no_forced_reload", "open_tab_updates"]
+    names += ["no_forced_reload", "open_tab_updates", "new_tab_updates"]
     names += ["draft_kept"] if plan["draft"] else []
     names += ["save_finishes"] if plan["save"] else []
     names += ["storage_migrated"] if plan["storage"] else []
-    names += ["new_tab_updates"]
     names += ["worker_waits", "worker_cleanup"] if plan["worker"] else []
     names += ["open_tab_rolls_back"]
     names += ["storage_preserved"] if plan["storage"] else []
@@ -274,7 +278,7 @@ def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
     pages = documents(before)
     named = [set().union(*(references(files[path], path) for path in pages)) for files in snapshots[:2]]
     only = [sorted(named[0] - named[1])[:20], sorted(named[1] - named[0])[:20]]
-    marked = all(b'"webapp-build"' in files[path].body for files in snapshots[:2] for path in pages)
+    marked = all(read_page(files[path], path).ids for files in snapshots[:2] for path in pages)
     require(marked or all(only), "build_not_recognisable")
     worker = before["worker"] or {"path": None, "cachePrefix": None}
     try:
@@ -282,7 +286,7 @@ def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
             config = {"base": origin, "control": token, "nonce": secrets.token_hex(12), "late": int(SLOW * 1000),
                       "entry": before["entry"], "target": before["target"], "a": before["build"], "b": after["build"],
                       "onlyA": only[0], "onlyB": only[1], "draft": before["draft"],
-                      "save": before["save"] and before["save"]["button"], "storage": before["storage"],
+                      "save": before["save"] and {k: before["save"][k] for k in ("button", "request")}, "storage": before["storage"],
                       "worker": worker["path"], "prefix": worker["cachePrefix"], "demo": demo}
             try:
                 passed, skipped, times = run_browser(browser, config, scenarios(before))

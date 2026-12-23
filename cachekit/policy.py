@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 import ssl
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 MAX_FILES = 1000
 MAX_FILE = 8 * 1024 * 1024
@@ -22,6 +22,8 @@ MIMES = {".js": ("text/javascript", "application/javascript"),
          ".css": ("text/css",)}
 REQUIRED = {"schema", "origin", "build", "entry", "target", "version", "assets"}
 DEFAULTS = {"live": [], "draft": None, "save": None, "worker": None, "storage": []}
+# What a browser sends when it opens a page. Some servers answer with the app only then.
+VISIT = {"Accept": "text/html,*/*;q=0.8", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"}
 
 
 class Blocked(ValueError):
@@ -92,6 +94,11 @@ def check_origin(origin):
     require(parts.scheme == "https" or parts.hostname in {"localhost", "127.0.0.1"}, "https_required")
 
 
+def valid_version(version):
+    return valid_path(version) or (isinstance(version, dict) and set(version) == {"path", "key"}
+                                   and valid_path(version["path"]) and valid_id(version["key"]))
+
+
 def version_of(plan):
     """Address of the version file and the key that holds the build ID."""
     version = plan["version"]
@@ -115,9 +122,7 @@ def validate(plan):
     check_origin(plan["origin"])
     require(valid_id(plan["build"]), "invalid_build")
     require(valid_path(plan["entry"], True) and valid_path(plan["target"], True), "invalid_path")
-    version = plan["version"]
-    require(valid_path(version) or (isinstance(version, dict) and set(version) == {"path", "key"}
-            and valid_path(version["path"]) and valid_id(version["key"])), "invalid_version")
+    require(valid_version(plan["version"]), "invalid_version")
     assets = plan["assets"]
     require(isinstance(assets, dict) and 1 <= len(assets) <= MAX_FILES, "invalid_asset_count")
     for path, digest in assets.items():
@@ -162,8 +167,8 @@ class Response:
         return self.headers.get("content-type", "").split(";")[0].strip().lower()
 
 
-def fetch(origin, path, validator=None, limit=MAX_FILE):
-    """One GET without cookies, credentials or redirects."""
+def fetch(origin, path, validator=None, page=False, limit=MAX_FILE):
+    """One GET without cookies, credentials or redirects. `page`: as if somebody opens this address."""
     check_origin(origin)
     require(valid_path(path, True), "invalid_request_path")
     parts = urlsplit(origin)
@@ -173,7 +178,7 @@ def fetch(origin, path, validator=None, limit=MAX_FILE):
     else:
         connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=8)
     try:
-        headers = {"Accept-Encoding": "identity", "User-Agent": "webapp7-cachekit/2"}
+        headers = {"Accept-Encoding": "identity", "User-Agent": "webapp7-cachekit/2", **(VISIT if page else {})}
         if validator is not None:
             require(valid_etag(validator), "invalid_validator", path)
             headers["If-None-Match"] = validator
@@ -202,9 +207,10 @@ def directives(value):
     result = {}
     for part in value.split(","):
         key, mark, arg = part.strip().partition("=")
-        name = key.strip().lower()
-        require(name and name not in result, "invalid_cache_directives")
-        result[name] = arg.strip() if mark else None
+        name, arg = key.strip().lower(), arg.strip() if mark else None
+        # Two header lines may say the same: nginx adds its own one to that of the app.
+        require(name and result.get(name, arg) == arg, "invalid_cache_directives")
+        result[name] = arg
     return result
 
 
@@ -286,11 +292,12 @@ def check_document(response, path, plan):
     page = read_page(response, path)
     require(page.ids in ([], [plan["build"]]), "html_build_mismatch", path)
     require(any(kind == "script" for _, kind in page.files), "missing_entry_script", path)
+    names = {unquote(name) for name in plan["assets"]}  # Next.js writes the folder [id] as %5Bid%5D.
     for ref, kind in page.files:
         require(ref and ref == ref.strip() and not ref.startswith("//") and not urlsplit(ref).scheme,
                 "external_reference", path)
         target = urljoin(path, ref).partition("?")[0]
-        require(target in plan["assets"], "undeclared_asset", target)
+        require(unquote(target) in names, "undeclared_asset", target)
         require((kind == "style") == target.endswith(".css"), "asset_type_mismatch", target)
 
 
@@ -302,7 +309,7 @@ def versioned(paths, build):
     letters only looks like a word. It counts if at least half of the names in its folder have a clear hash.
     """
     part = re.compile(r"(?:^|[./_-])(?:" + re.escape(build) + r"|[0-9a-f]{8,64})(?:$|[./_-])")
-    folder = re.compile(r"(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}")  # /_next/static/bXa9Q2LkZpW8vTnR4sYuE/
+    folder = re.compile(r"(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}")  # /_next/static/bXa9Q2LkZpW8vTnR4sYuE/
     clear, likely, neighbours = set(), set(), {}
     for path in paths:
         stem = path.rpartition(".")[0]
@@ -349,9 +356,9 @@ def audit(plan, get=fetch):
     data = {}
     size = 0
 
-    def load(path):
+    def load(path, page=False):
         nonlocal size
-        result = get(plan["origin"], path)
+        result = get(plan["origin"], path, page=page)
         require(result.status == 200, "unexpected_status", path)
         size += len(result.body)
         require(size <= MAX_TOTAL, "preview_too_large")
@@ -359,10 +366,10 @@ def audit(plan, get=fetch):
         return result
 
     for path in documents(plan):
-        named(path, check_document, load(path), path, plan)
+        named(path, check_document, load(path, page=True), path, plan)
     names = versioned(plan["assets"], plan["build"])
     for path, digest in plan["assets"].items():
-        check_asset(load(path), path, digest, path in names, precache=bool(plan["worker"]))
+        named(path, check_asset, load(path), path, digest, path in names, precache=bool(plan["worker"]))
     if plan["worker"]:
         path = plan["worker"]["path"]
         worker = load(path)
@@ -412,11 +419,17 @@ def carry_over(before, after, a, b, get):
             continue
         require(valid_etag(old) and old.removeprefix("W/") != right.headers.get("etag", "").removeprefix("W/"),
                 "reused_validator", path)
+        if path in before["assets"]:
+            continue
         # Ask again with the ETag that an old tab holds. A wrong 304 would keep the old page alive.
-        if path not in before["assets"]:
-            checked = get(after["origin"], path, old)
-            require(checked.status == 200 and checked.body == right.body and checked.mime == right.mime,
-                    "old_validator_response", path)
+        page = path in documents(after)
+        checked = get(after["origin"], path, old, page=page)
+        require(checked.status == 200 and checked.mime == right.mime, "old_validator_response", path)
+        if page:  # It may hold a value for this one answer, such as a token. But it has to be a page of this build.
+            require(checked.body != left.body, "old_validator_response", path)
+            named(path, check_document, checked, path, after)
+        else:
+            require(checked.body == right.body, "old_validator_response", path)
             named(path, fresh, checked.headers)
     names = versioned(before["assets"], before["build"])
     for path, digest in before["assets"].items():
@@ -424,6 +437,7 @@ def carry_over(before, after, a, b, get):
             require(digest == after["assets"][path], "reused_asset_url", path)
         else:
             kept = get(after["origin"], path)
-            require(kept.status == 200, "previous_asset_missing", path)
-            check_asset(kept, path, digest, path in names)
+            # Some hosts answer with the page of the app, and status 200, when a file is missing.
+            require(kept.status == 200 and kept.mime != "text/html", "previous_asset_missing", path)
+            named(path, check_asset, kept, path, digest, path in names)
             b[path] = kept

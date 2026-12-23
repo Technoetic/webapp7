@@ -57,7 +57,7 @@ async function ready() {
     try { if ((await send('GET', '/status')).ready) return; } catch { /* It is still starting. */ }
     await new Promise(done => setTimeout(done, 100));
   }
-  throw new Error(program + ' does not start');
+  throw new Error(program + ' does not start' + (missing ? '. Is it installed and on PATH?' : ''));
 }
 
 let session = '';
@@ -106,7 +106,7 @@ try {
     await send('DELETE', session);
   }
 } catch (error) {
-  console.error(driver.exitCode === null ? error.message : `${program} stopped with exit code ${driver.exitCode}`);
+  console.error(missing || driver.exitCode === null ? error.message : `${program} stopped with exit code ${driver.exitCode}`);
   process.exitCode = 1;
 } finally {
   driver.kill();

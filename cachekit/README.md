@@ -6,7 +6,7 @@ It compares the build that is live with the build that comes next. Then it acts 
 back in a real browser, with tabs that stay open and half typed text in one of them. It changes no server and
 deploys nothing. Exit code 0 means go, everything else means stop, with the reason.
 
-It belongs to [webapp7](https://github.com/Technoetic/webapp7) v0.7.0 but is not a part of the plugin. Get
+It belongs to [webapp7](https://github.com/Technoetic/webapp7) but is not a part of the plugin. Get
 `webapp7-cachekit-0.7.0.zip` from the [release](https://github.com/Technoetic/webapp7/releases/tag/v0.7.0), or
 use the [GitHub Action](#github-actions).
 
@@ -60,13 +60,15 @@ Edge, Firefox and Safari.
 ```
 
 **3. Write the plans and run it.** `pin` reads the build folders and notes the hash of every script and style
-sheet. It never takes them from a server.
+sheet. It never takes them from a server. `--root` is the folder that your server delivers at `/`.
 
 ```sh
 python -I -B cachekit/gate.py pin before.source.json --root dist-before --out before.json
 python -I -B cachekit/gate.py pin after.source.json --root dist-after --out after.json
 python -I -B cachekit/gate.py verify before.json after.json --rollback http://127.0.0.1:4103
 ```
+
+`pin` never overwrites a plan. Delete the old ones before you repeat this step.
 
 Deploy only if the exit code is 0 and the report says `"releaseAllowed": true`. `pin`, `audit` (one server,
 no browser) and `demo` never say that.
@@ -77,13 +79,13 @@ no browser) and `demo` never say that.
 |---|---|
 | `origin` | Address of the test server: HTTPS, or HTTP on this computer |
 | `entry`, `target` | Two screens with different text. Each needs a link to the other |
-| `version` | Default `/version.json` with the key `buildId`. Elsewhere: `{ "path": "/_app/version.json", "key": "version" }` |
+| `version` | Default `/version.json` with the key `buildId`. Elsewhere: `{ "path": "/_app/version.json", "key": "version" }`. The build has to write this file even if the app never asks for it |
 | `build` | Default: read from the version file in the build folder |
-| `assets` | Default: every `.js`, `.mjs` and `.css` file in the build folder |
+| `assets` | Default: every `.js`, `.mjs` and `.css` file in the build folder, at most 1,000 |
 | `live` | Beginnings of addresses that go to the test server of the current build, such as an API |
 | `draft` | A screen and the CSS selector of a field to type in |
 | `save` | Selector of the button that saves, the address of the request, and the answer to give. The request does not reach your server |
-| `worker` | `{ "path": "/sw.js", "cachePrefix": "shop" }`. Its caches are named `webapp7:public:shop:<build>`, as in the [worker of this kit](#code-to-copy) |
+| `worker` | `{ "path": "/sw.js", "cachePrefix": "shop" }`. Its caches are named `webapp7:public:shop:<build>`, as in the [worker of this kit](#code-to-copy). Other workers, for example of Workbox, are not checked: leave `worker` out and name all other files in `assets` |
 | `storage` | `localStorage`, `indexedDB` or both. The page then shows what became of old data in `data-webapp-local` and `data-webapp-indexed` on `<html>`: `seeded`, `migrated`, `preserved` |
 
 ## What it checks
@@ -101,12 +103,12 @@ files of the previous build are still there. An old `ETag` does not bring back a
 | `opens`, `changes_screen` | Does the app start, and do its links work? |
 | `version_fails` | Does a screen still open if the version file answers with an error? |
 | `version_late` | Does it open within a second more than usual if that answer takes three seconds? |
-| `no_forced_reload` | Does a tab stay as it is when the person comes back to it after the deployment? |
+| `no_forced_reload` | Does a tab, with or without typed text, stay as it is when the person comes back to it after the deployment? |
 | `open_tab_updates` | Does the next screen in an open tab come from the new build? |
-| `draft_kept` | Is typed text still there after that, or does the app ask first? |
-| `save_finishes` | Does a running save get its answer, and is it sent once? |
-| `new_tab_updates` | Does a new tab get the new build? |
-| `open_tab_rolls_back` | Does an open tab return to the old build? |
+| `new_tab_updates` | Does a new tab get the new build? Do both screens of that build show a text of their own? |
+| `draft_kept` | Is typed text still there after the next screen, or does the app ask first? |
+| `save_finishes` | Does a running save get its answer although the next screen is opened, or does the app ask first? Is it sent once? |
+| `open_tab_rolls_back` | Does an open tab return to the old build, and does that show its text again? |
 | `no_reload_loop` | Does it stay calm if a cache on the way still holds the old page? |
 | `storage_…`, `worker_…` | Seven more, if the plan has `storage` or `worker` |
 
@@ -146,18 +148,23 @@ The report names the reason, the server (`side`) and the address (`path`).
 | Reason | Look at |
 |---|---|
 | `revalidation_required`, `positive_cache_lifetime`, `stale_policy` | The `Cache-Control` of the page or the version file, also the headers of your CDN |
-| `unversioned_asset` | A file that may be cached although its name stays the same. Add a hash to the name or send `no-cache` with an `ETag` |
-| `reused_asset_url` | The same address has other bytes in the next build |
+| `missing_asset_policy` | A script or style sheet whose `Cache-Control` has neither `no-cache`, `no-store` nor `max-age` |
+| `unversioned_asset` | A file that may be cached although its name stays the same. Add a hash to the name. `no-cache` with an `ETag` is enough only for a file that never changes |
+| `reused_asset_url` | The same address has other bytes in the next build. Add a hash to the name |
+| `undeclared_asset` | The page names a script or style sheet that is not in the build folder, or not in `assets` |
 | `previous_asset_missing` | The deployment removes the files of the build before. Open tabs still need them |
 | `asset_digest_mismatch` | The server delivers something else than your build folder |
 | `reused_validator`, `old_validator_response` | An `ETag` that does not change with the page |
 | `version_mismatch`, `html_build_mismatch` | The wrong build on this server |
+| `unexpected_status`, `request_failed` | The address does not answer with 200, or the server does not answer |
+| `invalid_input_or_environment` | A file or a folder. `message` names it. It also comes if `pin` finds a plan with that name |
 | `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds |
 | `build_not_recognisable` | The pages name no build. Add `<meta name="webapp-build" content="…">` |
-| `browser_unavailable`, `browser_timeout` | The browser or its driver. `message` says what, `during` names the running check |
+| `browser_unavailable` | The browser or its driver. `message` says what, `during` names the running check |
+| `browser_timeout` | The browser did not finish in time, and the report cannot say where. Try again, or take another `--browser` |
 
-Other reasons name a field of the plan or something it does not support: a `<base>` element, scripts from
-another address, compressed answers although none were asked for.
+Most other reasons name a field of the plan or something it does not support: a `<base>` element, a page that names
+no script file, scripts or style sheets from another address, compressed answers although none were asked for.
 
 ## What it cannot see
 
@@ -165,6 +172,9 @@ another address, compressed answers although none were asked for.
 - Anything behind a sign-in. It sends no cookies and no passwords, and it leaves out `Set-Cookie`.
 - Streams: live data over WebSocket or server-sent events is not passed on.
 - More than two screens and one form per run. Run it again with other plans.
+- What comes later: it looks for typed text after one change of the screen, not after the second.
+- Compressed answers. It asks for plain ones, so an old `.gz` file beside a new script goes unnoticed.
+- Links inside a web component with a shadow root. The two screens need a link outside of it.
 
 **Only run code that you trust.** The browser runs the scripts of both builds at a local address. A policy keeps
 them from loading anything from elsewhere, but that is no sandbox. Use test data. In Aside the storage of that

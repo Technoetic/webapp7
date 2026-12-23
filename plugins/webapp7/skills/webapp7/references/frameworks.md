@@ -44,7 +44,10 @@ that no longer exist.
 | [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/) | `public, max-age=0, must-revalidate` | `not_found_handling = "single-page-application"` |
 | [Firebase Hosting](https://firebase.google.com/docs/hosting/full-config) | The browser may use every file for one hour without asking. | A `headers` rule with `no-cache` for HTML and `/version.json`, and a rewrite to `/index.html`. |
 | [GitHub Pages](https://docs.github.com/en/pages) | Every file may be used for ten minutes without asking (`max-age=600`, measured). There is no setting for headers ([requested since 2021](https://github.com/orgs/community/discussions/4444)). | A copy of the app page as `404.html`; deep addresses then answer with status 404. Ask for `/version.json` with `cache: 'no-store'`, and open a new build with `location.reload()`: it asks the server again, while `location.assign()` may take the page from the cache. |
-| [AWS Amplify, new](https://docs.aws.amazon.com/amplify/latest/userguide/skew-protection.html) | Requests of an open page stay on the deployment it came from, by a cookie, for a day | `"spa_fallback": "/index.html"`. Do not use a rewrite of `/*`: it also answers missing scripts with the page. |
+| [AWS Amplify, new](https://docs.aws.amazon.com/amplify/latest/userguide/skew-protection.html) | Requests of an open page stay on the deployment it came from, by a cookie, for a day | `"spa_fallback": "/index.html"`. Do not use a rewrite of `/*`: it also answers the scripts with the page. |
+
+A rewrite to the page, also `single-page-application`, answers missing scripts with the page and status 200. Leave
+the folder of the hashed files out of it where the host allows that.
 
 **Skew protection** ([Vercel](https://vercel.com/docs/skew-protection) on paid plans, AWS Amplify, and
 Netlify for some frameworks) sends the requests of an open tab to the deployment it came from. Old

@@ -48,13 +48,23 @@ def lines(app):
     return {**count, "files": files}
 
 
+class Steps(dict):
+    """The answers of one browser program. A step that ended with an error must not be taken for an answer."""
+
+    def __getitem__(self, name):
+        value = super().__getitem__(name)
+        if isinstance(value, dict) and "error" in value:
+            raise ValueError(f"{self['name']}: the step {name} ended with an error: {value['error']}")
+        return value
+
+
 def measured(parts):
     """What the browser saw. None means that the question does not arise, for example without a version file."""
-    basics, deployments, network = parts["basics"], parts["deployments"], parts["network"]
+    basics, deployments, network = (Steps(parts[name]) for name in ("basics", "deployments", "network"))
     for part in (basics, deployments, network):
         if "fatal" in part:
-            raise ValueError(part["name"] + ": the measurement is not complete")
-    typed = [value["kept"] for part in (basics, deployments) for key, value in part.items() if key.startswith(("leave_", "deploy_"))]
+            raise ValueError(f"{part.get('name')}: the measurement is not complete: {part['fatal']}")
+    typed = [part[key]["kept"] for part in (basics, deployments) for key in part if key.startswith(("leave_", "deploy_"))]
     update = deployments["update"]["moves"]
     save = deployments["save_and_leave"]
     return {

@@ -7,8 +7,9 @@ hook and no MCP server, asks for no permission and connects to nothing. Text can
 what it says: do not install packages, do not change settings, deploy only where and when the user asks, and change
 nothing in a review. Whatever the agent does goes through the permissions of Claude Code, Codex or Antigravity.
 
-The code in the guide is meant to be copied. Its server is for small internal apps: it has no sign-in and no
-encryption and listens to its own computer only.
+The code in the guide is meant to be copied. The server of [`examples/starter`](examples/starter/) is for small
+internal apps: it has no sign-in and no encryption and listens to its own computer only. The guide does not print that
+server, so look at what the server of your app listens to.
 
 ## The deployment check `cachekit`
 
@@ -26,8 +27,8 @@ the pages from loading anything from other computers, but that is no sandbox. It
 
 ## Release files
 
-Releases of this repository cannot be changed later, and neither can their tags. Every release has a signed record of
-the commit it was built from:
+Since v0.2.0 releases of this repository cannot be changed later, and neither can their tags. Each of them has a
+signed record of its tag and commit. Since v0.7.0 the files also have one of the build:
 
 ```sh
 gh release verify-asset v0.7.0 webapp7-plugin-0.7.0.zip --repo Technoetic/webapp7

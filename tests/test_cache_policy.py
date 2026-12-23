@@ -1,6 +1,7 @@
 """Plans, headers and bytes: what the HTTP part of the gate accepts and what it stops, with the exact reason."""
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import itertools
 import json
 from pathlib import Path
 import tempfile
@@ -121,6 +122,7 @@ class Headers(Case):
     def test_pages_are_asked_for_every_time(self):
         for headers in [
             {"cache-control": "no-cache", "etag": 'W/"v"'}, {"cache-control": "No-Cache", "etag": '""'}, {"cache-control": "private, no-store"},
+            {"cache-control": "no-cache,no-cache", "etag": '"v"'}, {"cache-control": "no-cache,no-store, no-cache"},  # nginx adds a line of its own
             {"cache-control": "no-store", "age": "0", "cf-cache-status": "BYPASS"},
             # what Vercel, Netlify and Cloudflare send for static files by default
             {"cache-control": "public, max-age=0, must-revalidate", "etag": '"v"'},
@@ -140,7 +142,7 @@ class Headers(Case):
             ({"cache-control": "no-cache, immutable", **etag}, "stale_policy"), ({"cache-control": "no-cache, stale-if-error=8", **etag}, "stale_policy"),
             ({"cache-control": "no-cache, stale-while-revalidate=8", **etag}, "stale_policy"),
             ({"cache-control": "no-cache=foo", **etag}, "qualified_cache_directive"), ({"cache-control": "no-store=1"}, "qualified_cache_directive"),
-            ({"cache-control": "no-store, no-store"}, "invalid_cache_directives"), ({"cache-control": "no-cache,", **etag}, "invalid_cache_directives"),
+            ({"cache-control": "no-cache, max-age=0, max-age=9", **etag}, "invalid_cache_directives"), ({"cache-control": "no-cache,", **etag}, "invalid_cache_directives"),
             ({"cache-control": "no-cache", "cdn-cache-control": "max-age=60", **etag}, "positive_cache_lifetime"),
             ({"cache-control": "no-cache", "cloudflare-cdn-cache-control": "max-age=60", **etag}, "positive_cache_lifetime"),
             ({"cache-control": "no-cache", "surrogate-control": "s-maxage=120", **etag}, "positive_cache_lifetime"),
@@ -181,6 +183,7 @@ class Headers(Case):
             "/chunk-DEFJT7KY.js", "/main-5CPAKBJA.js",  # esbuild, Angular
             "/index.8e3f1a2b.js",  # Parcel
             "/_next/static/chunks/pages/index-0a1b2c3d4e5f6071.js", "/_next/static/bXa9Q2LkZpW8vTnR4sYuE/_buildManifest.js",  # Next.js
+            "/_next/static/HqWZkRfTqmQd-LrBvUXyN/_buildManifest.js",  # about 3 of 100 IDs have no digit
             "/_next/static/immutable/chunks/0m8-uuq4tihvy.js", "/assets/8c46d116bc79/main.js",  # the starter app
             "/r17/app.js", "/app.r17.js", "/r17-app.js",
         ]:
@@ -210,9 +213,12 @@ class Preview(Case):
         self.second.update({path: self.first[path] for path in self.a["assets"]})
         self.back = {**self.first, **{path: self.second[path] for path in self.b["assets"]}}
         self.calls = []
+        self.visited = set()
 
-    def get(self, origin, path, validator=None):
+    def get(self, origin, path, validator=None, page=False):
         self.calls.append((origin, path, validator))
+        if page:
+            self.visited.add((origin, path, bool(validator)))
         return {A: self.first, B: self.second, BACK: self.back}[origin].get(path, MISSING)
 
     def compare(self, get=None, **change):
@@ -228,6 +234,9 @@ class Preview(Case):
         etags = {(origin, path): value for origin, path, value in self.calls if value}
         self.assertEqual(etags, {**{(B, p): self.first[p].headers["etag"] for p in ("/", "/orders", "/sw.js")},
                                  **{(BACK, p): self.second[p].headers["etag"] for p in ("/", "/orders", "/sw.js")}})
+        # Only the screens are asked for as if somebody opens them. A missing script must not get the page of the app.
+        self.assertEqual(self.visited, {(origin, path, again) for path in ("/", "/orders") for origin, again in
+                                        [(A, False), (B, False), (BACK, False), (B, True), (BACK, True)]})
 
     def test_every_answer_belongs_to_its_plan(self):
         script, style = "/assets/B/app.mjs", "/assets/B/app.css"
@@ -245,7 +254,7 @@ class Preview(Case):
                 answer = replace(answer, body=answer.body + b" ")
             with self.subTest(path=path, code=code):
                 table = {**self.second, path: answer}
-                self.blocked(code, audit, self.b, lambda origin, name: table.get(name, MISSING), at=path)
+                self.blocked(code, audit, self.b, lambda origin, name, page: table.get(name, MISSING), at=path)
 
     def test_a_page_may_only_load_what_the_plan_names(self):
         page = self.first["/"]
@@ -268,13 +277,26 @@ class Preview(Case):
         relative = replace(page, body=b'<link rel=preload as=script href="x.js?v=1"><link rel=icon href=i.png><script src="../y.js"></script><script>1</script>')
         self.assertEqual(references(relative, "/a/b/c"), {"/a/b/x.js", "/a/y.js"})
 
+    def test_an_address_may_be_written_in_two_ways(self):
+        """The folder of a build holds [id], and the page of Next.js names it %5Bid%5D."""
+        name = "/_next/static/chunks/app/items/[id]/page-0a1b2c3d4e5f6071.js"
+        plan = {**self.a, "assets": {name: "0" * 64}}
+        for written in (name, name.replace("[id]", "%5Bid%5D"), name.replace("[id]", "%5bid%5d") + "?dpl=x1"):
+            page = demo.reply(f'<script src="{written}"></script>', "text/html", "no-cache")
+            with self.subTest(written=written):
+                check_document(page, "/", plan)
+        page = demo.reply('<script src="/_next/static/chunks/app/items/%5Bname%5D/page-0a1b2c3d4e5f6071.js"></script>', "text/html", "no-cache")
+        self.blocked("undeclared_asset", check_document, page, "/", plan, at="/_next/static/chunks/app/items/%5Bname%5D/page-0a1b2c3d4e5f6071.js")
+
     def test_the_new_server_keeps_the_old_files(self):
         path = next(iter(self.a["assets"]))
-        for answer, code in [(MISSING, "previous_asset_missing"), (self.first["/"], "asset_mime"),
-                             (replace(self.first[path], body=b"changed"), "asset_digest_mismatch")]:
+        for answer, code in [(MISSING, "previous_asset_missing"), (self.first["/"], "previous_asset_missing"),
+                             (replace(self.first[path], headers={"content-type": "text/plain"}), "asset_mime"),
+                             (replace(self.first[path], body=b"changed"), "asset_digest_mismatch"),
+                             (replace(self.first[path], headers={**self.first[path].headers, "cache-control": "no-cache,"}), "invalid_cache_directives")]:
             with self.subTest(code=code):
                 table = {**self.second, path: answer}
-                self.blocked(code, self.compare, lambda origin, name, validator=None: table.get(name, MISSING) if origin == B
+                self.blocked(code, self.compare, lambda origin, name, validator=None, page=False: table.get(name, MISSING) if origin == B
                              else self.get(origin, name, validator), at=path, side="after")
 
     def test_the_way_back_keeps_the_new_files_and_the_old_build(self):
@@ -285,22 +307,44 @@ class Preview(Case):
         self.blocked("html_build_mismatch", self.compare, side="rollback")
 
     def test_an_old_etag_never_brings_the_old_page_back(self):
-        def stale(origin, path, validator=None):
-            return Response(304, {}, b"") if validator else self.get(origin, path)
+        for asked in ("/", "/sw.js"):
+            def again(change):
+                """The answers of the usual servers, but another one when this address is asked for with the old ETag."""
+                def get(origin, path, validator=None, page=False):
+                    answer = self.get(origin, path)
+                    return change(answer, self.first[path]) if validator and origin == B and path == asked else answer
+                return get
 
-        self.blocked("old_validator_response", self.compare, stale, at="/", side="after")
-
-        def old_body(origin, path, validator=None):
-            return self.first[path] if validator and origin == B else self.get(origin, path)
-
-        self.blocked("old_validator_response", self.compare, old_body, side="after")
-        def lax(origin, path, validator=None):
-            answer = self.get(origin, path)
-            return replace(answer, headers={**answer.headers, "cache-control": "max-age=600"}) if validator else answer
-
-        self.blocked("positive_cache_lifetime", self.compare, lax, at="/", side="after")
+            with self.subTest(asked=asked):
+                for change in (lambda now, old: Response(304, {}, b""), lambda now, old: old, lambda now, old: replace(now, headers={**now.headers, "content-type": "text/plain"})):
+                    self.blocked("old_validator_response", self.compare, again(change), at=asked, side="after")
+                self.blocked("positive_cache_lifetime", self.compare, again(lambda now, old: replace(now, headers={**now.headers, "cache-control": "max-age=600"})),
+                             at=asked, side="after")
         self.second["/"].headers["etag"] = "W/" + self.first["/"].headers["etag"]
         self.blocked("reused_validator", self.compare, at="/", side="after")
+
+    def test_a_page_may_hold_a_value_for_one_answer_only(self):
+        """A token in the page and an ETag of exactly these bytes. No two answers are equal, and that is right."""
+        count = itertools.count()
+
+        def with_token(answer):
+            if answer.mime != "text/html":
+                return answer
+            body = answer.body.replace(b"<title>", b'<meta name="csrf-token" content="%d"><title>' % next(count))
+            return replace(answer, body=body, headers={**answer.headers, "etag": '"' + sha(body) + '"'})
+
+        self.compare(lambda origin, path, validator=None, page=False: with_token(self.get(origin, path)))
+
+        def old_page(origin, path, validator=None, page=False):
+            return with_token(self.first[path] if validator and origin == B else self.get(origin, path))
+
+        self.blocked("html_build_mismatch", self.compare, old_page, at="/", side="after")
+
+        def wrong_version(origin, path, validator=None, page=False):  # Only a page may differ from answer to answer.
+            answer = self.get(origin, path)
+            return replace(answer, body=answer.body + b"\n") if validator and path == "/sw.js" else answer
+
+        self.blocked("old_validator_response", self.compare, wrong_version, at="/sw.js", side="after")
 
     def test_an_address_never_gets_other_bytes(self):
         path = "/assets/A/shared.B.js"
@@ -328,7 +372,7 @@ class Preview(Case):
         page = replace(self.first["/"], body=b'<script src="/assets/A/1.js"></script>')
         script = replace(big, headers={"content-type": "text/javascript", "cache-control": "no-store"})
         self.a["worker"] = None
-        self.blocked("preview_too_large", audit, self.a, lambda origin, name: page if name in ("/", "/orders") else script)
+        self.blocked("preview_too_large", audit, self.a, lambda origin, name, page=False, document=page: document if page else script)
 
 
 class Requests(Case):
@@ -376,10 +420,13 @@ class Requests(Case):
         self.assertEqual(fetch(self.origin, "/ok", '"1"').status, 304)
         self.assertEqual(fetch(self.origin, "/moved").status, 302)
         self.assertEqual([call.get("If-None-Match") for call in self.asked], [None, '"1"', None])
-        for call in self.asked:
+        fetch(self.origin, "/ok", page=True)
+        for call, visit in zip(self.asked, (False, False, False, True)):
             self.assertEqual(call["Accept-Encoding"], "identity")
             self.assertNotIn("Cookie", call)
             self.assertNotIn("Authorization", call)
+            self.assertEqual((call.get("Sec-Fetch-Mode"), call.get("Sec-Fetch-Dest"), "text/html" in call.get("Accept", "")),
+                             ("navigate", "document", True) if visit else (None, None, False))
 
     def test_answers_that_cannot_be_compared(self):
         self.blocked("unexpected_encoding", fetch, self.origin, "/packed", at="/packed")
@@ -434,7 +481,8 @@ class Pinning(Case):
         for change, code in [
             ({"assets": ["/assets/A/app.mjs"] * 2}, "invalid_asset_list"), ({"assets": []}, "invalid_asset_list"),
             ({"assets": ["/../a.js"]}, "invalid_asset_list"), ({"assets": ["https://example.invalid/a.js"]}, "invalid_asset_list"),
-            ({"assets": ["/logo.svg"]}, "invalid_asset"), ({"version": "version.json"}, "invalid_version"),
+            ({"assets": ["/logo.svg"]}, "invalid_asset"), ({"version": "version.json"}, "invalid_version"), ({"version": None}, "invalid_version"),
+            ({"version": {"path": "/version.json"}}, "invalid_version"), ({"version": ["/version.json", "buildId"]}, "invalid_version"),
             ({"version": {"path": "/version.json", "key": "id"}}, "invalid_build"), ({"worker": {"path": "/sw.js"}}, "invalid_worker"),
             ({"worker": {"path": "sw.js", "cachePrefix": "demo"}}, "invalid_worker"), ({"origin": "http://a.example.invalid"}, "https_required"),
         ]:
