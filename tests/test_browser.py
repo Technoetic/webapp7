@@ -39,6 +39,14 @@ HARDER = [
     ("src/js/screens/ticket.js", "  load(signal) {\n",
      "  load(signal) {\n    signal.addEventListener('abort', () => fetch('/api/tickets/' + this.id + '/note', { signal }).catch(() => {}));\n"),
 ]
+# Healthy as well: a screen stays until the next one is ready, and the first summary that a tab shows takes six seconds.
+COLD = [
+    ("src/js/router.js", "    this.outlet.replaceChildren(h('p', {}, 'Loading…'));\n", ""),
+    ("src/js/api.js", "    return this.request('/api/summary', { signal });\n",
+     "    return this.request('/api/summary', { signal }).then(async answer => {\n"
+     "      if (!sessionStorage.getItem('asked')) await new Promise(done => setTimeout(done, 6000));\n"
+     "      sessionStorage.setItem('asked', 'yes');\n      return answer;\n    });\n"),
+]
 EMPTY = "if (document.querySelector('footer').textContent.includes('1.1.0')) return [];"
 # name: (reason in the report, server that it belongs to, file, text in it, text that replaces it)
 FAULTS = {
@@ -127,10 +135,12 @@ class BrowserTests(unittest.TestCase):
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 
     def test_healthy_apps_that_are_harder_to_judge_pass_too(self):
+        apps = (HARDER, [LATE], COLD)
         with ThreadPoolExecutor(JOBS) as pool:
-            for changes, (code, report) in zip((HARDER, [LATE]), pool.map(verify, (HARDER, [LATE]))):
+            for changes, (code, report) in zip(apps, pool.map(verify, apps)):
                 self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), (changes, report))
-                self.assertGreater(report["milliseconds"]["usual"], 1000)
+                if changes is not COLD:
+                    self.assertGreater(report["milliseconds"]["usual"], 1000)
 
     def test_planted_faults_are_stopped(self):
         with ThreadPoolExecutor(JOBS) as pool:

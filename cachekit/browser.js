@@ -74,6 +74,7 @@ const shows = (tab, build, path) => until(async () => {
 
 // The text of a screen, once nothing is being loaded and the text has not changed for a while. A busy computer can need long
 // from the last answer to the text on the screen, so with `known` the text must also have a line that is not among these.
+// Both have an end: some texts never rest, and a screen may have no line of its own. The second one is longer than `go` waits.
 async function settled(tab, known) {
   const start = Date.now();
   let last = null;
@@ -82,7 +83,7 @@ async function settled(tab, known) {
     const [{ lines }, { open: waiting }] = [await look(tab), await stage(tab)];
     const incomplete = known && lines.every(line => known.includes(line));
     if (lines.join('\n') !== last || waiting || incomplete) [last, since] = [lines.join('\n'), Date.now()];
-    return (Date.now() - since > 600 || Date.now() - start > 5000) && lines;
+    return (Date.now() - since > 600 || Date.now() - start > (incomplete ? 10000 : 5000)) && lines;
   }, 'the screen does not come to rest');
 }
 

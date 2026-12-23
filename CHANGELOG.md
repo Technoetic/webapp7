@@ -19,6 +19,7 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 
 - It no longer stops healthy apps now and then. 0.7.0 did in 3 of 120 runs in Edge, because it looked before everything
   was on the screen. [How often we tried](cachekit/README.md#see-it-work)
+- A screen may take 8 seconds. An app that needed more than 5 the first time was stopped with a wrong reason.
 - A browser that hangs is called `browser_timeout`, with the check that was running, and not a fault of the app.
 - Wrong fields of a plan are named. A whole answer may take 30 seconds. A terminal shows letters and not their codes.
 - The manual has all steps with the starter app, says where the drivers come from, and what Next.js sends.

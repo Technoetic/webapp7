@@ -138,7 +138,7 @@ files of the previous build are still there. An old `ETag` does not bring back a
 
 | Check | Question |
 |---|---|
-| `opens`, `changes_screen` | Does the app start, and do its links work? |
+| `opens`, `changes_screen` | Does the app start, and do its links work? A screen may take 8 seconds |
 | `version_fails` | Does a screen still open if the version file answers with an error? |
 | `version_late` | Does it open within a second more than usual if that answer takes three seconds? |
 | `no_forced_reload` | Does a tab, with or without typed text, stay as it is when the person comes back to it after the deployment? |
