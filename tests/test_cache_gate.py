@@ -231,8 +231,9 @@ class Browser(Fixture):
                 command, options = run.call_args.args[0], run.call_args.kwargs
                 self.assertEqual(command[:2] if browser == "aside" else command[2:3], ["aside", "repl"] if browser == "aside" else ["firefox"])
                 self.assertNotIn("shell", options)
-                run.return_value = subprocess.CompletedProcess([], 1, self.row().encode())
-                self.blocked("browser_unavailable", rehearsal.run_browser, browser, config, self.names)
+                run.return_value = subprocess.CompletedProcess([], 1, self.row().encode(), b"The driver\r\n does not start\n")
+                error = self.blocked("browser_unavailable", rehearsal.run_browser, browser, config, self.names)
+                self.assertEqual(error.details, {"message": "The driver does not start"})
                 run.side_effect = subprocess.TimeoutExpired(name, 1)
                 self.blocked("browser_timeout", rehearsal.run_browser, browser, config, self.names)
         with patch.object(rehearsal.shutil, "which", return_value="aside"):

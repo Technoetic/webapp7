@@ -239,7 +239,10 @@ def run_browser(browser, config, expected):
             done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=limit, check=False)
         except subprocess.TimeoutExpired as error:
             raise Blocked("browser_timeout") from error
-    require(done.returncode == 0, "browser_unavailable")
+    if done.returncode:
+        error = Blocked("browser_unavailable")
+        error.details["message"] = " ".join(done.stderr.decode("utf-8", "replace").split())[-300:]
+        raise error
     return consume(done.stdout.decode("utf-8", "replace"), config["nonce"], expected)
 
 
@@ -265,7 +268,7 @@ def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
                 stage.closed = True  # lets go of a request that is still held
             stage.confirm()
     except Blocked as error:
-        error.details = {"browser": browser, "unlisted": sorted(stage.unlisted)}
+        error.details = {**error.details, "browser": browser, "unlisted": sorted(stage.unlisted)}
         raise
     return {"browser": browser, "checks": passed, "notCovered": skipped, "milliseconds": times,
             "unlisted": sorted(stage.unlisted)}

@@ -92,13 +92,16 @@ async function click(tab, ...paths) {
 }
 
 // Clicks and waits until the screen is there: the address, and half of the lines that only this screen has.
-async function go(tab, path, limit) {
+// Drivers of Chrome and Edge answer only after a change of the screen is complete, so the time is compared at the end.
+async function go(tab, path, limit = 8000) {
   const start = await click(tab, path);
   await until(async () => {
     const now = await look(tab);
     return now.address === path && own[path].filter(line => now.lines.includes(line)).length >= own[path].length / 2;
   }, limit);
-  return Date.now() - start;
+  const took = Date.now() - start;
+  ensure(took <= limit);
+  return took;
 }
 
 // Changes the screen while the version file does not answer as usual.
