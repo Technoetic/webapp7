@@ -1,0 +1,26 @@
+{
+  "screens": {
+    "home": { "path": "/", "ready": "[data-testid=row]" },
+    "record": { "path": "/equipment/E-103", "ready": "[data-testid=detail-name]" },
+    "other": { "path": "/summary", "ready": "[data-testid=summary]" }
+  },
+  "version": "[data-testid=app-version]",
+  "menu": { "home": "[data-testid=nav-list]", "other": "[data-testid=nav-summary]" },
+  "row": "[data-testid=row]",
+  "toRecord": "[data-testid=row][data-id=\"E-103\"]",
+  "field": "[data-testid=note]",
+  "save": "[data-testid=save]",
+  "search": { "field": "[data-testid=search]", "data": "/api/equipment" },
+  "api": {
+    "list": "^/api/equipment(\\?|$)",
+    "record": "^/api/equipment/E-103$",
+    "other": "^/api/summary",
+    "save": { "method": "PUT", "match": "^/api/equipment/E-103/note$" }
+  },
+  "recordData": "/api/equipment/E-103",
+  "unknownRecord": "/equipment/E-999",
+  "forms": {
+    "note": { "path": "/equipment/E-107", "fields": [["[data-testid=note]", "typed but not saved"]] }
+  },
+  "http": { "list": "/api/equipment", "unknown": "/api/equipment/E-999", "save": "/api/equipment/E-103/note" }
+}

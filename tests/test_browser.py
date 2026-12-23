@@ -1,0 +1,161 @@
+"""The starter app of the guide, built twice, deployed and rolled back in a real browser. Every planted fault is stopped.
+
+Set WEBAPP7_BROWSER to aside, chrome, edge, firefox or safari. Without it these tests are skipped.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent.parent
+STARTER = ROOT / "examples/starter"
+GATE = [sys.executable, "-X", "utf8", "-I", "-B", str(ROOT / "cachekit/gate.py")]
+BROWSER = os.environ.get("WEBAPP7_BROWSER")
+JOBS = int(os.environ.get("WEBAPP7_JOBS", "3"))
+
+PLAN = {
+    "schema": 2, "entry": "/", "target": "/summary", "live": ["/api/"],
+    "draft": {"page": "/tickets/T-1", "field": "textarea"},
+    "save": {"button": "form button", "request": "/api/tickets/T-1/note", "answer": {"id": "T-1"}},
+}
+# A healthy app that is harder to judge: a slow start page, the time behind the address of the version file, and a
+# question to the address of the save that is given up when the screen is left. (file, text in it, text that replaces it)
+HARDER = [
+    ("server.mjs", "name === 'tickets' && !id) {\n", "name === 'tickets' && !id) {\n    await new Promise(done => setTimeout(done, 1500));\n"),
+    ("src/js/update.js", "fetch('/version.json',", "fetch('/version.json?t=' + Date.now(),"),
+    ("src/js/screens/ticket.js", "  load(signal) {\n",
+     "  load(signal) {\n    signal.addEventListener('abort', () => fetch('/api/tickets/' + this.id + '/note', { signal }).catch(() => {}));\n"),
+]
+# name: (reason in the report, server that it belongs to, file, text in it, text that replaces it)
+FAULTS = {
+    "the page may be used without asking": ("positive_cache_lifetime", "before", "static.mjs", ": 'no-cache'", ": 'max-age=600'"),
+    "a screen waits for the version": ("browser_version_late", None, "src/js/update.js", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
+    "an open tab never updates": ("browser_open_tab_updates", None, "src/js/update.js", "return this.latest !== build", "return false"),
+    "a tab reloads by itself": ("browser_no_forced_reload", None, "src/js/main.js", "new Update(api, () => {", "new Update(api, () => { location.reload();"),
+    "typed text is lost": ("browser_draft_kept", None, "src/js/screens/ticket.js", "sessionStorage.setItem(this.key, note.value)", "{}"),
+    "an update cuts off a save": ("browser_save_finishes", None, "src/js/update.js", " && !this.api.saving", ""),
+}
+
+
+def free_ports(count):
+    sockets = [socket.create_server(("127.0.0.1", 0)) for _ in range(count)]
+    try:
+        return [s.getsockname()[1] for s in sockets]
+    finally:
+        for s in sockets:
+            s.close()
+
+
+@contextmanager
+def deployments(changes=(), drop=()):
+    """Folders and addresses of three servers: the live build, the next one, and the old one after a rollback."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        folder = Path(folder)
+        app = folder / "app"
+        shutil.copytree(STARTER, app, ignore=shutil.ignore_patterns("dist"))
+        for file, old, new in changes:
+            text = (app / file).read_text(encoding="utf-8")
+            assert text.count(old) == 1, (file, old)
+            (app / file).write_text(text.replace(old, new), encoding="utf-8")
+        package = json.loads((app / "package.json").read_text(encoding="utf-8"))
+        servers, addresses, builds = [], [], []
+        try:
+            for name, version, port in zip(("before", "after", "rollback"), ("1.0.0", "1.1.0", "1.0.0"), free_ports(3)):
+                (app / "package.json").write_text(json.dumps({**package, "version": version}), encoding="utf-8")
+                subprocess.run(["node", "build.mjs"], cwd=app, check=True, capture_output=True)
+                shutil.copytree(app, folder / name)
+                builds.append(json.loads((folder / name / "dist/version.json").read_text(encoding="utf-8"))["buildId"])
+                if name in drop:  # a deployment that throws the files of the other build away
+                    shutil.rmtree(folder / name / "dist/assets" / builds[-2])
+                servers.append(subprocess.Popen(["node", "server.mjs"], cwd=folder / name, env={**os.environ, "PORT": str(port)}))
+                addresses.append(f"http://127.0.0.1:{port}")
+            for address in addresses:
+                for _ in range(200):
+                    try:
+                        urllib.request.urlopen(address + "/version.json", timeout=2).close()
+                        break
+                    except OSError:
+                        time.sleep(0.05)
+            yield folder, addresses
+        finally:
+            for server in servers:
+                server.kill()
+                server.wait()
+
+
+def gate(*arguments):
+    done = subprocess.run([*GATE, *map(str, arguments)], capture_output=True, text=True, encoding="utf-8", timeout=240)
+    return done.returncode, json.loads(done.stdout)
+
+
+def verify(changes=(), drop=(), plan=PLAN):
+    """Pin both builds from their folders and run the gate as a user would."""
+    with deployments(changes, drop) as (folder, addresses):
+        for name, address in zip(("before", "after"), addresses):
+            (folder / f"{name}.source.json").write_text(json.dumps({**plan, "origin": address}), encoding="utf-8")
+            code, report = gate("pin", folder / f"{name}.source.json", "--root", folder / name / "dist", "--out", folder / f"{name}.json")
+            assert code == 0, report
+        return gate("verify", folder / "before.json", folder / "after.json", "--rollback", addresses[2], "--browser", BROWSER)
+
+
+@unittest.skipUnless(BROWSER, "WEBAPP7_BROWSER is not set")
+class BrowserTests(unittest.TestCase):
+    maxDiff = None
+
+    def test_the_starter_app_passes(self):
+        code, report = verify()
+        self.assertEqual((code, report["status"], report["releaseAllowed"]), (0, "passed", True), report)
+        self.assertEqual(report["checks"], ["opens", "changes_screen", "version_fails", "version_late", "no_forced_reload", "open_tab_updates",
+                                            "new_tab_updates", "draft_kept", "save_finishes", "open_tab_rolls_back", "no_reload_loop"])
+        self.assertEqual(report["notCovered"], [])
+        self.assertLess(report["milliseconds"]["versionLate"], 1000)
+
+    def test_a_healthy_app_that_is_harder_to_judge_passes_too(self):
+        code, report = verify(HARDER)
+        self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), report)
+        self.assertGreater(report["milliseconds"]["usual"], 1500)
+
+    def test_planted_faults_are_stopped(self):
+        with ThreadPoolExecutor(JOBS) as pool:
+            runs = {name: pool.submit(verify, [fault[2:]]) for name, fault in FAULTS.items()}
+            runs["the next build lacks the old files"] = pool.submit(verify, (), ("after",))
+            runs["the way back lacks the files of the next build"] = pool.submit(verify, (), ("rollback",))
+            wanted = {name: fault[:2] for name, fault in FAULTS.items()}
+            wanted["the next build lacks the old files"] = ("previous_asset_missing", "after")
+            wanted["the way back lacks the files of the next build"] = ("previous_asset_missing", "rollback")
+            for name, run in runs.items():
+                with self.subTest(name):
+                    code, report = run.result()
+                    self.assertEqual((code, report["status"], report["releaseAllowed"]), (1, "blocked", False), report)
+                    self.assertEqual((report["reason"], report.get("side")), wanted[name], report)
+
+    def test_the_demo_and_its_faults(self):
+        sys.path.insert(0, str(ROOT))
+        from cachekit.demo import FAULTS as demo_faults
+        with ThreadPoolExecutor(JOBS) as pool:
+            good = [pool.submit(gate, "demo", "--browser", BROWSER, *extra) for extra in ((), ("--worker",))]
+            bad = {name: pool.submit(gate, "demo", "--browser", BROWSER, "--fault", name) for name in demo_faults}
+            for run in good:
+                code, report = run.result()
+                self.assertEqual((code, report["status"], report["releaseAllowed"]), (0, "passed", False), report)
+            for name, run in bad.items():
+                with self.subTest(name):
+                    code, report = run.result()
+                    self.assertEqual(code, 1, report)
+                    if report["reason"] == "browser_unavailable":  # The driver of Edge stops when a page reloads without an end.
+                        self.assertEqual("browser_" + report["during"], demo_faults[name][0], report)
+                    else:
+                        self.assertEqual(report["reason"], demo_faults[name][0], report)
+
+
+if __name__ == "__main__":
+    unittest.main()

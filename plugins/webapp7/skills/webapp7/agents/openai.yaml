@@ -1,4 +1,4 @@
 interface:
-  display_name: "webapp7 · Seven Web-App Principles"
-  short_description: "Six web-app rules, cache checks and optional PWA guidance"
-  default_prompt: "$webapp7:webapp7 Review this app against the six core rules and optional Rule 7 for installable PWAs. Check cache behavior across deployment and rollback. Separate verified findings from untested behavior."
+  display_name: "webapp7 · Seven Web-App Rules"
+  short_description: "Web apps that keep typed text and update open tabs"
+  default_prompt: "$webapp7:webapp7 Review this app against the webapp7 rules. Separate what you ran and found from what you did not test."

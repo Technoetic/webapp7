@@ -1,26 +1,15 @@
 ---
-name: Bug report
-about: Report a packaging, manifest, host-compatibility, or documentation bug
-title: "bug: "
+name: Something is wrong
+about: An installation, the guide, the starter app or cachekit does not do what it says
+title: ""
 labels: bug
 ---
 
-## Host and version
+**What happened, and what did you expect?**
 
-- Host (`agy` / Claude Code / Codex):
-- Host version:
-- `webapp7` version or commit:
-- OS:
 
-## What happened
+**How can we see it?** For cachekit: the report it printed, and the plan without private addresses.
 
-Describe the issue clearly.
 
-## Steps to reproduce
-
-1. ...
-2. ...
-
-## Expected behavior
-
-What you expected to happen.
+**Versions:** webapp7, the agent (Claude Code, Codex or Antigravity), the operating system. For cachekit also Python,
+Node.js and the browser.

@@ -1,0 +1,79 @@
+name: macOS
+
+# Apart from CI, because GitHub sometimes has no computer with macOS for a quarter of an hour and then cancels the job.
+# The ones with an Intel processor are easier to get than the ones from Apple.
+# Start it again with: gh run rerun RUN --failed
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: Tests on Python ${{ matrix.python }} and Node ${{ matrix.node }} (macOS)
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: '3.11', node: '22' }
+          - { python: '3.15', node: '26' }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Run all tests that need no browser
+        run: |
+          node --test tests/*.test.mjs
+          python -m unittest discover -s tests -v
+
+  safari:
+    name: Deployments in safari (macOS)
+    runs-on: macos-15-intel  # On macos-26-intel Safari does not start.
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+
+      - name: Allow programs to drive Safari
+        run: sudo safaridriver --enable
+
+      # Safari takes one program at a time.
+      - name: Deploy, roll back, and break it on purpose
+        env:
+          WEBAPP7_BROWSER: safari
+          WEBAPP7_JOBS: '1'
+        run: python -m unittest -v tests.test_browser

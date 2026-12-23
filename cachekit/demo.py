@@ -1,55 +1,108 @@
-"""Two public, synthetic preview builds for local verification."""
+"""Two made-up builds of a small app, and the ways to break it that the gate has to notice."""
+from contextlib import contextmanager
 import json
 from pathlib import Path
 
 from .policy import Response, sha
+from .rehearsal import MISSING, serve
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC = "public, max-age=31536000, immutable"
-DYNAMIC = "no-cache, must-revalidate"
+ASSET = "public, max-age=31536000, immutable"
+# name: (reason that the report must give, file, text in it, text that replaces it). Every browser check has one.
+FAULTS = {
+    "version": ("version_mismatch", None, "", ""),
+    "missing": ("previous_asset_missing", None, "", ""),
+    "redirects": ("browser_opens", "demo/app.mjs", "\nshow();\n", "\nhistory.replaceState(null, '', '/orders');\nshow();\n"),
+    "stuck": ("browser_changes_screen", "demo/app.mjs", "    await show();\n", ""),
+    "blocks": ("browser_version_fails", "demo/app.mjs", "    if (await update.due())",
+               "    if (!(await fetch('/version.json')).ok) return;\n    if (await update.due())"),
+    "waits": ("browser_version_late", "runtime/update.mjs", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
+    "shows-no-data": ("browser_storage_seeded", "demo/app.mjs", "\ncheckStorage();\n", "\n"),
+    "worker-fails": ("browser_worker_controls", "runtime/worker.mjs", "digest !== expected", "digest === expected"),
+    "reloads": ("browser_no_forced_reload", "demo/app.mjs", "new Update(api, () => {", "new Update(api, () => { location.reload();"),
+    "reloads-when-idle": ("browser_no_forced_reload", "demo/app.mjs", "new Update(api, () => {",
+                          "new Update(api, () => { if (!sessionStorage.getItem('draft:note')) location.reload();"),
+    "never-updates": ("browser_open_tab_updates", "runtime/update.mjs", "return this.latest !== build", "return false"),
+    "blank": ("browser_new_tab_updates", "demo/app.mjs", "\nshow();\n", "\nif (build === 'B') throw new Error('broken');\nshow();\n"),
+    "loses-draft": ("browser_draft_kept", "demo/app.mjs", "sessionStorage.setItem('draft:note', field.value)", "{}"),
+    "cuts-save": ("browser_save_finishes", "runtime/update.mjs", " && !this.api.saving", ""),
+    "gives-up-save": ("browser_save_finishes", "demo/app.mjs", "    const answer = await fetch('/api/note', { method: 'PUT', body: field.value })",
+                      "    const left = new AbortController();\n    new MutationObserver(() => left.abort()).observe(main, { childList: true });\n"
+                      "    const answer = await fetch('/api/note', { method: 'PUT', body: field.value, signal: left.signal })"),
+    "loses-records": ("browser_storage_migrated", "demo/app.mjs", "({ ...value, upgraded: true })", "({ upgraded: true })"),
+    "stores-pages": ("browser_new_tab_updates", "runtime/worker.mjs", "event.respondWith(scope.fetch(r).catch(",
+                     "event.respondWith(scope.caches.open(name).then(async cache =>\n"
+                     "        (await cache.match(r)) || (await cache.add(r.url), cache.match(r))).catch("),
+    "takes-over": ("browser_worker_waits", "runtime/worker.mjs", "      await storePublicAssets();\n",
+                   "      await storePublicAssets();\n      await scope.skipWaiting();\n"),
+    "keeps-files": ("browser_worker_cleanup", "runtime/worker.mjs", "k.startsWith(base) && k !== name", "false"),
+    "one-way": ("browser_open_tab_rolls_back", "runtime/update.mjs", "return this.latest !== build", "return this.latest > build"),
+    "blank-again": ("browser_open_tab_rolls_back", "demo/app.mjs", "\nshow();\n",
+                    "\nif (build === 'A' && localStorage.getItem('webapp7:demo:demo:record:settings')?.includes('\"version\":2')) throw new Error('newer data');\nshow();\n"),
+    "reads-newer": ("browser_storage_preserved", "runtime/storage.mjs", "row.version > version", "false"),
+    "keeps-newer-files": ("browser_worker_rollback", "runtime/worker.mjs", "k.startsWith(base) && k !== name", "k.startsWith(base) && k < name"),
+    "loops": ("browser_no_reload_loop", "demo/app.mjs", "\nshow();\n", "\nif (await update.due()) location.reload();\nshow();\n"),
+}
 
 
-def reply(body, mime="application/json", cache="no-store", status=200):
+def reply(body, mime="application/json", cache="no-store"):
     data = body.encode("utf-8")
     headers = {"cache-control": cache, "content-type": mime}
-    if "no-cache" in cache:
+    if cache == "no-cache":
         headers["etag"] = '"' + sha(data) + '"'
-    return Response(status, headers, data)
+    return Response(200, headers, data)
 
 
-def preview(build, worker):
+def preview(build, worker=False, fault=None):
+    """Plan and answers of one build."""
+    _, broken, old, new = FAULTS.get(fault, (None,) * 4)
+
     def source(path):
-        return (ROOT / path).read_text(encoding="utf-8")
+        text = (ROOT / path).read_text(encoding="utf-8")
+        if path != broken:
+            return text
+        if text.count(old) != 1:
+            raise ValueError("The fault does not fit the source any more: " + fault)
+        return text.replace(old, new)
 
-    directory = "/assets/" + build + "/"
-    code = source("demo/app.mjs").replace("__BUILD__", build).replace("__WORKER__", json.dumps(worker))
-    files = {directory + "app.mjs": reply(code, "text/javascript", PUBLIC)}
-    for script in ("update.mjs", "storage.mjs"):
-        files[directory + script] = reply(source("runtime/" + script), "text/javascript", PUBLIC)
-    background = "#0F5260" if build == "A" else "#4B337D"
-    css = (f':root {{ --release: "{build}"; color: {background}; font: 18px system-ui; }}'
-           'body { margin: 12vh auto; max-width: 36rem; padding: 1.5rem; }'
-           'input,button,a { display:block; margin:1rem 0; font:inherit; padding:.5rem; }')
-    files[directory + "screen.css"] = reply(css, "text/css", PUBLIC)
-    assets = {path: sha(value.body) for path, value in files.items()}
-    api = {"path": "/api/status", "apiVersion": "api-" + build}
-    plan = {"schema": 1, "origin": "", "build": build, "entry": "/", "target": "/orders",
-            "version": "/version.json", "assets": assets, "api": api, "draft": True,
+    folder = "/assets/" + build + "/"
+    files = {folder + Path(path).name: reply(source(path), "text/javascript", ASSET)
+             for path in ("demo/app.mjs", "runtime/update.mjs", "runtime/storage.mjs")}
+    color = "#0F5260" if build == "A" else "#4B337D"
+    files[folder + "app.css"] = reply(f"body {{ margin: 3rem auto; max-width: 36rem; font: 18px system-ui; color: {color}; }}", "text/css", ASSET)
+    assets = {path: sha(answer.body) for path, answer in files.items()}
+    mark = ' data-worker="yes"' if worker else ""
+    page = reply(f"""<!doctype html>
+<html lang="en"{mark}><head><meta charset="utf-8"><meta name="webapp-build" content="{build}"><title>Demo</title>
+<link rel="stylesheet" href="{folder}app.css"><script type="module" src="{folder}app.mjs"></script></head>
+<body><nav><a href="/">Note</a> <a href="/orders">Orders</a></nav><main></main><p>Build {build}</p><output></output></body></html>
+""", "text/html", "no-cache")
+    files.update({"/": page, "/orders": page, "/version.json": reply(json.dumps({"buildId": build})),
+                  "/api/orders": reply(json.dumps({"orders": ["Pump", "Valve"]}))})
+    plan = {"schema": 2, "origin": "http://127.0.0.1:1", "build": build, "entry": "/", "target": "/orders",
+            "version": "/version.json", "assets": assets, "live": ["/api/"], "draft": {"page": "/", "field": "input"},
+            "save": {"button": "button", "request": "/api/note", "answer": {}},
             "storage": ["localStorage", "indexedDB"], "worker": None}
-    files["/version.json"] = reply(json.dumps({"buildId": build}))
-    files[api["path"]] = reply(json.dumps({"apiVersion": api["apiVersion"]}), cache="private, no-store")
-    for route, dest in [("/", "/orders"), ("/orders", "/")]:
-        html = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="webapp-build" content="{build}">
-<title>webapp7 · Build {build}</title><link rel="stylesheet" href="{directory}screen.css">
-<script type="module" src="{directory}app.mjs"></script></head>
-<body><main><h1>Build {build}</h1><label>Draft<input data-webapp-draft autocomplete="off"></label>
-<button data-webapp-save-toggle>Toggle simulated save</button><a data-webapp-next href="{dest}">Go to {dest}</a>
-<output aria-live="polite">Starting</output></main></body></html>"""
-        files[route] = reply(html, "text/html", DYNAMIC)
     if worker:
-        options = dict(build=build, cachePrefix="demo", assets=assets, screens=["/", "/orders"])
-        script = source("runtime/worker.mjs") + "\ninstallCacheWorker(self, " + json.dumps(options) + ");\n"
-        files["/sw.js"] = reply(script, "text/javascript", DYNAMIC)
-        plan["worker"] = dict(path="/sw.js", sha256=sha(files["/sw.js"].body), cachePrefix="demo")
+        options = {"build": build, "cachePrefix": "demo", "assets": assets, "screens": ["/", "/orders"]}
+        code = source("runtime/worker.mjs") + "\ninstallCacheWorker(self, " + json.dumps(options) + ");\n"
+        files["/sw.js"] = reply(code, "text/javascript", "no-cache")
+        plan["worker"] = {"path": "/sw.js", "sha256": sha(files["/sw.js"].body), "cachePrefix": "demo"}
     return plan, files
+
+
+@contextmanager
+def servers(worker=False, fault=None):
+    """The test servers of both builds. The first one also has the files of the second, so it is the way back too."""
+    worker = worker or FAULTS.get(fault, (None, None))[1] == "runtime/worker.mjs"
+    a, first = preview("A", worker, fault)
+    b, second = preview("B", worker, fault)
+    second.update({path: first[path] for path in a["assets"]})
+    first.update({path: second[path] for path in b["assets"]})
+    if fault == "version":
+        second["/version.json"] = first["/version.json"]
+    if fault == "missing":
+        del second[next(iter(a["assets"]))]
+    with serve(lambda handler, method, path: first.get(path, MISSING)) as (one, _), \
+            serve(lambda handler, method, path: second.get(path, MISSING)) as (two, _):
+        yield {**a, "origin": one}, {**b, "origin": two}, one

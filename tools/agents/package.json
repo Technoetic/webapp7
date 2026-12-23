@@ -1,0 +1,10 @@
+{
+  "name": "webapp7-agents",
+  "description": "The agents into which CI installs the plugin. Not a part of the plugin.",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.354",
+    "@openai/codex": "0.179.0"
+  }
+}

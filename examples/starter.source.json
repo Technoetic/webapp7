@@ -1,0 +1,9 @@
+{
+  "schema": 2,
+  "origin": "http://127.0.0.1:4101",
+  "entry": "/",
+  "target": "/summary",
+  "live": ["/api/"],
+  "draft": { "page": "/tickets/T-1", "field": "textarea" },
+  "save": { "button": "form button", "request": "/api/tickets/T-1/note", "answer": { "id": "T-1" } }
+}

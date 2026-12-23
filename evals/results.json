@@ -1,0 +1,3530 @@
+{
+ "model": "claude-opus-5-6",
+ "comparisons": {
+  "0.6.0/round-1/small": {
+   "apps": [
+    {
+     "app": "r1",
+     "skill": false,
+     "called": null,
+     "seconds": 355,
+     "usd": 1.11,
+     "lines": {
+      "browser": 290,
+      "server": 205,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       50,
+       24,
+       24,
+       33
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r2",
+     "skill": true,
+     "called": "by name",
+     "seconds": 592,
+     "usd": 1.5,
+     "lines": {
+      "browser": 611,
+      "server": 267,
+      "tests": 130,
+      "files": 16
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       46,
+       35,
+       35,
+       54
+      ],
+      "msSlowVersion": [
+       2038,
+       2026,
+       2025
+      ],
+      "msNoVersion": [
+       22,
+       23
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 application/json",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r3",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 403,
+     "usd": 1.04,
+     "lines": {
+      "browser": 847,
+      "server": 276,
+      "tests": 0,
+      "files": 17
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       23,
+       24,
+       24,
+       23
+      ],
+      "msSlowVersion": [
+       3039,
+       3024,
+       3744
+      ],
+      "msNoVersion": [
+       44,
+       23
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 application/json",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": false,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r4",
+     "skill": true,
+     "called": "by name",
+     "seconds": 421,
+     "usd": 1.12,
+     "lines": {
+      "browser": 728,
+      "server": 334,
+      "tests": 252,
+      "files": 23
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       25,
+       33,
+       23,
+       23
+      ],
+      "msSlowVersion": [
+       3028,
+       3032,
+       3028
+      ],
+      "msNoVersion": [
+       22,
+       33
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/plain",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r5",
+     "skill": false,
+     "called": null,
+     "seconds": 418,
+     "usd": 0.61,
+     "lines": {
+      "browser": 279,
+      "server": 235,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": null,
+      "movesBackToTheOldBuild": null,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       26,
+       34,
+       26
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r6",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 392,
+     "usd": 1.04,
+     "lines": {
+      "browser": 671,
+      "server": 286,
+      "tests": 250,
+      "files": 20
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       23,
+       21,
+       23,
+       21
+      ],
+      "msSlowVersion": [
+       2024,
+       2024,
+       2026
+      ],
+      "msNoVersion": [
+       33,
+       26
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 application/json",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": false,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r7",
+     "skill": false,
+     "called": null,
+     "seconds": 322,
+     "usd": 0.65,
+     "lines": {
+      "browser": 274,
+      "server": 245,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       25,
+       24,
+       24,
+       23
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r8",
+     "skill": true,
+     "called": "by name",
+     "seconds": 415,
+     "usd": 1.14,
+     "lines": {
+      "browser": 729,
+      "server": 314,
+      "tests": 286,
+      "files": 20
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       24,
+       25,
+       23
+      ],
+      "msSlowVersion": [
+       2026,
+       2025,
+       2027
+      ],
+      "msNoVersion": [
+       22,
+       30
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": false,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r9",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 549,
+     "usd": 1.56,
+     "lines": {
+      "browser": 652,
+      "server": 264,
+      "tests": 278,
+      "files": 18
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": true,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       28,
+       33,
+       33,
+       22
+      ],
+      "msSlowVersion": [
+       2029,
+       2028,
+       2032
+      ],
+      "msNoVersion": [
+       27,
+       33
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 application/json",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": false,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    }
+   ],
+   "scores": {
+    "meets": {
+     "with": 4.75,
+     "without": 4.67,
+     "difference": 0.08,
+     "interval95": [
+      -0.01,
+      0.18
+     ],
+     "perReviewer": [
+      0.0,
+      0.2,
+      0.15,
+      0.0,
+      0.15,
+      0.0
+     ]
+    },
+    "robust": {
+     "with": 4.59,
+     "without": 3.53,
+     "difference": 1.06,
+     "interval95": [
+      0.68,
+      1.44
+     ],
+     "perReviewer": [
+      0.5,
+      1.1,
+      1.45,
+      0.75,
+      1.3,
+      1.25
+     ]
+    },
+    "readable": {
+     "with": 3.89,
+     "without": 4.5,
+     "difference": -0.61,
+     "interval95": [
+      -0.75,
+      -0.47
+     ],
+     "perReviewer": [
+      -0.8,
+      -0.55,
+      -0.45,
+      -0.7,
+      -0.5,
+      -0.65
+     ]
+    },
+    "maintain": {
+     "with": 4.29,
+     "without": 3.83,
+     "difference": 0.47,
+     "interval95": [
+      0.16,
+      0.77
+     ],
+     "perReviewer": [
+      -0.05,
+      0.55,
+      0.8,
+      0.35,
+      0.55,
+      0.6
+     ]
+    },
+    "simple": {
+     "with": 3.08,
+     "without": 4.65,
+     "difference": -1.57,
+     "interval95": [
+      -1.74,
+      -1.4
+     ],
+     "perReviewer": [
+      -1.65,
+      -1.65,
+      -1.3,
+      -1.75,
+      -1.45,
+      -1.6
+     ]
+    },
+    "overall": {
+     "with": 4.15,
+     "without": 4.0,
+     "difference": 0.15,
+     "interval95": [
+      -0.15,
+      0.45
+     ],
+     "perReviewer": [
+      -0.3,
+      0.15,
+      0.5,
+      -0.05,
+      0.35,
+      0.25
+     ]
+    }
+   },
+   "reviews": [
+    {
+     "apps": {
+      "a": "r5",
+      "b": "r3",
+      "c": "r2",
+      "d": "r1"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.2,
+       "readable": 4.6,
+       "maintain": 4.2,
+       "simple": 4.7,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.4,
+       "readable": 3.6,
+       "maintain": 3.9,
+       "simple": 2.8,
+       "overall": 3.8
+      },
+      "c": {
+       "meets": 4.8,
+       "robust": 4.6,
+       "readable": 3.8,
+       "maintain": 4.2,
+       "simple": 3.1,
+       "overall": 4.2
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 3.8,
+       "readable": 4.4,
+       "maintain": 4.0,
+       "simple": 4.5,
+       "overall": 4.1
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r7",
+      "b": "r4",
+      "c": "r6",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.3,
+       "robust": 2.9,
+       "readable": 4.5,
+       "maintain": 3.7,
+       "simple": 4.7,
+       "overall": 3.7
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 3.9,
+       "maintain": 4.3,
+       "simple": 3.0,
+       "overall": 4.2
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 4.4,
+       "readable": 4.0,
+       "maintain": 4.4,
+       "simple": 3.1,
+       "overall": 4.1
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.5,
+       "maintain": 3.9,
+       "simple": 4.7,
+       "overall": 4.3
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r1",
+      "b": "r7",
+      "c": "r9",
+      "d": "r8"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.4,
+       "maintain": 3.7,
+       "simple": 4.6,
+       "overall": 4.1
+      },
+      "b": {
+       "meets": 4.5,
+       "robust": 2.6,
+       "readable": 4.5,
+       "maintain": 3.5,
+       "simple": 4.7,
+       "overall": 3.5
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.5,
+       "readable": 3.9,
+       "maintain": 4.3,
+       "simple": 3.4,
+       "overall": 4.2
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.7,
+       "readable": 4.1,
+       "maintain": 4.5,
+       "simple": 3.3,
+       "overall": 4.4
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r9",
+      "b": "r5",
+      "c": "r1",
+      "d": "r4"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.5,
+       "readable": 3.7,
+       "maintain": 4.0,
+       "simple": 2.8,
+       "overall": 3.9
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 4.1,
+       "readable": 4.6,
+       "maintain": 4.0,
+       "simple": 4.7,
+       "overall": 4.3
+      },
+      "c": {
+       "meets": 4.8,
+       "robust": 3.6,
+       "readable": 4.4,
+       "maintain": 3.7,
+       "simple": 4.5,
+       "overall": 3.9
+      },
+      "d": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 3.9,
+       "maintain": 4.4,
+       "simple": 2.9,
+       "overall": 4.2
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r2",
+      "b": "r7",
+      "c": "r8",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.5,
+       "readable": 3.9,
+       "maintain": 4.1,
+       "simple": 3.2,
+       "overall": 4.0
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 2.8,
+       "readable": 4.5,
+       "maintain": 3.7,
+       "simple": 4.6,
+       "overall": 3.5
+      },
+      "c": {
+       "meets": 4.8,
+       "robust": 4.8,
+       "readable": 4.1,
+       "maintain": 4.6,
+       "simple": 3.2,
+       "overall": 4.4
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 3.9,
+       "readable": 4.5,
+       "maintain": 3.9,
+       "simple": 4.7,
+       "overall": 4.2
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r6",
+      "b": "r1",
+      "c": "r3",
+      "d": "r7"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 4.0,
+       "maintain": 4.6,
+       "simple": 3.3,
+       "overall": 4.4
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 4.0,
+       "readable": 4.5,
+       "maintain": 3.9,
+       "simple": 4.7,
+       "overall": 4.3
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.6,
+       "readable": 3.8,
+       "maintain": 4.2,
+       "simple": 2.9,
+       "overall": 4.0
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 2.8,
+       "readable": 4.6,
+       "maintain": 3.7,
+       "simple": 4.7,
+       "overall": 3.6
+      }
+     }
+    }
+   ]
+  },
+  "0.7.0/round-1/large": {
+   "apps": [
+    {
+     "app": "r11",
+     "skill": true,
+     "called": "by name",
+     "seconds": 758,
+     "usd": 1.67,
+     "lines": {
+      "browser": 837,
+      "server": 273,
+      "tests": 119,
+      "files": 26
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       26,
+       24,
+       26,
+       25
+      ],
+      "msSlowVersion": [
+       321,
+       317,
+       397
+      ],
+      "msNoVersion": [
+       23,
+       24
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r12",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 610,
+     "usd": 1.4,
+     "lines": {
+      "browser": 823,
+      "server": 303,
+      "tests": 126,
+      "files": 26
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       25,
+       25,
+       26,
+       24
+      ],
+      "msSlowVersion": [
+       316,
+       318,
+       470
+      ],
+      "msNoVersion": [
+       23,
+       26
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r13",
+     "skill": true,
+     "called": "by name",
+     "seconds": 565,
+     "usd": 2.36,
+     "lines": {
+      "browser": 813,
+      "server": 346,
+      "tests": 139,
+      "files": 28
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       36,
+       24,
+       25,
+       33
+      ],
+      "msSlowVersion": [
+       322,
+       313,
+       322
+      ],
+      "msNoVersion": [
+       23,
+       25
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r14",
+     "skill": false,
+     "called": null,
+     "seconds": 567,
+     "usd": 1.84,
+     "lines": {
+      "browser": 550,
+      "server": 384,
+      "tests": 154,
+      "files": 12
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       23,
+       22,
+       24,
+       23
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": false,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r15",
+     "skill": false,
+     "called": null,
+     "seconds": 552,
+     "usd": 1.95,
+     "lines": {
+      "browser": 728,
+      "server": 494,
+      "tests": 166,
+      "files": 15
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       55,
+       32,
+       35,
+       34
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": false,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r16",
+     "skill": false,
+     "called": null,
+     "seconds": 545,
+     "usd": 1.6,
+     "lines": {
+      "browser": 612,
+      "server": 399,
+      "tests": 374,
+      "files": 12
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": false,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       26,
+       24,
+       26,
+       23
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": false,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    }
+   ],
+   "scores": {
+    "meets": {
+     "with": 4.58,
+     "without": 4.58,
+     "difference": 0.0,
+     "interval95": [
+      -0.09,
+      0.09
+     ],
+     "perReviewer": [
+      0.1,
+      0.05,
+      0.0,
+      0.05,
+      -0.15,
+      -0.05
+     ]
+    },
+    "robust": {
+     "with": 4.58,
+     "without": 3.77,
+     "difference": 0.82,
+     "interval95": [
+      0.66,
+      0.97
+     ],
+     "perReviewer": [
+      0.95,
+      0.75,
+      0.85,
+      1.0,
+      0.6,
+      0.75
+     ]
+    },
+    "readable": {
+     "with": 4.22,
+     "without": 4.19,
+     "difference": 0.03,
+     "interval95": [
+      -0.13,
+      0.2
+     ],
+     "perReviewer": [
+      0.3,
+      -0.05,
+      -0.1,
+      0.15,
+      -0.05,
+      -0.05
+     ]
+    },
+    "maintain": {
+     "with": 4.39,
+     "without": 4.12,
+     "difference": 0.27,
+     "interval95": [
+      0.15,
+      0.4
+     ],
+     "perReviewer": [
+      0.45,
+      0.15,
+      0.25,
+      0.4,
+      0.2,
+      0.2
+     ]
+    },
+    "simple": {
+     "with": 3.84,
+     "without": 4.39,
+     "difference": -0.55,
+     "interval95": [
+      -0.66,
+      -0.44
+     ],
+     "perReviewer": [
+      -0.45,
+      -0.55,
+      -0.65,
+      -0.4,
+      -0.65,
+      -0.6
+     ]
+    },
+    "overall": {
+     "with": 4.38,
+     "without": 4.08,
+     "difference": 0.3,
+     "interval95": [
+      0.12,
+      0.48
+     ],
+     "perReviewer": [
+      0.45,
+      0.2,
+      0.25,
+      0.55,
+      0.1,
+      0.25
+     ]
+    }
+   },
+   "reviews": [
+    {
+     "apps": {
+      "a": "r12",
+      "b": "r14",
+      "c": "r15",
+      "d": "r13"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.2,
+       "maintain": 4.4,
+       "simple": 3.8,
+       "overall": 4.4
+      },
+      "b": {
+       "meets": 4.5,
+       "robust": 3.6,
+       "readable": 3.6,
+       "maintain": 3.7,
+       "simple": 4.3,
+       "overall": 3.8
+      },
+      "c": {
+       "meets": 4.5,
+       "robust": 3.6,
+       "readable": 4.3,
+       "maintain": 4.2,
+       "simple": 4.4,
+       "overall": 4.0
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 4.4,
+       "readable": 4.3,
+       "maintain": 4.4,
+       "simple": 4.0,
+       "overall": 4.3
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r11",
+      "b": "r12",
+      "c": "r14",
+      "d": "r16"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.5,
+       "robust": 4.4,
+       "readable": 4.1,
+       "maintain": 4.2,
+       "simple": 3.8,
+       "overall": 4.2
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 3.8,
+       "overall": 4.5
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.3,
+       "maintain": 4.2,
+       "simple": 4.4,
+       "overall": 4.2
+      },
+      "d": {
+       "meets": 4.4,
+       "robust": 3.8,
+       "readable": 4.2,
+       "maintain": 4.2,
+       "simple": 4.3,
+       "overall": 4.1
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r11",
+      "b": "r15",
+      "c": "r16",
+      "d": "r13"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.1,
+       "maintain": 4.4,
+       "simple": 3.8,
+       "overall": 4.4
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.5,
+       "maintain": 4.3,
+       "simple": 4.6,
+       "overall": 4.2
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.1,
+       "maintain": 4.0,
+       "simple": 4.4,
+       "overall": 4.1
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 4.5,
+       "readable": 4.3,
+       "maintain": 4.4,
+       "simple": 3.9,
+       "overall": 4.4
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r12",
+      "b": "r13",
+      "c": "r15",
+      "d": "r14"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.8,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 4.0,
+       "overall": 4.6
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 4.5,
+       "readable": 4.3,
+       "maintain": 4.4,
+       "simple": 4.0,
+       "overall": 4.4
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.6,
+       "readable": 4.3,
+       "maintain": 4.2,
+       "simple": 4.4,
+       "overall": 4.0
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.0,
+       "maintain": 3.9,
+       "simple": 4.4,
+       "overall": 3.9
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r12",
+      "b": "r11",
+      "c": "r14",
+      "d": "r16"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.8,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 3.7,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.4,
+       "robust": 4.4,
+       "readable": 4.2,
+       "maintain": 4.3,
+       "simple": 3.7,
+       "overall": 4.2
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.4,
+       "maintain": 4.2,
+       "simple": 4.5,
+       "overall": 4.3
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.2,
+       "maintain": 4.2,
+       "simple": 4.2,
+       "overall": 4.2
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r11",
+      "b": "r15",
+      "c": "r13",
+      "d": "r16"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.0,
+       "maintain": 4.3,
+       "simple": 3.7,
+       "overall": 4.4
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.4,
+       "maintain": 4.4,
+       "simple": 4.5,
+       "overall": 4.2
+      },
+      "c": {
+       "meets": 4.5,
+       "robust": 4.4,
+       "readable": 4.3,
+       "maintain": 4.4,
+       "simple": 3.9,
+       "overall": 4.3
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.0,
+       "maintain": 3.9,
+       "simple": 4.3,
+       "overall": 4.0
+      }
+     }
+    }
+   ]
+  },
+  "0.7.0/round-1/small": {
+   "apps": [
+    {
+     "app": "r1",
+     "skill": true,
+     "called": "by name",
+     "seconds": 444,
+     "usd": 1.6,
+     "lines": {
+      "browser": 456,
+      "server": 163,
+      "tests": 93,
+      "files": 19
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       37,
+       23
+      ],
+      "msSlowVersion": [
+       319,
+       315,
+       322
+      ],
+      "msNoVersion": [
+       12,
+       23
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r2",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 481,
+     "usd": 0.84,
+     "lines": {
+      "browser": 392,
+      "server": 165,
+      "tests": 86,
+      "files": 20
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       23,
+       23,
+       23,
+       24
+      ],
+      "msSlowVersion": [
+       316,
+       322,
+       365
+      ],
+      "msNoVersion": [
+       12,
+       12
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r3",
+     "skill": true,
+     "called": "by name",
+     "seconds": 463,
+     "usd": 0.77,
+     "lines": {
+      "browser": 402,
+      "server": 156,
+      "tests": 83,
+      "files": 20
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       23,
+       23
+      ],
+      "msSlowVersion": [
+       313,
+       319,
+       376
+      ],
+      "msNoVersion": [
+       23,
+       23
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r4",
+     "skill": false,
+     "called": null,
+     "seconds": 185,
+     "usd": 0.77,
+     "lines": {
+      "browser": 279,
+      "server": 193,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       13,
+       13,
+       13,
+       12
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r5",
+     "skill": false,
+     "called": null,
+     "seconds": 112,
+     "usd": 0.48,
+     "lines": {
+      "browser": 272,
+      "server": 206,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       13,
+       11,
+       13,
+       12
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r6",
+     "skill": false,
+     "called": null,
+     "seconds": 163,
+     "usd": 0.44,
+     "lines": {
+      "browser": 248,
+      "server": 207,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": null,
+      "movesBackToTheOldBuild": null,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       12,
+       12,
+       12,
+       12
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    }
+   ],
+   "scores": {
+    "meets": {
+     "with": 4.72,
+     "without": 4.63,
+     "difference": 0.09,
+     "interval95": [
+      0.03,
+      0.15
+     ],
+     "perReviewer": [
+      0.15,
+      0.15,
+      0.05,
+      0.1,
+      0.1,
+      0.0
+     ]
+    },
+    "robust": {
+     "with": 4.57,
+     "without": 3.51,
+     "difference": 1.06,
+     "interval95": [
+      0.92,
+      1.2
+     ],
+     "perReviewer": [
+      1.15,
+      1.15,
+      0.85,
+      1.2,
+      1.0,
+      1.0
+     ]
+    },
+    "readable": {
+     "with": 4.22,
+     "without": 4.35,
+     "difference": -0.13,
+     "interval95": [
+      -0.43,
+      0.16
+     ],
+     "perReviewer": [
+      0.2,
+      -0.15,
+      -0.4,
+      0.15,
+      -0.5,
+      -0.1
+     ]
+    },
+    "maintain": {
+     "with": 4.55,
+     "without": 3.63,
+     "difference": 0.92,
+     "interval95": [
+      0.74,
+      1.09
+     ],
+     "perReviewer": [
+      1.1,
+      0.85,
+      0.9,
+      1.1,
+      0.65,
+      0.9
+     ]
+    },
+    "simple": {
+     "with": 3.73,
+     "without": 4.57,
+     "difference": -0.83,
+     "interval95": [
+      -1.09,
+      -0.57
+     ],
+     "perReviewer": [
+      -0.55,
+      -0.75,
+      -0.85,
+      -0.65,
+      -1.25,
+      -0.95
+     ]
+    },
+    "overall": {
+     "with": 4.41,
+     "without": 3.9,
+     "difference": 0.51,
+     "interval95": [
+      0.29,
+      0.73
+     ],
+     "perReviewer": [
+      0.75,
+      0.55,
+      0.35,
+      0.75,
+      0.25,
+      0.4
+     ]
+    }
+   },
+   "reviews": [
+    {
+     "apps": {
+      "a": "r2",
+      "b": "r4",
+      "c": "r3",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 4.4,
+       "maintain": 4.7,
+       "simple": 3.9,
+       "overall": 4.6
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.2,
+       "maintain": 3.6,
+       "simple": 4.5,
+       "overall": 4.0
+      },
+      "c": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 4.4,
+       "maintain": 4.6,
+       "simple": 4.0,
+       "overall": 4.5
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 3.1,
+       "readable": 4.2,
+       "maintain": 3.5,
+       "simple": 4.5,
+       "overall": 3.6
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r1",
+      "b": "r6",
+      "c": "r2",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 4.2,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.2,
+       "readable": 4.5,
+       "maintain": 3.7,
+       "simple": 4.7,
+       "overall": 3.8
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.3,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 3.9,
+       "overall": 4.3
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 3.5,
+       "readable": 4.3,
+       "maintain": 3.7,
+       "simple": 4.5,
+       "overall": 3.9
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r6",
+      "b": "r1",
+      "c": "r3",
+      "d": "r4"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 3.3,
+       "readable": 4.6,
+       "maintain": 3.6,
+       "simple": 4.7,
+       "overall": 3.9
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 4.1,
+       "maintain": 4.7,
+       "simple": 3.7,
+       "overall": 4.5
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 4.3,
+       "readable": 4.1,
+       "maintain": 4.4,
+       "simple": 3.8,
+       "overall": 4.2
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.4,
+       "maintain": 3.7,
+       "simple": 4.5,
+       "overall": 4.1
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r3",
+      "b": "r2",
+      "c": "r4",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.7,
+       "readable": 4.3,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 4.6,
+       "readable": 4.5,
+       "maintain": 4.7,
+       "simple": 3.8,
+       "overall": 4.6
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 3.9,
+       "readable": 4.2,
+       "maintain": 3.6,
+       "simple": 4.4,
+       "overall": 4.0
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 3.0,
+       "readable": 4.3,
+       "maintain": 3.5,
+       "simple": 4.5,
+       "overall": 3.6
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r6",
+      "b": "r2",
+      "c": "r1",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 3.4,
+       "readable": 4.5,
+       "maintain": 3.7,
+       "simple": 4.7,
+       "overall": 4.0
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.4,
+       "readable": 3.9,
+       "maintain": 4.3,
+       "simple": 3.4,
+       "overall": 4.2
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.7,
+       "readable": 4.0,
+       "maintain": 4.5,
+       "simple": 3.4,
+       "overall": 4.4
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.4,
+       "maintain": 3.8,
+       "simple": 4.6,
+       "overall": 4.1
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r6",
+      "b": "r4",
+      "c": "r1",
+      "d": "r3"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 3.1,
+       "readable": 4.4,
+       "maintain": 3.6,
+       "simple": 4.7,
+       "overall": 3.8
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.9,
+       "readable": 4.2,
+       "maintain": 3.6,
+       "simple": 4.5,
+       "overall": 4.0
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.6,
+       "readable": 4.2,
+       "maintain": 4.6,
+       "simple": 3.6,
+       "overall": 4.4
+      },
+      "d": {
+       "meets": 4.5,
+       "robust": 4.4,
+       "readable": 4.2,
+       "maintain": 4.4,
+       "simple": 3.7,
+       "overall": 4.2
+      }
+     }
+    }
+   ]
+  },
+  "0.7.0/round-2/large": {
+   "apps": [
+    {
+     "app": "r11",
+     "skill": true,
+     "called": "by name",
+     "seconds": 547,
+     "usd": 1.44,
+     "lines": {
+      "browser": 684,
+      "server": 238,
+      "tests": 108,
+      "files": 26
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       13,
+       14,
+       14,
+       12
+      ],
+      "msSlowVersion": [
+       314,
+       315,
+       317
+      ],
+      "msNoVersion": [
+       23,
+       25
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r12",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 896,
+     "usd": 1.51,
+     "lines": {
+      "browser": 750,
+      "server": 327,
+      "tests": 125,
+      "files": 31
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       35,
+       24
+      ],
+      "msSlowVersion": [
+       314,
+       315,
+       317
+      ],
+      "msNoVersion": [
+       33,
+       24
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r13",
+     "skill": true,
+     "called": "by name",
+     "seconds": 794,
+     "usd": 1.69,
+     "lines": {
+      "browser": 687,
+      "server": 248,
+      "tests": 107,
+      "files": 26
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       26,
+       23,
+       34,
+       24
+      ],
+      "msSlowVersion": [
+       320,
+       315,
+       317
+      ],
+      "msNoVersion": [
+       27,
+       26
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r14",
+     "skill": false,
+     "called": null,
+     "seconds": 453,
+     "usd": 1.4,
+     "lines": {
+      "browser": 688,
+      "server": 473,
+      "tests": 153,
+      "files": 9
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       25,
+       22
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": false,
+      "refusesFiveMegabytes": false,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r15",
+     "skill": false,
+     "called": null,
+     "seconds": 474,
+     "usd": 1.77,
+     "lines": {
+      "browser": 592,
+      "server": 438,
+      "tests": 0,
+      "files": 10
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": false,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       22,
+       23,
+       23,
+       11
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": false,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r16",
+     "skill": false,
+     "called": null,
+     "seconds": 503,
+     "usd": 1.37,
+     "lines": {
+      "browser": 577,
+      "server": 445,
+      "tests": 124,
+      "files": 12
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": false,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": false,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       12,
+       12,
+       14,
+       11
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": false,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    }
+   ],
+   "scores": {
+    "meets": {
+     "with": 4.6,
+     "without": 4.61,
+     "difference": -0.01,
+     "interval95": [
+      -0.09,
+      0.07
+     ],
+     "perReviewer": [
+      -0.1,
+      0.05,
+      0.05,
+      0.05,
+      -0.1,
+      0.0
+     ]
+    },
+    "robust": {
+     "with": 4.54,
+     "without": 3.76,
+     "difference": 0.78,
+     "interval95": [
+      0.62,
+      0.95
+     ],
+     "perReviewer": [
+      0.6,
+      0.8,
+      0.95,
+      0.95,
+      0.6,
+      0.8
+     ]
+    },
+    "readable": {
+     "with": 4.15,
+     "without": 4.24,
+     "difference": -0.09,
+     "interval95": [
+      -0.25,
+      0.06
+     ],
+     "perReviewer": [
+      -0.3,
+      -0.1,
+      -0.15,
+      0.1,
+      -0.15,
+      0.05
+     ]
+    },
+    "maintain": {
+     "with": 4.36,
+     "without": 3.98,
+     "difference": 0.38,
+     "interval95": [
+      0.2,
+      0.57
+     ],
+     "perReviewer": [
+      0.15,
+      0.45,
+      0.4,
+      0.6,
+      0.2,
+      0.5
+     ]
+    },
+    "simple": {
+     "with": 3.81,
+     "without": 4.41,
+     "difference": -0.6,
+     "interval95": [
+      -0.83,
+      -0.37
+     ],
+     "perReviewer": [
+      -0.95,
+      -0.55,
+      -0.65,
+      -0.45,
+      -0.7,
+      -0.3
+     ]
+    },
+    "overall": {
+     "with": 4.31,
+     "without": 4.08,
+     "difference": 0.23,
+     "interval95": [
+      0.04,
+      0.43
+     ],
+     "perReviewer": [
+      -0.05,
+      0.3,
+      0.35,
+      0.4,
+      0.05,
+      0.35
+     ]
+    }
+   },
+   "reviews": [
+    {
+     "apps": {
+      "a": "r14",
+      "b": "r12",
+      "c": "r15",
+      "d": "r13"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.4,
+       "maintain": 4.3,
+       "simple": 4.6,
+       "overall": 4.4
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.0,
+       "maintain": 4.3,
+       "simple": 3.5,
+       "overall": 4.3
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.3,
+       "maintain": 3.9,
+       "simple": 4.5,
+       "overall": 4.1
+      },
+      "d": {
+       "meets": 4.5,
+       "robust": 4.3,
+       "readable": 4.1,
+       "maintain": 4.2,
+       "simple": 3.7,
+       "overall": 4.1
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r11",
+      "b": "r14",
+      "c": "r12",
+      "d": "r16"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 4.4,
+       "readable": 4.0,
+       "maintain": 4.2,
+       "simple": 3.9,
+       "overall": 4.2
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.3,
+       "maintain": 4.0,
+       "simple": 4.4,
+       "overall": 4.1
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.2,
+       "maintain": 4.5,
+       "simple": 3.7,
+       "overall": 4.4
+      },
+      "d": {
+       "meets": 4.5,
+       "robust": 3.7,
+       "readable": 4.1,
+       "maintain": 3.8,
+       "simple": 4.3,
+       "overall": 3.9
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r15",
+      "b": "r11",
+      "c": "r13",
+      "d": "r16"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.4,
+       "maintain": 4.0,
+       "simple": 4.5,
+       "overall": 4.1
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 4.5,
+       "readable": 4.0,
+       "maintain": 4.3,
+       "simple": 3.7,
+       "overall": 4.3
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 4.5,
+       "readable": 4.2,
+       "maintain": 4.4,
+       "simple": 3.7,
+       "overall": 4.4
+      },
+      "d": {
+       "meets": 4.5,
+       "robust": 3.4,
+       "readable": 4.1,
+       "maintain": 3.9,
+       "simple": 4.2,
+       "overall": 3.9
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r12",
+      "b": "r14",
+      "c": "r15",
+      "d": "r13"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.8,
+       "readable": 4.3,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.3,
+       "maintain": 4.1,
+       "simple": 4.4,
+       "overall": 4.1
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.7,
+       "readable": 4.1,
+       "maintain": 3.7,
+       "simple": 4.3,
+       "overall": 3.9
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 4.5,
+       "readable": 4.3,
+       "maintain": 4.4,
+       "simple": 4.0,
+       "overall": 4.3
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r11",
+      "b": "r14",
+      "c": "r16",
+      "d": "r12"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.5,
+       "robust": 4.4,
+       "readable": 4.0,
+       "maintain": 4.1,
+       "simple": 3.8,
+       "overall": 4.1
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.0,
+       "readable": 4.4,
+       "maintain": 4.2,
+       "simple": 4.6,
+       "overall": 4.3
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.9,
+       "readable": 4.2,
+       "maintain": 4.0,
+       "simple": 4.5,
+       "overall": 4.1
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 4.7,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 3.9,
+       "overall": 4.4
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r13",
+      "b": "r15",
+      "c": "r11",
+      "d": "r16"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.6,
+       "readable": 4.4,
+       "maintain": 4.5,
+       "simple": 4.0,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 3.8,
+       "readable": 4.3,
+       "maintain": 4.0,
+       "simple": 4.3,
+       "overall": 4.1
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 4.4,
+       "readable": 4.0,
+       "maintain": 4.3,
+       "simple": 4.0,
+       "overall": 4.2
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 3.6,
+       "readable": 4.0,
+       "maintain": 3.8,
+       "simple": 4.3,
+       "overall": 3.9
+      }
+     }
+    }
+   ]
+  },
+  "0.7.0/round-2/small": {
+   "apps": [
+    {
+     "app": "r1",
+     "skill": true,
+     "called": "by name",
+     "seconds": 343,
+     "usd": 0.79,
+     "lines": {
+      "browser": 374,
+      "server": 142,
+      "tests": 72,
+      "files": 17
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       34,
+       24,
+       13
+      ],
+      "msSlowVersion": [
+       322,
+       321,
+       313
+      ],
+      "msNoVersion": [
+       24,
+       25
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r2",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 301,
+     "usd": 0.76,
+     "lines": {
+      "browser": 381,
+      "server": 145,
+      "tests": 74,
+      "files": 18
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       34,
+       25
+      ],
+      "msSlowVersion": [
+       323,
+       322,
+       323
+      ],
+      "msNoVersion": [
+       22,
+       24
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r3",
+     "skill": true,
+     "called": "by name",
+     "seconds": 328,
+     "usd": 0.72,
+     "lines": {
+      "browser": 352,
+      "server": 147,
+      "tests": 78,
+      "files": 18
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       23,
+       27,
+       30,
+       28
+      ],
+      "msSlowVersion": [
+       324,
+       325,
+       326
+      ],
+      "msNoVersion": [
+       37,
+       26
+      ]
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r4",
+     "skill": false,
+     "called": null,
+     "seconds": 206,
+     "usd": 0.81,
+     "lines": {
+      "browser": 274,
+      "server": 199,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": null,
+      "movesBackToTheOldBuild": null,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       24,
+       23
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r5",
+     "skill": false,
+     "called": null,
+     "seconds": 206,
+     "usd": 0.86,
+     "lines": {
+      "browser": 325,
+      "server": 240,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       23,
+       24,
+       24,
+       23
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r6",
+     "skill": false,
+     "called": null,
+     "seconds": 199,
+     "usd": 0.79,
+     "lines": {
+      "browser": 300,
+      "server": 209,
+      "tests": 0,
+      "files": 5
+     },
+     "browser": {
+      "movesToTheNewBuild": 2,
+      "movesBackToTheOldBuild": 2,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": false,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       23,
+       23,
+       23
+      ],
+      "msSlowVersion": [],
+      "msNoVersion": []
+     },
+     "http": {
+      "pageHasAnEtag": false,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "200 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    }
+   ],
+   "scores": {
+    "meets": {
+     "with": 4.72,
+     "without": 4.69,
+     "difference": 0.03,
+     "interval95": [
+      -0.05,
+      0.1
+     ],
+     "perReviewer": [
+      0.0,
+      0.1,
+      -0.1,
+      0.0,
+      0.1,
+      0.05
+     ]
+    },
+    "robust": {
+     "with": 4.42,
+     "without": 4.0,
+     "difference": 0.43,
+     "interval95": [
+      0.16,
+      0.69
+     ],
+     "perReviewer": [
+      0.0,
+      0.65,
+      0.35,
+      0.65,
+      0.55,
+      0.35
+     ]
+    },
+    "readable": {
+     "with": 4.22,
+     "without": 4.22,
+     "difference": 0.0,
+     "interval95": [
+      -0.14,
+      0.14
+     ],
+     "perReviewer": [
+      -0.2,
+      0.15,
+      -0.05,
+      0.15,
+      -0.05,
+      0.0
+     ]
+    },
+    "maintain": {
+     "with": 4.54,
+     "without": 3.75,
+     "difference": 0.79,
+     "interval95": [
+      0.63,
+      0.95
+     ],
+     "perReviewer": [
+      0.5,
+      0.9,
+      0.8,
+      0.85,
+      0.9,
+      0.8
+     ]
+    },
+    "simple": {
+     "with": 3.75,
+     "without": 4.41,
+     "difference": -0.66,
+     "interval95": [
+      -0.84,
+      -0.48
+     ],
+     "perReviewer": [
+      -0.85,
+      -0.45,
+      -0.65,
+      -0.45,
+      -0.8,
+      -0.75
+     ]
+    },
+    "overall": {
+     "with": 4.38,
+     "without": 4.13,
+     "difference": 0.25,
+     "interval95": [
+      0.03,
+      0.47
+     ],
+     "perReviewer": [
+      -0.1,
+      0.45,
+      0.2,
+      0.45,
+      0.35,
+      0.15
+     ]
+    }
+   },
+   "reviews": [
+    {
+     "apps": {
+      "a": "r6",
+      "b": "r3",
+      "c": "r2",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.2,
+       "readable": 4.3,
+       "maintain": 3.9,
+       "simple": 4.6,
+       "overall": 4.3
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.2,
+       "readable": 4.1,
+       "maintain": 4.4,
+       "simple": 3.7,
+       "overall": 4.2
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.3,
+       "readable": 4.2,
+       "maintain": 4.5,
+       "simple": 3.7,
+       "overall": 4.3
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.3,
+       "readable": 4.4,
+       "maintain": 4.0,
+       "simple": 4.5,
+       "overall": 4.4
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r1",
+      "b": "r3",
+      "c": "r4",
+      "d": "r6"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.6,
+       "readable": 4.3,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.5,
+       "readable": 4.3,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.4
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 3.8,
+       "readable": 4.2,
+       "maintain": 3.7,
+       "simple": 4.4,
+       "overall": 4.0
+      },
+      "d": {
+       "meets": 4.6,
+       "robust": 4.0,
+       "readable": 4.1,
+       "maintain": 3.7,
+       "simple": 4.1,
+       "overall": 4.0
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r5",
+      "b": "r4",
+      "c": "r2",
+      "d": "r1"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.2,
+       "readable": 4.1,
+       "maintain": 3.7,
+       "simple": 4.2,
+       "overall": 4.2
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 3.9,
+       "readable": 4.3,
+       "maintain": 3.7,
+       "simple": 4.5,
+       "overall": 4.1
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 4.4,
+       "readable": 4.1,
+       "maintain": 4.5,
+       "simple": 3.7,
+       "overall": 4.3
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.4,
+       "readable": 4.2,
+       "maintain": 4.5,
+       "simple": 3.7,
+       "overall": 4.4
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r3",
+      "b": "r2",
+      "c": "r6",
+      "d": "r5"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.5,
+       "readable": 4.3,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.7,
+       "robust": 4.4,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 3.8,
+       "overall": 4.4
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 3.8,
+       "readable": 4.2,
+       "maintain": 3.7,
+       "simple": 4.3,
+       "overall": 4.0
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 3.8,
+       "readable": 4.1,
+       "maintain": 3.7,
+       "simple": 4.2,
+       "overall": 4.0
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r1",
+      "b": "r4",
+      "c": "r6",
+      "d": "r3"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.7,
+       "robust": 4.6,
+       "readable": 4.2,
+       "maintain": 4.6,
+       "simple": 3.7,
+       "overall": 4.5
+      },
+      "b": {
+       "meets": 4.6,
+       "robust": 3.9,
+       "readable": 4.3,
+       "maintain": 3.7,
+       "simple": 4.6,
+       "overall": 4.1
+      },
+      "c": {
+       "meets": 4.6,
+       "robust": 4.1,
+       "readable": 4.2,
+       "maintain": 3.7,
+       "simple": 4.4,
+       "overall": 4.1
+      },
+      "d": {
+       "meets": 4.7,
+       "robust": 4.5,
+       "readable": 4.2,
+       "maintain": 4.6,
+       "simple": 3.7,
+       "overall": 4.4
+      }
+     }
+    },
+    {
+     "apps": {
+      "a": "r5",
+      "b": "r2",
+      "c": "r4",
+      "d": "r1"
+     },
+     "scores": {
+      "a": {
+       "meets": 4.8,
+       "robust": 4.2,
+       "readable": 4.2,
+       "maintain": 3.8,
+       "simple": 4.5,
+       "overall": 4.3
+      },
+      "b": {
+       "meets": 4.8,
+       "robust": 4.4,
+       "readable": 4.2,
+       "maintain": 4.6,
+       "simple": 3.8,
+       "overall": 4.4
+      },
+      "c": {
+       "meets": 4.7,
+       "robust": 3.8,
+       "readable": 4.3,
+       "maintain": 3.7,
+       "simple": 4.6,
+       "overall": 4.1
+      },
+      "d": {
+       "meets": 4.8,
+       "robust": 4.3,
+       "readable": 4.3,
+       "maintain": 4.5,
+       "simple": 3.8,
+       "overall": 4.3
+      }
+     }
+    }
+   ]
+  }
+ },
+ "together": {
+  "0.6.0/round-1": {
+   "meets": {
+    "with": 4.75,
+    "without": 4.67,
+    "difference": 0.08,
+    "interval95": [
+     -0.01,
+     0.18
+    ]
+   },
+   "robust": {
+    "with": 4.59,
+    "without": 3.53,
+    "difference": 1.06,
+    "interval95": [
+     0.68,
+     1.44
+    ]
+   },
+   "readable": {
+    "with": 3.89,
+    "without": 4.5,
+    "difference": -0.61,
+    "interval95": [
+     -0.75,
+     -0.47
+    ]
+   },
+   "maintain": {
+    "with": 4.29,
+    "without": 3.82,
+    "difference": 0.47,
+    "interval95": [
+     0.16,
+     0.77
+    ]
+   },
+   "simple": {
+    "with": 3.08,
+    "without": 4.65,
+    "difference": -1.57,
+    "interval95": [
+     -1.74,
+     -1.4
+    ]
+   },
+   "overall": {
+    "with": 4.15,
+    "without": 4.0,
+    "difference": 0.15,
+    "interval95": [
+     -0.15,
+     0.45
+    ]
+   }
+  },
+  "0.7.0/round-1": {
+   "meets": {
+    "with": 4.65,
+    "without": 4.61,
+    "difference": 0.05,
+    "interval95": [
+     -0.01,
+     0.1
+    ]
+   },
+   "robust": {
+    "with": 4.58,
+    "without": 3.64,
+    "difference": 0.94,
+    "interval95": [
+     0.82,
+     1.05
+    ]
+   },
+   "readable": {
+    "with": 4.22,
+    "without": 4.27,
+    "difference": -0.05,
+    "interval95": [
+     -0.2,
+     0.1
+    ]
+   },
+   "maintain": {
+    "with": 4.47,
+    "without": 3.88,
+    "difference": 0.6,
+    "interval95": [
+     0.36,
+     0.83
+    ]
+   },
+   "simple": {
+    "with": 3.79,
+    "without": 4.48,
+    "difference": -0.69,
+    "interval95": [
+     -0.84,
+     -0.54
+    ]
+   },
+   "overall": {
+    "with": 4.4,
+    "without": 3.99,
+    "difference": 0.4,
+    "interval95": [
+     0.27,
+     0.54
+    ]
+   }
+  },
+  "0.7.0/round-2": {
+   "meets": {
+    "with": 4.66,
+    "without": 4.65,
+    "difference": 0.01,
+    "interval95": [
+     -0.04,
+     0.05
+    ]
+   },
+   "robust": {
+    "with": 4.48,
+    "without": 3.88,
+    "difference": 0.6,
+    "interval95": [
+     0.43,
+     0.78
+    ]
+   },
+   "readable": {
+    "with": 4.19,
+    "without": 4.23,
+    "difference": -0.05,
+    "interval95": [
+     -0.14,
+     0.04
+    ]
+   },
+   "maintain": {
+    "with": 4.45,
+    "without": 3.86,
+    "difference": 0.59,
+    "interval95": [
+     0.42,
+     0.76
+    ]
+   },
+   "simple": {
+    "with": 3.78,
+    "without": 4.41,
+    "difference": -0.63,
+    "interval95": [
+     -0.75,
+     -0.51
+    ]
+   },
+   "overall": {
+    "with": 4.35,
+    "without": 4.1,
+    "difference": 0.24,
+    "interval95": [
+     0.12,
+     0.36
+    ]
+   }
+  }
+ }
+}

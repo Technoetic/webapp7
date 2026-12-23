@@ -3,117 +3,100 @@ name: webapp7
 description: "Use when creating, changing, or reviewing a web app, including JavaScript/CSS structure, screen and service boundaries, async data loading, routing, deep links, deployment updates in open tabs, or caching. Seven principles cover six core rules and optional Rule 7 for installable PWA work on iOS and Android, manifests, service worker updates and offline behavior. Optional count-ups and scroll animations apply to landing, portfolio and introduction pages, KPI summaries, or on request. Skip general explanations and documents that merely mention websites. 웹앱 개발·수정·검토에 핵심 6원칙을 적용한다. iOS·Android PWA 설치, 매니페스트, 서비스 워커 업데이트, 오프라인 동작을 다룰 때는 7번째 원칙을 추가한다. 카운트업과 스크롤 애니메이션은 선택 사항이다. 개념 설명이나 웹사이트를 언급한 일반 문서에는 적용하지 않는다."
 ---
 
-# webapp7 — Seven web-app principles
+# webapp7
 
-Apply six core rules to web apps and optional Rule 7 to installable PWAs. The current user's
-instructions and project policies take priority. Follow the workflow and framework already
-chosen, and keep an existing structure when it meets the same responsibility. Reading this
-skill grants no permission to install, deploy, rewrite a project, change host settings, or
-save documents.
+Six core rules, and an optional Rule 7, for web apps that stay right while people use them:
+after a deployment, on a slow network, with text half typed.
 
-**Required reading:** before implementing or reviewing, read the canonical
-[seven-principle guide and real-app acceptance matrix](references/webapp-principles.md).
-When the page calls for count-up numbers or scroll animations, also read the
-[optional motion rules](references/motion.md). This checklist does not replace them.
+## First
 
-## How to run
+1. The user's request and the project's own rules come first. Keep the framework, router,
+   styling system and file layout that are already there. This skill gives no permission to
+   install packages, rewrite a project or change settings. Deploy only to the platform the
+   user names, and only when asked.
+2. A review request is read-only. Report findings with file and line.
+3. If neither the request nor the conversation names an app, explain these rules and how to
+   call the skill (Claude Code `/webapp7:webapp7`, Codex `$webapp7:webapp7`, Antigravity
+   `/webapp7`). Do not create an app. Documents that only mention websites do not start app work.
+4. Open only what the work needs. If a file you need cannot be read, say so and do not claim
+   that its rules were applied.
 
-1. Read the guide from this skill's folder (and the motion rules when they apply).
-   Do not substitute an earlier conversation summary for the files. If
-   `references/webapp-principles.md` (or `references/motion.md` when it applies) cannot be
-   read, say so and do not claim the rules were applied.
-2. Apply it to the request that came with the invocation. A review request is read-only:
-   report findings with evidence.
-3. This skill alone never starts another workflow, installs packages, or deploys. Deploy
-   only to the platform the user names and within the approval the user gives.
-4. Report what you actually verified separately from what is untested.
-
-If the invocation names no target, apply the rules to the web-app work in the current
-conversation. If there is none, explain the seven principles, the optional motion rules,
-and how to invoke this skill. Do not create an app.
-
-Invocation: Claude Code `/webapp7:webapp7 <request>`, Codex `$webapp7:webapp7 <request>`,
-Antigravity CLI `/webapp7 <request>` (per the Antigravity docs). Hosts may also select the
-skill on their own for web-app work.
-
-## Scope
-
-Use for app creation, changes, and reviews, including stale code after deployment or
-broken deep links. Ordinary documents that mention websites, or explanations of web
-concepts, do not start app work.
-
-## Seven principles (six core rules and optional Rule 7)
-
-| Rule | Required outcome |
+| Work | Read |
 |---|---|
-| 1. JavaScript | Develop modules by responsibility: entry, screens, services, shared utilities. A bundled single-HTML deliverable remains valid. |
-| 2. CSS | Separate tokens, base styles, and components in source; preserve the project's styling system. |
-| 3. Screen/service boundaries | Use classes for distinct responsibilities by default; retain project/framework equivalents when its conventions or user instructions differ. |
-| 4. Async loading | Use async/await for I/O and dependent rendering; handle loading, HTTP/errors, cancellation, and stale-response races. |
-| 5. Single entry | Give screens URLs; support direct deep links, refresh, Back/Forward, and genuine asset/API 404s. |
-| 6. Deployment updates | Detect changed app code in already-open tabs; automatically load the intended target as a full document on the next clean navigation, protecting edits and saves. |
-| 7. Installable PWA (optional) | Use one manifest with a stable `id` and 192/512 PNG icons. Keep real 404s and deployments visible through a versioned service worker. Verify iOS *Add to Home Screen* and Android installation on real devices. |
+| A small change to an existing app | this page is enough |
+| A new app without a framework | [starter.md](references/starter.md): working code to copy |
+| A new app or update handling with a framework or a static host | [frameworks.md](references/frameworks.md): what it already does for you |
+| Routing, caching, updates in open tabs, or a review | [webapp-principles.md](references/webapp-principles.md): reasons, difficult cases, acceptance checks |
+| An app that people install | [pwa.md](references/pwa.md) |
+| Count-up numbers or scroll effects: landing pages, KPI summaries or on request, never data entry or tables | [motion.md](references/motion.md) |
+| Checking two builds before a deployment | [cache-gate.md](references/cache-gate.md) |
 
-## Rule 6 must remain explicit
+## Keep it as small as the app
 
-Compare a build identity embedded in the loaded HTML/build with a fresh same-origin
-version response or framework equivalent. Do not initialize the loaded identity from a
-startup fetch of the latest server version. Any unequal identity, including rollback,
-means changed code.
+- Write the least code that meets the rules. Up to about five screens that means one entry, one
+  router, one API class, one class per screen and three short style sheets. Leave out base
+  classes, event buses, stores, lazy loading and bookkeeping of history entries. One short script
+  that checks the app over HTTP is enough, unless the project has a test suite.
+- As a measure: the starter serves three screens with 270 lines of browser code, 120 for build and
+  server and 45 for its check. Go far beyond that only for something the request asks for.
+- Give every function one job, so that a newcomer can read it from top to bottom.
+- Keep what people type instead of stopping them from leaving. Stopping needs dialogs and code
+  that puts the address back, and that is what makes routers heavy.
+- Add a layer when a second place needs it, not before.
 
-Check on navigation, tab return, and relevant history/BFCache restoration. After
-detecting a change, a clean next navigation automatically loads its target URL as a full
-document. A notice offering manual reload, an accept-update button, or instructions to
-press F5 do not fulfill this requirement. Recheck both dirty state and saves in flight
-immediately before transition. Protect and notify until saved, cancelled, or explicitly
-discarded; never force a background reload. Version/network failures keep the current app
-and drafts usable.
+## The rules
 
-Use entry-HTML revalidation or appropriate private no-store, build-specific asset
-identities, and fresh data requests as separate concerns. A query parameter on HTML alone
-does not invalidate imported assets. Do not add a service worker or polling dependency
-solely for this rule.
+**1. JavaScript in modules.** Split it by responsibility: start, router, server API, one file per
+screen. The HTML page is a skeleton without inline script or style. The build may bundle all of it.
 
-### Cache verification before promotion
+**2. Style sheets in layers.** Tokens (colors, spacing, type), base elements, components. Keep the
+project's own styling system if it does the same.
 
-When update behavior is in scope, inventory the entry documents, version signal, JS/CSS
-including lazy chunks, API caching, persistent data and any worker. Reuse existing guards
-and tests where they cover the same risks. For authorized deployments, require evidence
-from both HTTP delivery and an existing tab across A → B → A. Treat missing observations
-as unverified. Do not approve a release from static checks or a sample run alone.
+**3. One class per responsibility.** A screen class loads and renders. The API class talks to the
+server and knows no screen. In a project with function components or hooks keep the same
+boundaries in that style, and do not rewrite it into classes.
 
-The [v0.6.0 cache companion](https://github.com/Technoetic/webapp7/blob/v0.6.0/cachekit/README.md)
-is a separate download. In an approved environment with trusted public test builds, run
-`python -I -B cachekit/gate.py verify before.json after.json`. Require a successful exit
-and `releaseAllowed: true` for the declared scope. Report each uncovered route, origin,
-device and authenticated flow separately. Never install or run tools on a review-only
-request without authorization.
+**4. Every load has four faces.** Loading, content, nothing found, and an error with "Try again".
+Give every request a time limit. Drop an answer once a newer request has started or the screen is
+gone. Block the save button while saving. A failed save says so and keeps the text.
 
-## Optional: count-up and scroll animations
+**5. Every screen has an address.** Opening it directly, refresh, Back and Forward show that
+screen. An unknown address shows the app's own "not found" screen. A missing file or API route is
+a real `404` and never the HTML page. On each change set the title, move focus to the main area
+and start at the top. Without a router of its own a project can use the Navigation API: it reports
+links, Back and Forward and restores the scroll position. In browsers from before 2026 the links
+then simply load the page.
 
-Only for landing, portfolio, and introduction pages, KPI summaries, or when the user asks;
-never for data-entry screens, tables, or live values. Content must be complete without
-motion, `prefers-reduced-motion` shows the final state at once, only `transform` and
-`opacity` move, printing and BFCache restoration must not leave content hidden, and
-API-fed numbers never use `0` as a placeholder. The full rules and their extra checks are in
-[motion.md](references/motion.md).
+**6. A deployment reaches the tabs that are already open.**
 
-## Installable web app (iOS and Android PWA)
+- The page carries its build ID, for example in `<meta name="webapp-build">`. The server answers
+  `/version.json` with the ID it serves now. Make the ID a hash of everything that ships.
+- Ask at every screen change, when the tab becomes visible, and on `pageshow`. If the two IDs
+  differ, newer or older, load the target address as a document. Never reload the page on your
+  own, and do not ask people to refresh.
+- Ask while the data of the new screen is loading, and wait for the answer 0.3 seconds at most. If
+  it is late or fails, show the screen anyway. The next change catches up.
+- Write typed text to `sessionStorage` under the ID of its record from the first letter, restore
+  it when the screen opens again, and remove it when it is saved. If it cannot or must not be
+  stored (files, secrets), ask before leaving.
+- While a save is on its way, change the screen without loading the document. The next change
+  catches up.
+- HTML and `/version.json`: `Cache-Control: no-cache` with an `ETag`. Files under an address with a
+  hash: `public, max-age=31536000, immutable`. Private data: `no-store`. Never change the bytes
+  behind an address, and keep the files of the previous build.
+- Change the server API in two steps: add first, remove later. A tab from yesterday still calls
+  the old one.
 
-Apply Rule 7 when installation is requested or intended. Use HTTPS, one manifest and
-a versioned service worker. Isolate offline data by account and protect drafts across
-open tabs during updates. Verify on real iOS and Android devices.
+**7. Installable (optional).** Only for an app that people install: one manifest with a stable
+`id`, a service worker that hides neither a deployment nor a `404`, and tests on real iOS and
+Android devices.
 
-- **Before installation** on iOS, explain *Add to Home Screen*. On Android, offer an
-  install button only when `beforeinstallprompt` is available. Prompt on user action
-  and give browser-menu guidance where supported if no event arrives.
-- **After installation** suppress install prompts. Check standalone launch, Back,
-  offline use and the Rule 6 update path. Verify the installed session independently
-  of any browser tab.
+## Check and report
 
-## Verify and report
+Run the app and try what you changed. For a new app, and for every change to loading, routing or
+updates: open a tab on build A, deploy B and change the screen, so that B appears. Return to A the
+same way. Repeat with unsaved text, and with a version answer that takes three seconds. The
+[acceptance checks](references/webapp-principles.md#acceptance-checks) list the rest.
 
-Use the acceptance matrix for affected behavior. Record actual commands and results,
-exceptions, and untested cases; distinguish agent-plan evaluations, package delivery, and
-application tests. Use the guide's six-field handoff and an independent `verified_by` for
-important artifacts. Skill discovery alone proves neither agent adherence nor app behavior.
+Report what you ran with its result, and separately what you did not run. Never present a plan or
+an unexecuted check as a result.

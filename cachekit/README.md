@@ -1,262 +1,212 @@
-# webapp7 cache verification · v0.6.0
+# cachekit
 
-Check how a web app behaves when a user keeps a tab open during deployment. The CLI
-compares two trusted previews, plays them back on one temporary browser origin and
-tests the move from A to B and back. It never changes either server or deploys an app.
+`cachekit` answers one question before a deployment: **what happens to people who have the app open right now?**
 
-Download `webapp7-cachekit-0.6.0.zip` and `SHA256SUMS.txt` from the
-[release](https://github.com/Technoetic/webapp7/releases/tag/v0.6.0). Check the ZIP
-against its SHA-256 entry and extract it. Run commands from the directory **containing**
-`cachekit/`. Python 3.12 uses only the standard library. Browser runs also need a trusted
-native `aside` CLI on PATH and an available Aside desktop session. The guide plugin
-installs separately and runs none of these commands.
+It compares the build that is live with the build that comes next. Then it acts out the deployment and the way
+back in a real browser, with tabs that stay open and half typed text in one of them. It changes no server and
+deploys nothing. Exit code 0 means go, everything else means stop, with the reason.
 
-## First run
+It belongs to [webapp7](https://github.com/Technoetic/webapp7) but is not a part of the plugin. Get
+`webapp7-cachekit-0.7.0.zip` from the [release](https://github.com/Technoetic/webapp7/releases/tag/v0.7.0), or
+use the [GitHub Action](#github-actions).
+
+## What it needs
+
+Python 3.11 or newer, Node.js 22 or newer and one browser. No packages.
+
+| `--browser` | Needs |
+|---|---|
+| `chrome`, `edge`, `firefox` | The browser and its driver on PATH: `chromedriver`, `msedgedriver` or `geckodriver`. The runners of GitHub Actions have all of them. Each run gets an empty profile. |
+| `safari` | macOS. Allow it once with `safaridriver --enable`. Each run gets a window of its own that starts empty, and only one can run at a time. |
+| `aside` | [Aside](https://aside.com/), a desktop browser that a command line can drive. The tabs open in your own window. Leave them alone until the run is over, for about a minute. |
+
+Without the option it takes Aside if the command is there, else Chrome.
+
+## See it work
+
+From the folder that contains `cachekit/`:
 
 ```sh
-python -I -B cachekit/gate.py demo --http-only
-python -I -B cachekit/gate.py demo --fault version
-python -I -B cachekit/gate.py demo --fault missing
-python -I -B cachekit/gate.py demo
-python -I -B cachekit/gate.py demo --worker
+python -I -B cachekit/gate.py demo                       # a small app, deployed and rolled back: passed
+python -I -B cachekit/gate.py demo --worker              # the same with a service worker: passed
+python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed text: blocked, exit code 1
 ```
 
-The two `--fault` commands deliberately exit 1. The first serves stale version JSON.
-The second removes a previous asset. The last two open visible test tabs with
-synthetic data, run 13 and 17 checks respectively and retire the test tabs.
-Avoid interacting with the tabs during the rehearsal. The browser may show its own
-session messages. The CLI emits one JSON report on stdout.
+`demo --help` lists the faults: every browser check has one that it must notice. CI tries them all in Chrome,
+Edge, Firefox and Safari.
 
-| Command | Use | Can return `releaseAllowed: true` |
-|---|---|---|
-| `pin` | Build a plan from local JS, CSS and a worker if present | No |
-| `audit` | Check HTTP delivery for one preview without executing its scripts | No |
-| `demo` | Exercise synthetic fixtures, including optional controlled failures | No |
-| `verify` | Check both plans, old asset availability, HTTP validators and browser transitions | Yes, only for the tested scope |
+## Check your app
 
-Exit 0 means that the requested command succeeded. Only authorize the declared preview
-checks on `verify` with exit 0, `status` equal to `passed` and `releaseAllowed` equal to
-`true`. Any other status, failure, missing output or missing browser blocks promotion.
-Usage errors exit 2. A demo report never approves an application.
+**1. Start three test servers.**
 
-## Prepare two trusted builds
+| Server | What it has |
+|---|---|
+| before | The build that is live now |
+| after | The next build, with the files of the live one still there |
+| rollback | The live build again as it would be after going back, with the files of the next one still there |
 
-Use a dedicated test environment and a dedicated browser profile or machine. Only use
-**trusted app code, public test responses and synthetic records**. Aside executes
-scripts from the selected previews in a visible session. A random loopback port isolates
-the rehearsal from the preview's origin. It does not sandbox arbitrary scripts.
-Do not use unreviewed pull requests, customer data, tokens, personalized URLs, signed
-queries or an authenticated API. The local relay copies a subset of the headers and
-restricts scripts and connections to the temporary origin. No external dependencies,
-inline scripts, redirects, credentials, discovery or server-side writes are required.
-
-1. Produce version A and version B from trusted build outputs. Publish them to
-   separate authorized test origins. Keep A's versioned assets available at B.
-2. Provide the test controls below in both builds and enumerate the complete JS/CSS
-   graph from each build, including lazy routes. Host all tested assets on the same
-   origin as the preview. Each plan covers one entry and a second route. Run a pair
-   per route combination, delivery origin or independently built variant.
-3. Write a template per build. The following `a.source.json` example uses a module
-   worker. Use `null` for `worker` or `api` when absent, `false` for `draft` when the
-   test route has no editable state, and `[]` for `storage` when there is no persistent
-   schema. Declare every field. Keep the same scope for B.
+**2. Describe the app** in `before.source.json`. For the second build write the same with its own origin.
 
 ```json
 {
-  "schema": 1,
-  "origin": "https://a.example.invalid",
-  "build": "r17",
+  "schema": 2,
+  "origin": "http://127.0.0.1:4101",
   "entry": "/",
-  "target": "/orders",
-  "version": "/version.json",
-  "assets": ["/assets/r17/app.mjs", "/assets/r17/screen.css"],
-  "api": { "path": "/api/status", "apiVersion": "orders-v3" },
-  "worker": { "path": "/sw.js", "cachePrefix": "orders" },
-  "draft": true,
-  "storage": ["localStorage", "indexedDB"]
+  "target": "/summary",
+  "live": ["/api/"],
+  "draft": { "page": "/tickets/T-1", "field": "textarea" },
+  "save": { "button": "form button", "request": "/api/tickets/T-1/note", "answer": { "id": "T-1" } }
 }
 ```
 
-Create `b.source.json` with B's origin, build, files and expected API version. Use
-opaque public build and namespace IDs. `pin` hashes the bytes under the specified
-root, writes asset paths mapped to lowercase SHA-256 digests and adds a worker
-`sha256` when needed. It refuses to overwrite an existing output. Keep these plans
-with their build artifacts. Never generate expected hashes from live responses.
+**3. Write the plans and run it.** `pin` reads the build folders and notes the hash of every script and style
+sheet. It never takes them from a server. `--root` is the folder that your server delivers at `/`.
 
 ```sh
-python -I -B cachekit/gate.py pin a.source.json --root dist-a --out before.json
-python -I -B cachekit/gate.py pin b.source.json --root dist-b --out after.json
-python -I -B cachekit/gate.py audit after.json
-python -I -B cachekit/gate.py verify before.json after.json
+python -I -B cachekit/gate.py pin before.source.json --root dist-before --out before.json
+python -I -B cachekit/gate.py pin after.source.json --root dist-after --out after.json
+python -I -B cachekit/gate.py verify before.json after.json --rollback http://127.0.0.1:4103
 ```
 
-## HTTP checks
+`pin` never overwrites a plan. Delete the old ones before you repeat this step.
 
-| Surface | Required behavior |
+Deploy only if the exit code is 0 and the report says `"releaseAllowed": true`. `pin`, `audit` (one server,
+no browser) and `demo` never say that.
+
+### Fields of a plan
+
+| Field | Meaning |
 |---|---|
-| Origin | Bare HTTPS origin, or HTTP on 127.0.0.1 or localhost. Root-relative ASCII paths. Only entry and target can include simple query strings. |
-| HTML | UTF-8, `text/html`, `<meta name="webapp-build" content="r17">` and a declared external script. List all referenced JS, module preloads and styles. No base element or cross-origin assets. |
-| HTML, version and worker | `Cache-Control: no-cache` with an ETag, or `no-store`. A changed representation must not reuse an old validator. A request with A's validator must return B's current bytes. |
-| Version | `application/json` with `{"buildId":"r17"}` matching this build. Load the running build ID from the bundle or its HTML, never from this response. |
-| JS and CSS | Match the expected MIME and SHA-256. Use a build directory, filename token or at least eight hex characters from the actual digest. Send an explicit cache policy. Never change bytes at an existing URL. |
-| API | A public synthetic canary with `application/json`, `{"apiVersion":"orders-v3"}` and `Cache-Control: private, no-store` or `no-store`. Verify the loaded app observed that response. |
-| Worker | A stable revalidated `.js` URL. Change worker bytes on every build. Declare only public assets with `public, max-age=31536000, immutable` or another positive lifetime for the worker cache. |
+| `origin` | Address of the test server: HTTPS, or HTTP on this computer |
+| `entry`, `target` | Two screens that each show some text of their own, in both builds. Each needs a link to the other |
+| `version` | Default `/version.json` with the key `buildId`. Elsewhere: `{ "path": "/_app/version.json", "key": "version" }`. The build has to write this file even if the app never asks for it |
+| `build` | Default: read from the version file in the build folder |
+| `assets` | Default: every `.js`, `.mjs` and `.css` file in the build folder, at most 1,000 |
+| `live` | Beginnings of addresses that go to the test server of the current build, such as an API |
+| `draft` | A screen and the CSS selector of a field to type in |
+| `save` | Selector of the button that saves, the address of the request, and the answer to give. The request does not reach your server |
+| `worker` | `{ "path": "/sw.js", "cachePrefix": "shop" }`. Its caches are named `webapp7:public:shop:<build>`, as in the [worker of this kit](#code-to-copy). Other workers, for example of Workbox, are not checked: leave `worker` out and name all other files in `assets` |
+| `storage` | `localStorage`, `indexedDB` or both. The page then shows what became of old data in `data-webapp-local` and `data-webapp-indexed` on `<html>`: `seeded`, `migrated`, `preserved` |
 
-The HTTP client issues identity-encoded GETs to declared paths only, with certificate
-checks for HTTPS. It checks the returned cache headers including visible CDN and
-surrogate directives, conflicting freshness lifetimes and evidence of a cached
-`no-store` result. It rejects redirects, non-200 status, bad bytes and wrong types.
-Limits are 128 assets, 8 MiB per response and 48 MiB per preview. Upstream HTML and
-JSON must be stable during the check. No cookies, proxy credentials or response bodies
-are included in reports.
+## What it checks
 
-## Browser contract
+**Over HTTP, on all three servers.** The page, the version file and a worker have to be asked for each time
+(`no-cache` with an `ETag`, `max-age=0, must-revalidate` with an `ETag`, or `no-store`). Scripts and style sheets
+have the bytes of your build. They may be cached without asking only if their name changes with the content:
+the build ID, a hash, or what Vite, webpack, esbuild and Next.js write. An address never gets other bytes. The
+files of the previous build are still there. An old `ETag` does not bring back an old page.
 
-The second phase serves checked response bytes from memory at one temporary
-`127.0.0.1` origin. Switching releases changes only the in-memory route table.
-The browser sees one origin and keeps its normal HTTP cache, storage and worker
-lifecycle. Review [demo/app.mjs](demo/app.mjs) and [demo.py](demo.py) for a working
-implementation. Add test controls only to the trusted preview.
+**In the browser,** at one local address that switches from build to build:
 
-- In both documents expose a `[data-webapp-next]` link or button. From the entry it
-  navigates to the target. From the target it navigates back to the entry. Use the
-  real router and a full document transition on a clean build change.
-- Set `document.documentElement.dataset.webappBuild` from the **executing bundle**
-  after startup and `webappApi` from the canary response. The runner compares these
-  with the document meta tag, URL, loaded stylesheets and previous document identity.
-  Set `webappState` from the guard's notifications. The required outcomes are
-  `unavailable` on a failed lookup, `protected` on an unsafe transition and
-  `stale-entry` on repeated stale HTML. Do not hardcode success markers.
-- For `draft: true`, expose a blank `[data-webapp-draft]` input and a
-  `[data-webapp-save-toggle]` test control that turns the saving flag on and off.
-  Clearing the synthetic draft releases the guard. The runner holds another tab
-  open, checks for lost edits during the version request and tests save protection.
-- For `storage`, expose `webappLocal` and/or `webappIndexed` on the root dataset.
-  Only set `seeded` after checking the original fixture in A, `migrated` after reading
-  it under B's schema, and `preserved` after a rollback confirms newer data is safe.
-  Use an explicit synthetic account and dispose of fixture records in your test
-  environment. Schema compatibility and recovery for real users need separate tests.
-- For workers, register the declared URL and use the cache namespace
-  `webapp7:public:<cachePrefix>:<build>`. The test observes control, waiting,
-  retention, activation and cleanup in both directions. Never force a takeover.
-  No global browser or origin storage cleanup runs.
+| Check | Question |
+|---|---|
+| `opens`, `changes_screen` | Does the app start, and do its links work? |
+| `version_fails` | Does a screen still open if the version file answers with an error? |
+| `version_late` | Does it open within a second more than usual if that answer takes three seconds? |
+| `no_forced_reload` | Does a tab, with or without typed text, stay as it is when the person comes back to it after the deployment? |
+| `open_tab_updates` | Does the next screen in an open tab come from the new build? |
+| `new_tab_updates` | Does a new tab get the new build? Do both screens of that build show a text of their own? |
+| `draft_kept` | Is typed text still there after the next screen, or does the app ask first? |
+| `save_finishes` | Does a running save get its answer although the next screen is opened, or does the app ask first? Is it sent once? |
+| `open_tab_rolls_back` | Does an open tab return to the old build, and does that show its text again? |
+| `no_reload_loop` | Does it stay calm if a cache on the way still holds the old page? |
+| `storage_…`, `worker_…` | Seven more, if the plan has `storage` or `worker` |
 
-Seven checks are common to every pair. The runner observes A, forces a version lookup
-failure, switches to B with an existing tab, opens a fresh B tab, checks an old asset's
-bytes, rolls back to A and simulates sticky old HTML. Draft support adds four checks,
-storage two and worker support four. Each declared check must pass. If a feature is
-absent in A and newly added in B, test that transition separately. The paired gate
-rejects scope changes to prevent silent omissions.
+An app that never asks for a version file gets `version_fails` and `version_late` in `notCovered`, not in
+`checks`. It has to pass the others all the same.
 
-## Runtime integration
+## GitHub Actions
 
-The modules in `runtime/` are optional source files. Copy or bundle them in a trusted
-app build and give each emitted module a versioned URL. Keep existing application
-authorization, router checks, confirmation prompts and account cleanup.
-
-```js
-import { createUpdateGuard } from './runtime/update.mjs';
-
-const guard = createUpdateGuard({
-  build: BUILD_ID,                    // embedded by the local build
-  versionURL: '/version.json',
-  isDirty: () => editor.hasChanges(), // synchronous booleans
-  isSaving: () => editor.isSaving(),
-  notify(state) {
-    document.documentElement.dataset.webappState = state;
-    showUpdateStatus(state);
-  },
-});
-
-async function navigate(href) {
-  const result = await guard.navigate(href);
-  if (result === 'client') return router.navigateWithGuards(href);
-  // For other outcomes, never run the client router or fall through to a link.
-}
-```
-
-Prevent the default link action before awaiting the guard. Integrate real browser
-history transitions too. For an already-changed history entry, use
-`guard.navigate(location.href, { replace: true })` after your app's checks. Call
-`guard.check()` at startup when needed. Focus, visibility and page restoration checks
-notify only. Call `guard.dispose()` when the router is permanently unmounted. A dirty,
-saving or unknown editor state protects the current document. A failed lookup reports
-`unavailable`. Same-tab storage blocks another stale transition to the same build for
-30 seconds. Offer a manual retry after recovery and never discard a draft. Provide
-application-specific user feedback for `protected`, `stale-entry` and
-`storage-unavailable`.
-
-- [storage.mjs](runtime/storage.mjs) provides `localRecord` for synchronous JSON
-  migrations and an optional `change` under a Web Lock, plus `openRecords` for
-  IndexedDB upgrades. Supply an opaque app and account partition, a positive
-  `version` and an `active()` function that returns the current partition. Every
-  local writer must use the same lock. Initial values must already fit the current
-  schema. Supply migrations keyed by their destination version. Validate your domain
-  values and use only losslessly serializable JSON. Missing locks, malformed values,
-  blocked connections and newer schemas need recovery UI. Authorize access before
-  reading and close databases on sign-out. The modules handle neither authentication
-  nor cross-account data transfer.
-- [worker.mjs](runtime/worker.mjs) exports `installCacheWorker(self, options)`. Bundle
-  this into a stable worker with `build`, a unique `cachePrefix`, the pinned public
-  `assets` map and a `screens` array. Register a module worker with
-  `updateViaCache: 'none'`. Only listed JS and CSS responses enter the public cache.
-  Known screens have a generic offline 503 on transport failure. HTTP errors pass
-  through. Applications needing a full offline shell, offline writes or account data
-  must implement and verify those features separately.
-
-## Rollback delivery and CI
-
-For a full reverse HTTP check, stage A with B's versioned assets still available.
-Use the same plan as A except for its origin. A baseline already retaining B can
-use `before.json` again. The gate checks B's validators and assets against that
-origin and replays its responses during rollback.
-
-```sh
-python -I -B cachekit/gate.py verify --rollback rollback.json before.json after.json
-```
-
-Without `--rollback` the browser still returns to A, but the report explicitly says
-`rollbackHttp: untested`. No missing assets are manufactured. Require the rollback
-plan whenever reverse delivery is part of the release criteria.
-
-A trusted GitHub Actions job can use the composite action at the repository root.
-Check out the consumer project and prepare its plans first. Replace the placeholder
-with the full commit SHA for this release. Use a protected desktop runner with
-Python 3.12, Bash, a native Aside CLI and a running test session. Do not run this job
-on untrusted pull requests or attach production credentials. The job only needs read
-access. Set the deployment job to depend on successful completion of this job.
+Start your three servers as in step 1. Then these steps do the rest:
 
 ```yaml
-- name: Verify open tabs and rollback
-  uses: Technoetic/webapp7@<reviewed-40-character-commit>
+- name: Get cachekit
+  uses: actions/checkout@v7
+  with: { repository: Technoetic/webapp7, ref: v0.7.0, path: webapp7 }
+- name: Pin both builds
+  run: |
+    python3 -I -B webapp7/cachekit/gate.py pin before.source.json --root dist-before --out before.json
+    python3 -I -B webapp7/cachekit/gate.py pin after.source.json --root dist-after --out after.json
+- name: Deploy and roll back in Chrome
+  uses: ./webapp7
   with:
-    before: plans/before.json
-    after: plans/after.json
-    rollback: plans/rollback.json
+    before: before.json
+    after: after.json
+    rollback: http://127.0.0.1:4103
 ```
 
-Public CI for this repository runs Python and Node tests, loopback HTTP fixtures and
-reproducible builds. It has no desktop session. Run the two browser demos separately
-when releasing the companion.
+`browser: edge` or `firefox` picks another one. Safari needs a macOS runner and `sudo safaridriver --enable`, as in
+[macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.0/.github/workflows/macos.yml). The job `action` in
+[ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.0/.github/workflows/ci.yml) does the same with the
+starter app, servers included. Let your deployment job need this one. A released tag of this repository cannot
+be moved. If your rules ask for more, name the full commit.
 
-## Reading failures
+## When it says no
 
-| Report reason | Investigate |
+The report names the reason, the server (`side`) and the address (`path`).
+
+| Reason | Look at |
 |---|---|
-| `version_mismatch`, `html_build_mismatch` or `api_version_mismatch` | Check which deployment supplied the wrong response. |
-| `old_validator_response` or `reused_validator` | Compare A's ETag with the candidate response and edge revalidation. |
-| `previous_asset_missing` or `asset_digest_mismatch` | Check retention and the exact deployed bytes against the build output. |
-| `aside_required`, `browser_unavailable` or `browser_timeout` | Check the native CLI, desktop session, test tabs and startup time. |
-| `browser_…` | The named step failed. Inspect the preview contract, console and app behavior in an approved test environment. |
-| `missing_api_observations` | Check that the actual synthetic API was requested on A, B and rollback. |
-| `missing_network_observations` or `incomplete_browser_checks` | Check that navigation reached the right screens and no checks were skipped. |
+| `revalidation_required`, `positive_cache_lifetime`, `stale_policy` | The `Cache-Control` of the page or the version file, also the headers of your CDN |
+| `invalid_cache_directives` | Two values in `Cache-Control` that contradict each other, often one from the app and one from the web server |
+| `missing_asset_policy` | A script or style sheet whose `Cache-Control` has neither `no-cache`, `no-store` nor `max-age` |
+| `unversioned_asset` | A file that may be cached although its name stays the same. Add a hash to the name. `no-cache` with an `ETag` is enough only for a file that never changes. If it is left over from an older build than these two, take it out of the folder that `pin` reads |
+| `reused_asset_url` | The same address has other bytes in the next build. Add a hash to the name |
+| `undeclared_asset` | The page names a script or style sheet that is not in the build folder, or not in `assets` |
+| `previous_asset_missing` | The deployment removes the files of the build before. Open tabs still need them |
+| `asset_digest_mismatch` | The server delivers something else than your build folder |
+| `reused_validator`, `old_validator_response` | An `ETag` that does not change with the page |
+| `version_mismatch`, `html_build_mismatch` | The wrong build on this server |
+| `unexpected_status`, `request_failed` | The address does not answer with 200, or the server does not answer |
+| `invalid_input_or_environment` | A file or a folder. `message` names it. It also comes if `pin` finds a plan with that name |
+| `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds |
+| `build_not_recognisable` | The pages name no build. Add `<meta name="webapp-build" content="…">` |
+| `browser_unavailable` | The browser or its driver. `message` says what, `during` names the running check |
+| `browser_timeout` | The browser did not finish in time, and the report cannot say where. Try again, or take another `--browser` |
 
-An HTTP audit observes one network location. Browser playback tests selected content
-and a subset of headers locally. It cannot prove live CDN propagation, authentication,
-all dynamic imports, every user's old cache, background synchronization or installed
-iOS and Android sessions. Complete the applicable
-[real-app acceptance checks](https://github.com/Technoetic/webapp7/blob/v0.6.0/plugins/webapp7/skills/webapp7/references/webapp-principles.md)
-on the actual delivery path and devices. Report which build pair, storage types, data
-routes, browsers, devices and edge locations were covered.
+Most other reasons name a field of the plan or something it does not support: a `<base>` element, a page that names
+no script file, scripts or style sheets from another address, compressed answers although none were asked for.
 
-MIT licensed. See the included `LICENSE` in the release archive.
+`unlisted` in the report names addresses that got a 404 in the browser because the plan does not mention them, such as
+pictures, fonts or data outside of `live`. Most apps do well without them during the check.
+
+## What it cannot see
+
+- Caches of a CDN in other places, phones, installed apps, other browsers than the one you ran.
+- Anything behind a sign-in. It sends no cookies and no passwords, and it leaves out `Set-Cookie`.
+- Streams: live data over WebSocket or server-sent events is not passed on. The browser gets an error instead, also if
+  an answer from `live` takes more than ten seconds or is larger than 8 MiB.
+- More than two screens and one form per run. Run it again with other plans.
+- What comes later: it looks for typed text after one change of the screen, not after the second.
+- Whether a question comes in time: an app that asks before the page is left passes, even if its own screen has
+  dropped the typed text by then.
+- A save that the app gives up, if its code took its own reference to `fetch` when it was loaded.
+- What a text says. An error message counts as a text of its own.
+- Compressed answers. It asks for plain ones, so an old `.gz` file beside a new script goes unnoticed.
+- Links inside a web component with a shadow root. The two screens need a link outside of it.
+
+**Only run code that you trust.** The browser runs the scripts of both builds at a local address. A policy keeps
+them from loading anything from elsewhere, but that is no sandbox. Use test data. In Aside the storage of that
+address stays in your profile, so use a browser with a driver if that matters.
+
+## Code to copy
+
+The files in `runtime/` are small modules without dependencies.
+
+| File | For |
+|---|---|
+| [`update.mjs`](runtime/update.mjs) | Rule 6 of the guide, the same file as in its starter app: asks for the version, waits 0.3 seconds at most, says when the next screen should load the page |
+| [`storage.mjs`](runtime/storage.mjs) | Data in `localStorage` or IndexedDB that two builds share: one version number, steps from version to version, and an old build that does not touch newer data |
+| [`worker.mjs`](runtime/worker.mjs) | A service worker that keeps public scripts and style sheets for work without a network and hides neither a deployment nor a `404` |
+
+[`demo/app.mjs`](demo/app.mjs) uses all three.
+
+## From 0.6
+
+- Plans have `"schema": 2`. `api` became `live`, `draft: true` became a screen and a field, and `rollback` is the
+  address of a server instead of a third plan. `verify` always needs it.
+- The app needs no marks for the test any more: no `data-webapp-next`, `data-webapp-draft`, `data-webapp-state`.
+- `max-age=0, must-revalidate` counts, as do the file names of common bundlers and inline scripts.
+- `createUpdateGuard` is gone. The new `Update` class is shorter and keeps typed text instead of blocking the way.
+
+MIT License.

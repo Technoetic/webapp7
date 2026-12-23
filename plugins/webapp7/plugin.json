@@ -1,17 +1,17 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "webapp7",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
-  "description": "Seven web-app principles for building and reviewing apps. Six core rules cover JavaScript modules, layered CSS, screen and service boundaries, asynchronous data, navigation and safe updates in open tabs. Includes guidance for the separate cache verification tool. Optional Rule 7 covers installable PWAs on iOS and Android. Motion guidance covers count-ups and scroll animations.",
+  "description": "Rules, working code and checks for web apps that survive deployments, slow networks and half-typed text. Six core rules cover JavaScript modules, layered CSS, one class per screen, loading and errors, an address for every screen, and updates in tabs that are already open. Rule 7 is optional and covers installable PWAs on iOS and Android. Also: a small starter app to copy, notes on frameworks and hosts, and count-up and scroll motion.",
   "author": {
     "name": "Technoetic"
   },
   "homepage": "https://github.com/Technoetic/webapp7",
   "repository": "https://github.com/Technoetic/webapp7",
   "displayName": "webapp7",
-  "logo": "assets/icon.png",
+  "logo": "./assets/icon.png",
   "suggestedPrompts": [
-    "Review this app against the six core rules and optional Rule 7 for installable PWAs. Separate verified findings from untested behavior."
+    "Review this app against the webapp7 rules. Separate what you ran and found from what you did not test."
   ]
 }

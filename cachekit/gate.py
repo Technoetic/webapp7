@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit one preview or block promotion unless both the HTTP and browser checks pass."""
+"""Compare two builds on test servers and act out the deployment in a browser. Only `verify` can allow a release."""
 from __future__ import annotations
 
 import argparse
@@ -13,63 +13,42 @@ if __name__ == "__main__" and not __package__:
 
 from . import demo
 from .pin import pin
-from .policy import Blocked, audit, pair, read_plan, require
-from .rehearsal import MISSING, rehearse, scenarios, serve
+from .policy import Blocked, audit, compare, on, read_plan
+from .rehearsal import BROWSERS, rehearse
 
 
-def verify(before, after, *, rollback=None, sample=False, http_only=False):
-    if rollback is not None:
-        require(dict(rollback, origin=before["origin"]) == before, "rollback_plan_mismatch")
-    snapshots = pair(before, after)
-    if rollback is not None:
-        _, restored = pair(after, rollback)
-        snapshots += (restored,)
-    report = {"builds": [before["build"], after["build"]], "draft": before["draft"],
-              "storage": before["storage"], "worker": bool(before["worker"]), "api": bool(before["api"]),
-              "assets": [len(before["assets"]), len(after["assets"])],
-              "scope": "example" if sample else "preview", "http": "passed",
-              "rollbackHttp": "passed" if rollback is not None else "untested"}
+def verify(before, after, rollback, *, browser="auto", http_only=False, sample=False):
+    """`rollback` is the address of a third server: the old build again, with the files of the new one still there."""
+    back, snapshots = compare(before, after, rollback)
+    report = {"builds": [before["build"], after["build"]], "assets": [len(before["assets"]), len(after["assets"])],
+              "http": "passed"}
     if http_only:
         return {**report, "status": "http-only"}
-    passed = rehearse(before, after, snapshots, demo=sample)
-    if sorted(passed) != sorted(scenarios(before)):
-        raise Blocked("incomplete_gate")
-    return {**report, "status": "passed", "checks": passed}
-
-
-def sample_run(worker=False, http_only=False, fault=None):
-    a, first = demo.preview("A", worker)
-    b, second = demo.preview("B", worker)
-    second.update({p: first[p] for p in a["assets"]})
-    first.update({p: second[p] for p in b["assets"]})
-    if fault == "version":
-        second[b["version"]] = first[a["version"]]
-    if fault == "missing":
-        del second[next(iter(a["assets"]))]
-    with serve(lambda p: first.get(p, MISSING)) as (a["origin"], _), \
-            serve(lambda p: second.get(p, MISSING)) as (b["origin"], _):
-        return verify(a, b, rollback=a, sample=True, http_only=http_only)
+    return {**report, **rehearse(before, after, back, snapshots, browser, sample), "status": "passed"}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode", required=True)
-    local = commands.add_parser("pin", help="Hash enumerated files from a trusted local build.")
+    local = commands.add_parser("pin", help="Write a plan with the hashes of a local build.")
     local.add_argument("template")
-    local.add_argument("--root", required=True)
+    local.add_argument("--root", required=True, help="Folder that is delivered at /")
     local.add_argument("--out", required=True)
-    single = commands.add_parser("audit", help="HTTP preflight only. No browser or deployment approval.")
+    single = commands.add_parser("audit", help="Check what one test server delivers. No browser, no release.")
     single.add_argument("plan")
-    gate = commands.add_parser("verify", help="Audit both previews and run the required Aside rehearsal.")
+    gate = commands.add_parser("verify", help="Check both builds and the way back, then act out the deployment.")
     gate.add_argument("before")
     gate.add_argument("after")
-    gate.add_argument("--rollback", help="Also require B's assets and validators at a prepared rollback origin.")
-    example = commands.add_parser("demo", help="Exercise the checks with local synthetic builds.")
-    example.add_argument("--worker", action="store_true")
-    example.add_argument("--http-only", action="store_true", help="Skip the browser in the demo only.")
-    example.add_argument("--fault", choices=["version", "missing"], help="Intentionally fail the example preflight.")
+    gate.add_argument("--rollback", required=True, metavar="ORIGIN",
+                      help="Address of a server with the old build that still has the files of the new one.")
+    example = commands.add_parser("demo", help="Try the checks with two made-up builds.")
+    example.add_argument("--worker", action="store_true", help="With a service worker.")
+    example.add_argument("--http-only", action="store_true", help="Leave out the browser.")
+    example.add_argument("--fault", choices=sorted(demo.FAULTS), help="Break the app on purpose. The demo must then be blocked.")
+    for command in (gate, example):
+        command.add_argument("--browser", choices=BROWSERS, default="auto", help="auto: Aside if it is installed, else Chrome.")
     options = parser.parse_args(argv)
-    result = {"schema": 1, "command": options.mode, "releaseAllowed": False}
+    result = {"schema": 2, "command": options.mode, "releaseAllowed": False}
     try:
         if options.mode == "pin":
             plan = pin(options.template, options.root, options.out)
@@ -79,17 +58,19 @@ def main(argv=None):
             audit(plan)
             result.update(status="http-only", build=plan["build"], assets=len(plan["assets"]))
         elif options.mode == "verify":
-            rollback = read_plan(options.rollback) if options.rollback is not None else None
-            result.update(verify(read_plan(options.before), read_plan(options.after), rollback=rollback))
-            if result.get("status") != "passed" or not result.get("checks") or result.get("scope") != "preview":
-                raise Blocked("incomplete_gate")
-            result["releaseAllowed"] = True
+            before, after = on("before", read_plan, options.before), on("after", read_plan, options.after)
+            result.update(verify(before, after, options.rollback, browser=options.browser))
+            result["releaseAllowed"] = result["status"] == "passed"
         else:
-            result.update(sample_run(options.worker, options.http_only, options.fault))
+            if options.fault:
+                result["expected"] = demo.FAULTS[options.fault][0]
+            with demo.servers(options.worker, options.fault) as (before, after, rollback):
+                result.update(verify(before, after, rollback, browser=options.browser, http_only=options.http_only, sample=True))
     except Blocked as error:
-        result.update(status="blocked", reason=str(error))
-    except (OSError, ValueError, RecursionError, TimeoutError):
-        result.update(status="blocked", reason="invalid_input_or_environment")
+        result.update(status="blocked", reason=error.code)
+        result.update({key: value for key, value in (("side", error.side), ("path", error.path)) if value}, **error.details)
+    except (OSError, ValueError, RecursionError) as error:
+        result.update(status="blocked", reason="invalid_input_or_environment", message=str(error)[:300])
     print(json.dumps(result, ensure_ascii=True))
     return 1 if result["status"] == "blocked" else 0
 

@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # The actions of the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # The agents into which CI installs the plugin.
+  - package-ecosystem: npm
+    directory: /tools/agents
+    schedule:
+      interval: monthly
+    groups:
+      agents:
+        patterns: ['*']

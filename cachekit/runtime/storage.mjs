@@ -48,7 +48,9 @@ export async function localRecord({
   return locks.request(name, () => {
     if (active() !== account) throw new Error('Inactive account');
     const old = storage.getItem(name);
-    const row = old === null ? { version, value: initial } : JSON.parse(old);
+    if (old === null && initial !== undefined) requireJSON(initial); // `change` can make the first value on its own.
+    // A copy: the next account must not find in `initial` what this one adds to its record.
+    const row = old === null ? { version, value: structuredClone(initial) } : JSON.parse(old);
     requireVersion(row.version);
     if (row.version > version) throw new Error('Newer data requires a compatible build');
     if (!Object.hasOwn(row, 'value')) throw new Error('Malformed stored data');
@@ -56,7 +58,6 @@ export async function localRecord({
       if (typeof fn !== 'function') throw new Error('Migration missing');
       const value = fn(row.value);
       if (value === undefined || typeof value?.then === 'function') throw new Error('Synchronous value required');
-      requireJSON(value);
       row.value = value;
     }
     while (row.version < version) {

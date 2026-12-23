@@ -1,3 +1,8 @@
 __pycache__/
 .DS_Store
-dist/
+/dist/
+node_modules/
+# Written by examples/starter/build.mjs
+/examples/starter/dist/
+# Copies of finished apps while evals/ measures them
+/evals/work/

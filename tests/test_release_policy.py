@@ -30,6 +30,7 @@ class ReleasePolicyTests(unittest.TestCase):
         return subprocess.run(
             [sys.executable, "-B", str(self.script), *map(str, options)],
             cwd=self.base, capture_output=True, text=True, timeout=20,
+            env={key: value for key, value in os.environ.items() if key != "SOURCE_DATE_EPOCH"},
         )
 
     def assert_rejected(self, reason):
@@ -53,11 +54,15 @@ class ReleasePolicyTests(unittest.TestCase):
         )
         with zipfile.ZipFile(self.out / name) as archive:
             names = archive.namelist()
-            self.assertEqual(len(names), 10)
+            self.assertEqual(len(names), 14)
             self.assertEqual(names, sorted(set(names)))
             for entry in names:
                 self.assertTrue(entry.startswith("webapp7/"))
                 self.assertEqual(archive.read(entry), (self.plugin.parent / entry).read_bytes())
+            # Nothing in the file depends on the computer that made it.
+            for info in archive.infolist():
+                self.assertEqual((info.date_time, info.compress_type, info.create_system, info.external_attr >> 16),
+                                 ((2026, 12, 23, 0, 0, 0), zipfile.ZIP_STORED, 3, 0o100644), info.filename)
         result = self.run_cli("--out", self.out)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.out / name).read_bytes(), data)

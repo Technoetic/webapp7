@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.7.0 — 2026-12-23
+
+A guide that fits the size of the app, a deployment check that agrees with it, and a comparison with all raw files.
+
+**The guide**
+
+- A small change needs only `SKILL.md`. A new app starts from working code (`starter.md`). `frameworks.md` says what
+  SvelteKit, Nuxt, Next.js and the usual hosts already do. Rule 7 has a page of its own.
+- Typed text no longer holds an update back. It is kept and put back into its field.
+- A screen waits for the version file 0.3 seconds at most. Apps made with 0.6.0 waited for the answer: 2 to 4 seconds
+  when it took 3.
+- New: unknown addresses, open tabs of an old build that call a changed API, and files that fail to load later.
+- The plugin has thirteen text files and an icon. The calls stay `/webapp7:webapp7` in Claude Code,
+  `$webapp7:webapp7` in Codex and `/webapp7` in Antigravity CLI.
+
+**`cachekit`**
+
+- It accepts what the guide recommends. An app made with the starter passes without changes and without marks for the
+  test.
+- It runs in Chrome, Edge, Firefox and Safari, on your computer or in GitHub Actions, and no longer only in Aside.
+- It accepts the file names of Vite, webpack, esbuild and Next.js, and `max-age=0, must-revalidate`, the default of
+  several hosts.
+- It always checks the way back. The report names the server, the file and what was wrong.
+- **Plans have a new format.** [What to change](cachekit/README.md#from-06)
+
+**Evidence**
+
+- Twelve apps, scored by twelve more sessions of the same model, with requests, programs and raw files, also where the
+  skill is behind: [evals](evals/README.md).
+- `tools/planted_faults.py` breaks the programs in more than 200 ways and looks whether the tests notice.
+- CI runs on Linux, Windows and macOS, with Python 3.11 to 3.15, Node.js 22 to 26 and four browsers. CodeQL looks for
+  security problems. Release files have the same bytes on every computer and a signed record of their commit.
+- The READMEs are shorter. The large pictures are gone.
+
+Two entries below were wrong and are corrected: the first release was called `webapp6`, and the GIF of 0.4.0 never
+stopped.
+
 ## 0.6.0 — 2026-12-19
 
 - Rules 6 and 7 now specify cache verification across A → B → A, failed updates,
@@ -36,7 +73,7 @@ Rule 7 first shipped in v0.3.0. The project took the name `webapp7` in v0.4.0.
   (`/webapp7`, `$webapp7:webapp7`, `/webapp7:webapp7`), the marketplace id (`webapp7@technoetic-webapp7`),
   and every manifest, doc, and test now say `webapp7`. Existing links to `Technoetic/webapp6` redirect.
 - **md-viz visuals for both READMEs:** Added stdlib-generated `docs/art/mdviz/` (pure-SVG hero, KPI strip,
-  rule-mix bar, play-once loop GIF + PNG, ASCII-aligned repo tree), a gallery, a `<kbd>` capability row, and
+  rule-mix bar, endless loop GIF + PNG, ASCII-aligned repo tree), a gallery, a `<kbd>` capability row, and
   `<!-- md-viz:start:repo-tree -->` slot markers; `tools/generate_art.py` leaves `docs/art/mdviz` to the
   md-viz generators in both `--check` and generation.
 - **Install command change:** hosts must be re-added from `Technoetic/webapp7`
@@ -79,7 +116,7 @@ Rule 7 first shipped in v0.3.0. The project took the name `webapp7` in v0.4.0.
 
 ## 0.1.0 — 2026-11-23
 
-- First release: the `webapp7` skill for Antigravity CLI, Claude Code, and Codex from one plugin folder.
+- First release: the `webapp6` skill for Antigravity CLI, Claude Code, and Codex from one plugin folder.
 - Six web-app principles and the real-app acceptance matrix, adapted from Technoetic/agentic-vault (MIT).
 - Optional count-up and scroll-animation rules with their own verification steps.
 - Packaging tests and CI on Ubuntu and Windows.

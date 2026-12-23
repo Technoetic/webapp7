@@ -1,0 +1,1616 @@
+[
+ {
+  "id": "p01",
+  "file": "cachekit/policy.py",
+  "what": "Plain HTTP to other computers is allowed",
+  "old": "require(parts.scheme == \"https\" or parts.hostname in {\"localhost\", \"127.0.0.1\"}, \"https_required\")",
+  "new": "pass"
+ },
+ {
+  "id": "p02",
+  "file": "cachekit/policy.py",
+  "what": "An answer over 8 MiB is cut off and accepted",
+  "old": "require(len(data) <= limit, \"response_too_large\", path)",
+  "new": "pass"
+ },
+ {
+  "id": "p03",
+  "file": "cachekit/policy.py",
+  "what": "An answer that is shorter than announced is accepted",
+  "old": "require(length is None or answer.status == 304 or length.strip() == str(len(data)), \"length_mismatch\", path)",
+  "new": "pass"
+ },
+ {
+  "id": "p04",
+  "file": "cachekit/policy.py",
+  "what": "There is no limit for the whole preview",
+  "old": "require(size <= MAX_TOTAL, \"preview_too_large\")",
+  "new": "pass"
+ },
+ {
+  "id": "p05",
+  "file": "cachekit/policy.py",
+  "what": "stale-while-revalidate is allowed for a page",
+  "old": "\"stale-while-revalidate\", \"stale-if-error\"}",
+  "new": "\"stale-if-error\"}"
+ },
+ {
+  "id": "p06",
+  "file": "cachekit/policy.py",
+  "what": "A lifetime for shared caches is overlooked",
+  "old": "for name in (\"s-maxage\", \"max-age\"):",
+  "new": "for name in (\"max-age\",):"
+ },
+ {
+  "id": "p07",
+  "file": "cachekit/policy.py",
+  "what": "A no-store answer that comes from a cache is accepted",
+  "old": "require(headers.get(\"age\", \"0\") == \"0\", \"cached_no_store\")",
+  "new": "pass"
+ },
+ {
+  "id": "p08",
+  "file": "cachekit/policy.py",
+  "what": "X-Cache: HIT is overlooked",
+  "old": "for key in (\"cache-status\", \"cf-cache-status\", \"x-cache\"):",
+  "new": "for key in (\"cache-status\", \"cf-cache-status\"):"
+ },
+ {
+  "id": "p09",
+  "file": "cachekit/policy.py",
+  "what": "A page with two build IDs is accepted",
+  "old": "require(page.ids in ([], [plan[\"build\"]]), \"html_build_mismatch\", path)",
+  "new": "require(not page.ids or plan[\"build\"] in page.ids, \"html_build_mismatch\", path)"
+ },
+ {
+  "id": "p10",
+  "file": "cachekit/policy.py",
+  "what": "A <base> element is accepted",
+  "old": "require(tag != \"base\", \"base_not_supported\")",
+  "new": "pass"
+ },
+ {
+  "id": "p11",
+  "file": "cachekit/policy.py",
+  "what": "A page may load scripts that are not in the plan",
+  "old": "require(unquote(target) in names, \"undeclared_asset\", target)",
+  "new": "pass"
+ },
+ {
+  "id": "p12",
+  "file": "cachekit/policy.py",
+  "what": "The bytes of a script are not compared",
+  "old": "require(response.body and sha(response.body) == digest, \"asset_digest_mismatch\", path)",
+  "new": "require(response.body, \"asset_digest_mismatch\", path)"
+ },
+ {
+  "id": "p13",
+  "file": "cachekit/policy.py",
+  "what": "The cache headers of the worker are not checked",
+  "old": "        named(path, fresh, worker.headers)\n",
+  "new": ""
+ },
+ {
+  "id": "p14",
+  "file": "cachekit/policy.py",
+  "what": "Answers other than 200 are accepted",
+  "old": "require(result.status == 200, \"unexpected_status\", path)",
+  "new": "require(result.status < 500, \"unexpected_status\", path)"
+ },
+ {
+  "id": "p15",
+  "file": "cachekit/policy.py",
+  "what": "An old ETag may bring the old worker back",
+  "old": "            require(checked.body == right.body, \"old_validator_response\", path)\n",
+  "new": ""
+ },
+ {
+  "id": "p16",
+  "file": "cachekit/policy.py",
+  "what": "Old files on the new server may have other bytes",
+  "old": "            named(path, check_asset, kept, path, digest, path in names)\n",
+  "new": ""
+ },
+ {
+  "id": "p17",
+  "file": "cachekit/policy.py",
+  "what": "The headers of a conditional answer are not checked",
+  "old": "            named(path, fresh, checked.headers)\n",
+  "new": ""
+ },
+ {
+  "id": "p18",
+  "file": "cachekit/policy.py",
+  "what": "A deployment may keep the same worker",
+  "old": "require(before[\"worker\"][\"sha256\"] != after[\"worker\"][\"sha256\"], \"worker_unchanged\", before[\"worker\"][\"path\"])",
+  "new": "pass"
+ },
+ {
+  "id": "p19",
+  "file": "cachekit/policy.py",
+  "what": "A plan may name an address twice",
+  "old": "require(len(paths) == len(set(paths)) and plan[\"entry\"] != plan[\"target\"], \"duplicate_path\")",
+  "new": "pass"
+ },
+ {
+  "id": "p20",
+  "file": "cachekit/policy.py",
+  "what": "no-cache without an ETag is accepted",
+  "old": "return asks and valid_etag(headers.get(\"etag\"))",
+  "new": "return asks"
+ },
+ {
+  "id": "p21",
+  "file": "cachekit/policy.py",
+  "what": "max-age=0 without must-revalidate is accepted",
+  "old": "cc.get(\"max-age\") == \"0\" and \"must-revalidate\" in cc",
+  "new": "cc.get(\"max-age\") == \"0\""
+ },
+ {
+  "id": "p22",
+  "file": "cachekit/policy.py",
+  "what": "A script may be cached although its name stays the same",
+  "old": "require(changes or revalidated(response.headers), \"unversioned_asset\", path)",
+  "new": "pass"
+ },
+ {
+  "id": "p23",
+  "file": "cachekit/policy.py",
+  "what": "The same address may get other bytes",
+  "old": "require(digest == after[\"assets\"][path], \"reused_asset_url\", path)",
+  "new": "pass"
+ },
+ {
+  "id": "p24",
+  "file": "cachekit/policy.py",
+  "what": "The new server may lack the old files",
+  "old": "require(kept.status == 200 and kept.mime != \"text/html\", \"previous_asset_missing\", path)",
+  "new": "if kept.status != 200: continue"
+ },
+ {
+  "id": "p25",
+  "file": "cachekit/policy.py",
+  "what": "Two builds may share an ETag",
+  "old": "old.removeprefix(\"W/\") != right.headers.get(\"etag\", \"\").removeprefix(\"W/\")",
+  "new": "True"
+ },
+ {
+  "id": "p26",
+  "file": "cachekit/policy.py",
+  "what": "The way back is not checked",
+  "old": "    on(\"rollback\", carry_over, after, rollback, b, r, get)\n",
+  "new": ""
+ },
+ {
+  "id": "p27",
+  "file": "cachekit/policy.py",
+  "what": "Headers for a CDN are overlooked",
+  "old": "for key in (\"cache-control\", \"cdn-cache-control\", \"cloudflare-cdn-cache-control\", \"surrogate-control\"):",
+  "new": "for key in (\"cache-control\",):"
+ },
+ {
+  "id": "p28",
+  "file": "cachekit/policy.py",
+  "what": "The version file may name another build",
+  "old": "json_object(version.body).get(key) == plan[\"build\"]",
+  "new": "key in json_object(version.body)"
+ },
+ {
+  "id": "p29",
+  "file": "cachekit/policy.py",
+  "what": "A word at the end of a file name counts as a hash",
+  "old": " if 2 * len(group & clear) >= len(group))",
+  "new": ")"
+ },
+ {
+  "id": "p30",
+  "file": "cachekit/policy.py",
+  "what": "Live addresses may cover files that have to be checked",
+  "old": "require(not any(path.startswith(tuple(live)) for path in paths), \"live_covers_checked_path\")",
+  "new": "pass"
+ },
+ {
+  "id": "p31",
+  "file": "cachekit/policy.py",
+  "what": "Both plans may name the same build",
+  "old": "require(before[\"build\"] != after[\"build\"], \"same_build\")",
+  "new": "pass"
+ },
+ {
+  "id": "p32",
+  "file": "cachekit/policy.py",
+  "what": "A page may load scripts from elsewhere",
+  "old": "not ref.startswith(\"//\") and not urlsplit(ref).scheme",
+  "new": "True"
+ },
+ {
+  "id": "p33",
+  "file": "cachekit/policy.py",
+  "what": "Compressed answers are compared as if they were plain",
+  "old": "require(kept.get(\"content-encoding\", \"identity\").lower() == \"identity\", \"unexpected_encoding\", path)",
+  "new": "pass"
+ },
+ {
+  "id": "p34",
+  "file": "cachekit/policy.py",
+  "what": "A style sheet may be loaded as a script",
+  "old": "require((kind == \"style\") == target.endswith(\".css\"), \"asset_type_mismatch\", target)",
+  "new": "pass"
+ },
+ {
+  "id": "p35",
+  "file": "cachekit/policy.py",
+  "what": "Cookies of a test server are kept",
+  "old": "if name in {\"set-cookie\", \"connection\"",
+  "new": "if name in {\"connection\""
+ },
+ {
+  "id": "p36",
+  "file": "cachekit/policy.py",
+  "what": "A server that sends the app only to a visit is refused",
+  "old": "**(VISIT if page else {})",
+  "new": ""
+ },
+ {
+  "id": "p37",
+  "file": "cachekit/policy.py",
+  "what": "The screens are not asked for like a visit",
+  "old": "named(path, check_document, load(path, page=True), path, plan)",
+  "new": "named(path, check_document, load(path), path, plan)"
+ },
+ {
+  "id": "p38",
+  "file": "cachekit/policy.py",
+  "what": "A missing script gets the page of the app",
+  "old": "result = get(plan[\"origin\"], path, page=page)",
+  "new": "result = get(plan[\"origin\"], path, page=True)"
+ },
+ {
+  "id": "p39",
+  "file": "cachekit/policy.py",
+  "what": "A folder [id] of Next.js is not found in the plan",
+  "old": "require(unquote(target) in names,",
+  "new": "require(target in names,"
+ },
+ {
+  "id": "p40",
+  "file": "cachekit/policy.py",
+  "what": "A missing old file is reported as one of the wrong type",
+  "old": " and kept.mime != \"text/html\", \"previous_asset_missing\"",
+  "new": ", \"previous_asset_missing\""
+ },
+ {
+  "id": "p41",
+  "file": "cachekit/policy.py",
+  "what": "An old ETag may bring the old page back",
+  "old": "            require(checked.body != left.body, \"old_validator_response\", path)\n",
+  "new": ""
+ },
+ {
+  "id": "p42",
+  "file": "cachekit/policy.py",
+  "what": "After an old ETag any page is accepted",
+  "old": "            named(path, check_document, checked, path, after)\n",
+  "new": ""
+ },
+ {
+  "id": "p43",
+  "file": "cachekit/policy.py",
+  "what": "The same directive in two lines blocks a safe page",
+  "old": "require(name and result.get(name, arg) == arg, \"invalid_cache_directives\")",
+  "new": "require(name and name not in result, \"invalid_cache_directives\")"
+ },
+ {
+  "id": "p44",
+  "file": "cachekit/policy.py",
+  "what": "Three of a hundred builds of Next.js are refused",
+  "old": "or re.search(\"/_next/static/[A-Za-z0-9_-]{21}/\", path)",
+  "new": "or False"
+ },
+ {
+  "id": "p45",
+  "file": "cachekit/policy.py",
+  "what": "The folder InventoryManagement counts as a hash",
+  "old": "r\"(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\"",
+  "new": "r\"(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\""
+ },
+ {
+  "id": "p46",
+  "file": "cachekit/policy.py",
+  "what": "A folder [id] of Next.js is not asked for as browsers do",
+  "old": "path.replace(\"[\", \"%5B\").replace(\"]\", \"%5D\"), headers",
+  "new": "path, headers"
+ },
+ {
+  "id": "p47",
+  "file": "cachekit/policy.py",
+  "what": "In an app without a build ID an old ETag may bring the old page back",
+  "old": "            require(references(checked, path) == references(right, path), \"old_validator_response\", path)\n",
+  "new": ""
+ },
+ {
+  "id": "p48",
+  "file": "cachekit/policy.py",
+  "what": "A server that looks at Accept finds none",
+  "old": "\"Accept\": \"*/*\", ",
+  "new": ""
+ },
+ {
+  "id": "p49",
+  "file": "cachekit/policy.py",
+  "what": "A plan that also names the files of the old build is refused",
+  "old": "plan[\"build\"], other or plan[\"build\"])",
+  "new": "plan[\"build\"])"
+ },
+ {
+  "id": "n01",
+  "file": "cachekit/pin.py",
+  "what": "A hard link to a file elsewhere is accepted",
+  "old": " and info.st_nlink == 1",
+  "new": ""
+ },
+ {
+  "id": "n02",
+  "file": "cachekit/pin.py",
+  "what": "An existing plan is overwritten",
+  "old": "target.open(\"xb\")",
+  "new": "target.open(\"wb\")"
+ },
+ {
+  "id": "n03",
+  "file": "cachekit/pin.py",
+  "what": "The hash of the worker is not that of its file",
+  "old": "\"sha256\": digest(worker[\"path\"])",
+  "new": "\"sha256\": sha(worker[\"path\"].encode())"
+ },
+ {
+  "id": "n04",
+  "file": "cachekit/pin.py",
+  "what": "An empty file is accepted",
+  "old": "0 < info.st_size <= MAX_FILE",
+  "new": "info.st_size <= MAX_FILE"
+ },
+ {
+  "id": "n05",
+  "file": "cachekit/pin.py",
+  "what": "The worker is also listed as a script",
+  "old": "return [path for path in found if path != worker]",
+  "new": "return found"
+ },
+ {
+  "id": "n06",
+  "file": "cachekit/pin.py",
+  "what": "A build may have any size",
+  "old": "require(total <= MAX_TOTAL, \"preview_too_large\")",
+  "new": "pass"
+ },
+ {
+  "id": "n07",
+  "file": "cachekit/pin.py",
+  "what": "A wrong version field ends in a traceback",
+  "old": "        require(valid_version(plan[\"version\"]), \"invalid_version\")\n",
+  "new": ""
+ },
+ {
+  "id": "g01",
+  "file": "cachekit/gate.py",
+  "what": "The exit code is 0 although the check said no",
+  "old": "return 1 if result[\"status\"] == \"blocked\" else 0",
+  "new": "return 0"
+ },
+ {
+  "id": "g02",
+  "file": "cachekit/gate.py",
+  "what": "The demo allows a deployment",
+  "old": "http_only=options.http_only, sample=True))",
+  "new": "http_only=options.http_only, sample=True), releaseAllowed=True)"
+ },
+ {
+  "id": "g03",
+  "file": "cachekit/gate.py",
+  "what": "A check of one server allows a deployment",
+  "old": "result.update(status=\"http-only\", build",
+  "new": "result.update(releaseAllowed=True, status=\"http-only\", build"
+ },
+ {
+  "id": "g04",
+  "file": "cachekit/gate.py",
+  "what": "The report does not say which server is meant",
+  "old": "((\"side\", error.side), (\"path\", error.path))",
+  "new": "((\"path\", error.path),)"
+ },
+ {
+  "id": "g05",
+  "file": "cachekit/gate.py",
+  "what": "The third server is never asked",
+  "old": "compare(before, after, rollback)",
+  "new": "compare(before, after, before[\"origin\"])"
+ },
+ {
+  "id": "g06",
+  "file": "cachekit/gate.py",
+  "what": "An error in the program counts as passed",
+  "old": "result.update(status=\"blocked\", reason=\"invalid_input_or_environment\",",
+  "new": "result.update(status=\"passed\","
+ },
+ {
+  "id": "g07",
+  "file": "cachekit/gate.py",
+  "what": "An error of the computer is not explained",
+  "old": ", message=str(error)[:300])",
+  "new": ")"
+ },
+ {
+  "id": "r01",
+  "file": "cachekit/rehearsal.py",
+  "what": "A browser that never asked for the pages can pass",
+  "old": "            stage.confirm()\n",
+  "new": ""
+ },
+ {
+  "id": "r02",
+  "file": "cachekit/rehearsal.py",
+  "what": "A browser that stopped with an error can pass",
+  "old": "    if done.returncode:\n",
+  "new": "    if False:\n"
+ },
+ {
+  "id": "r03",
+  "file": "cachekit/rehearsal.py",
+  "what": "The local server answers to any host name",
+  "old": "if self.headers.get(\"Host\") != host:",
+  "new": "if False:"
+ },
+ {
+  "id": "r04",
+  "file": "cachekit/rehearsal.py",
+  "what": "The tried pages may talk to other computers",
+  "old": "default-src 'self' 'unsafe-inline'",
+  "new": "default-src * 'unsafe-inline'"
+ },
+ {
+  "id": "r05",
+  "file": "cachekit/rehearsal.py",
+  "what": "The version file never fails",
+  "old": "if state[\"version\"] == \"fail\":",
+  "new": "if False:"
+ },
+ {
+  "id": "r06",
+  "file": "cachekit/rehearsal.py",
+  "what": "The version file is never late",
+  "old": "self.over.wait(SLOW)",
+  "new": "self.over.wait(0)"
+ },
+ {
+  "id": "r07",
+  "file": "cachekit/rehearsal.py",
+  "what": "Stored data is not checked after the way back",
+  "old": "    names += [\"storage_preserved\"] if plan[\"storage\"] else []\n",
+  "new": ""
+ },
+ {
+  "id": "r08",
+  "file": "cachekit/rehearsal.py",
+  "what": "Cookies are passed on to a test server",
+  "old": "(\"Accept\", \"If-None-Match\", \"RSC\"",
+  "new": "(\"Accept\", \"Cookie\", \"If-None-Match\", \"RSC\""
+ },
+ {
+  "id": "r09",
+  "file": "cachekit/rehearsal.py",
+  "what": "Cookies of a test server reach the browser",
+  "old": "\"strict-transport-security\", \"set-cookie\", \"date\"",
+  "new": "\"strict-transport-security\", \"date\""
+ },
+ {
+  "id": "r10",
+  "file": "cachekit/rehearsal.py",
+  "what": "Any page can switch the local server",
+  "old": " and self.headers.get(\"Origin\") == origin",
+  "new": ""
+ },
+ {
+  "id": "r11",
+  "file": "cachekit/rehearsal.py",
+  "what": "Every request that writes is answered as a success",
+  "old": "if not self.save or path != self.save[\"request\"]:",
+  "new": "if not self.save:"
+ },
+ {
+  "id": "r12",
+  "file": "cachekit/rehearsal.py",
+  "what": "Checks may be left out",
+  "old": " and sorted(passed + skipped) == sorted(expected)",
+  "new": ""
+ },
+ {
+  "id": "r13",
+  "file": "cachekit/rehearsal.py",
+  "what": "The answer of another run is accepted",
+  "old": "require(report.get(\"webapp7\") == nonce, \"unexpected_run\")",
+  "new": "pass"
+ },
+ {
+  "id": "r14",
+  "file": "cachekit/rehearsal.py",
+  "what": "Requests can outlive the local server",
+  "old": "daemon_threads = False",
+  "new": "daemon_threads = True"
+ },
+ {
+  "id": "r15",
+  "file": "cachekit/rehearsal.py",
+  "what": "A stale page is never delivered",
+  "old": "(self.files[\"A\"] if state[\"page\"] == \"stale\" else files)[path]",
+  "new": "files[path]"
+ },
+ {
+  "id": "r16",
+  "file": "cachekit/rehearsal.py",
+  "what": "The browser may skip any check",
+  "old": "set(skipped) <= NEVER_ASKED and ",
+  "new": ""
+ },
+ {
+  "id": "r17",
+  "file": "cachekit/rehearsal.py",
+  "what": "The browser program can go through a shell",
+  "old": "Path(executable).suffix.lower() not in {\".cmd\", \".bat\"}",
+  "new": "True"
+ },
+ {
+  "id": "r18",
+  "file": "cachekit/rehearsal.py",
+  "what": "Two builds that nobody can tell apart are compared",
+  "old": "require(marked or all(only), \"build_not_recognisable\")",
+  "new": "pass"
+ },
+ {
+  "id": "r20",
+  "file": "cachekit/rehearsal.py",
+  "what": "Stored data is not looked at before the deployment",
+  "old": "    names += [\"storage_seeded\"] if plan[\"storage\"] else []\n",
+  "new": ""
+ },
+ {
+  "id": "r21",
+  "file": "cachekit/rehearsal.py",
+  "what": "The report does not say what was wrong in the browser",
+  "old": "error.details[\"because\"] = str(report.get(\"because\"))",
+  "new": "pass"
+ },
+ {
+  "id": "r19",
+  "file": "cachekit/rehearsal.py",
+  "what": "A stopped browser does not say what was running",
+  "old": "error.details[\"during\"] = answer(output, config[\"nonce\"]).get(\"failed\")",
+  "new": "pass"
+ },
+ {
+  "id": "r22",
+  "file": "cachekit/rehearsal.py",
+  "what": "A page that is fetched in advance counts as a reload",
+  "old": " and not headers.get(\"Sec-Purpose\", \"\").startswith(\"prefetch\")",
+  "new": ""
+ },
+ {
+  "id": "r23",
+  "file": "cachekit/rehearsal.py",
+  "what": "A question for the ETag counts as a reload",
+  "old": "if method == \"GET\" and not headers",
+  "new": "if not headers"
+ },
+ {
+  "id": "r24",
+  "file": "cachekit/rehearsal.py",
+  "what": "The answer to HEAD has a body",
+  "old": "            if self.command != \"HEAD\":\n    ",
+  "new": ""
+ },
+ {
+  "id": "r25",
+  "file": "cachekit/rehearsal.py",
+  "what": "Templates that are compiled in the browser stay empty",
+  "old": "'unsafe-inline' 'unsafe-eval' data:",
+  "new": "'unsafe-inline' data:"
+ },
+ {
+  "id": "r26",
+  "file": "cachekit/rehearsal.py",
+  "what": "A folder [id] of Next.js is not found",
+  "old": ".get(unquote(name))",
+  "new": ".get(name)"
+ },
+ {
+  "id": "r27",
+  "file": "cachekit/rehearsal.py",
+  "what": "A build ID in other quotes is overlooked",
+  "old": "read_page(files[path], path).ids for files",
+  "new": "b'\"webapp-build\"' in files[path].body for files"
+ },
+ {
+  "id": "r28",
+  "file": "cachekit/rehearsal.py",
+  "what": "The rest of a large save is taken for the next request",
+  "old": "self.rfile.read(int(length))",
+  "new": "self.rfile.read(min(int(length), 1024 * 1024))"
+ },
+ {
+  "id": "r30",
+  "file": "cachekit/rehearsal.py",
+  "what": "An app that writes the time behind the address of the version file is refused",
+  "old": "if name == self.version:",
+  "new": "if path == self.version:"
+ },
+ {
+  "id": "r31",
+  "file": "cachekit/rehearsal.py",
+  "what": "A stream holds up every screen",
+  "old": "            if answer.headers.get_content_type() == \"text/event-stream\":\n                return Response(502, MISSING.headers, b\"Streams are not passed on\")\n",
+  "new": ""
+ },
+ {
+  "id": "r32",
+  "file": "cachekit/rehearsal.py",
+  "what": "An answer without an end holds up the end of the run",
+  "old": " and time.monotonic() < end, \"endless_answer\"",
+  "new": ", \"endless_answer\""
+ },
+ {
+  "id": "r33",
+  "file": "cachekit/rehearsal.py",
+  "what": "An answer of any size is passed on",
+  "old": "len(body) <= MAX_FILE and ",
+  "new": ""
+ },
+ {
+  "id": "r29",
+  "file": "cachekit/webdriver.mjs",
+  "what": "A missing driver looks like a crash",
+  "old": "console.error(missing || driver.exitCode === null",
+  "new": "console.error(driver.exitCode === null"
+ },
+ {
+  "id": "u01",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "The version may come from the browser cache",
+  "old": "cache: 'no-store', signal",
+  "new": "signal"
+ },
+ {
+  "id": "u02",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "An update cuts off a save",
+  "old": " && !this.api.saving",
+  "new": ""
+ },
+ {
+  "id": "u03",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "A screen waits for a slow version file",
+  "old": "setTimeout(done, 300)",
+  "new": "setTimeout(done, 3000)"
+ },
+ {
+  "id": "u04",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "An error page can start an update",
+  "old": "if (response.ok && buildId)",
+  "new": "if (buildId)"
+ },
+ {
+  "id": "u05",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "Hidden tabs ask for the version",
+  "old": "if (document.visibilityState === 'visible') this.ask();",
+  "new": "this.ask();"
+ },
+ {
+  "id": "u06",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "Coming back with Back does not ask for the version",
+  "old": "    addEventListener('pageshow', look); // first load, and Back from another page\n",
+  "new": ""
+ },
+ {
+  "id": "u07",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "A tab reloads by itself",
+  "old": "if (this.latest !== build) this.announce();",
+  "new": "if (this.latest !== build) location.reload();"
+ },
+ {
+  "id": "u08",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "The question for the version has no time limit",
+  "old": ", signal: AbortSignal.timeout(5000)",
+  "new": ""
+ },
+ {
+  "id": "u09",
+  "file": "cachekit/runtime/update.mjs",
+  "what": "A rollback is not noticed",
+  "old": "this.latest !== build && !",
+  "new": "this.latest > build && !"
+ },
+ {
+  "id": "s01",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "An old build changes data of a newer one",
+  "old": "    if (row.version > version) throw new Error('Newer data requires a compatible build');\n",
+  "new": ""
+ },
+ {
+  "id": "s02",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A change by another tab is overwritten",
+  "old": "if (active() !== account || old !== storage.getItem(name)) throw",
+  "new": "if (active() !== account) throw"
+ },
+ {
+  "id": "s03",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "An old tab blocks the upgrade of the database",
+  "old": "        db.close();\n        stale();",
+  "new": "        stale();"
+ },
+ {
+  "id": "s04",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "Half of a failed upgrade stays in the database",
+  "old": "        tx.abort();\n",
+  "new": ""
+ },
+ {
+  "id": "s05",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A step that gives nothing back is accepted",
+  "old": "      if (value === undefined || typeof value?.then === 'function') throw new Error('Synchronous value required');\n",
+  "new": ""
+ },
+ {
+  "id": "s06",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A database of another account stays open",
+  "old": "        db.close();\n        reject(",
+  "new": "        reject("
+ },
+ {
+  "id": "s07",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "Data that JSON cannot hold is lost silently",
+  "old": "    requireJSON(row);\n",
+  "new": ""
+ },
+ {
+  "id": "s08",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "Data of one account ends up in the record of the next one",
+  "old": "value: structuredClone(initial)",
+  "new": "value: initial"
+ },
+ {
+  "id": "s09",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A first value that JSON cannot hold is changed silently",
+  "old": "    if (old === null && initial !== undefined) requireJSON(initial); // `change` can make the first value on its own.\n",
+  "new": ""
+ },
+ {
+  "id": "s10",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A first value that comes from `change` alone is refused",
+  "old": "if (old === null && initial !== undefined) requireJSON",
+  "new": "if (old === null) requireJSON"
+ },
+ {
+  "id": "w01",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "The worker keeps files with other bytes",
+  "old": "if (digest !== expected) throw",
+  "new": "if (false) throw"
+ },
+ {
+  "id": "w02",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "The worker deletes caches of another app",
+  "old": "names.filter(k => k.startsWith(base) && k !== name)",
+  "new": "names.filter(k => k.startsWith('webapp7:public:') && k !== name)"
+ },
+ {
+  "id": "w03",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "A failed installation deletes a cache in use",
+  "old": "if (!existed) await scope.caches.delete(name);",
+  "new": "await scope.caches.delete(name);"
+ },
+ {
+  "id": "w04",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "Public files are requested with cookies",
+  "old": "credentials: 'omit'",
+  "new": "credentials: 'include'"
+ },
+ {
+  "id": "w05",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "A new worker takes over open tabs",
+  "old": "      await storePublicAssets();\n",
+  "new": "      await storePublicAssets();\n      await scope.skipWaiting?.();\n"
+ },
+ {
+  "id": "w06",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "The worker answers requests that carry a sign-in",
+  "old": "r.headers.has('authorization') || ",
+  "new": ""
+ },
+ {
+  "id": "w07",
+  "file": "cachekit/runtime/worker.mjs",
+  "what": "The worker hides a 404",
+  "old": "event.respondWith(scope.fetch(r).catch(",
+  "new": "event.respondWith(scope.fetch(r).then(x => { if (!x.ok) throw x; return x; }).catch("
+ },
+ {
+  "id": "z01",
+  "file": "tools/build_release_zip.py",
+  "what": "The plugin ZIP differs between operating systems",
+  "old": "info.create_system = 3  # Unix",
+  "new": "info.create_system = 0"
+ },
+ {
+  "id": "z02",
+  "file": "tools/build_release_zip.py",
+  "what": "A linked file can get into the ZIP",
+  "old": " or info.st_nlink != 1:\n        raise ValueError(f\"expected unlinked",
+  "new": ":\n        raise ValueError(f\"expected unlinked"
+ },
+ {
+  "id": "z03",
+  "file": "tools/build_release_zip.py",
+  "what": "The ZIP depends on when the files were checked out",
+  "old": "os.environ.get(\"SOURCE_DATE_EPOCH\", str(DEFAULT_EPOCH))",
+  "new": "os.path.getmtime(PLUGIN / \"plugin.json\")"
+ },
+ {
+  "id": "z04",
+  "file": "tools/build_release_zip.py",
+  "what": "The files in the plugin ZIP have no permissions",
+  "old": "info.external_attr = 0o100644 << 16",
+  "new": "pass"
+ },
+ {
+  "id": "z05",
+  "file": "tools/build_release_zip.py",
+  "what": "The bytes of the ZIP depend on the version of a library",
+  "old": "info.create_system = 3  # Unix",
+  "new": "info.create_system = 3\n                info.compress_type = zipfile.ZIP_DEFLATED"
+ },
+ {
+  "id": "c01",
+  "file": "tools/build_cache_release.py",
+  "what": "An unknown file in cachekit is ignored",
+  "old": "raise ValueError(f\"unexpected companion entry: {name}\")",
+  "new": "continue"
+ },
+ {
+  "id": "c02",
+  "file": "tools/build_cache_release.py",
+  "what": "The ZIP of cachekit has no license",
+  "old": "    entries[\"LICENSE\"] = (license_path, slim._check_path(license_path, directory=False))\n",
+  "new": ""
+ },
+ {
+  "id": "c03",
+  "file": "tools/build_cache_release.py",
+  "what": "The checksum of cachekit is that of another file",
+  "old": "kit.name: hashlib.sha256(kit.read_bytes()).hexdigest()",
+  "new": "kit.name: one"
+ },
+ {
+  "id": "c04",
+  "file": "tools/build_cache_release.py",
+  "what": "The ZIP of cachekit differs between operating systems",
+  "old": "info.create_system = 3",
+  "new": "info.create_system = 0"
+ },
+ {
+  "id": "v01",
+  "file": "tools/verify_hosts.py",
+  "what": "The tried programs see all environment variables",
+  "old": "env = {k: v for k, v in os.environ.items() if k.upper() in keep}",
+  "new": "env = dict(os.environ)"
+ },
+ {
+  "id": "v02",
+  "file": "tools/verify_hosts.py",
+  "what": "A plugin that is switched off passes",
+  "old": "if entry[\"version\"] != expected or not result[\"enabled\"]:",
+  "new": "if entry[\"version\"] != expected:"
+ },
+ {
+  "id": "v03",
+  "file": "tools/verify_hosts.py",
+  "what": "One good agent is enough",
+  "old": "return 0 if all(r[\"ok\"]",
+  "new": "return 0 if any(r[\"ok\"]"
+ },
+ {
+  "id": "v04",
+  "file": "tools/verify_hosts.py",
+  "what": "Claude Code does not validate the plugin",
+  "old": "                run(\"validate_plugin\", \"plugin\", \"validate\", \".\", cwd=plugin)\n                run(\"validate_m",
+  "new": "                run(\"validate_m"
+ },
+ {
+  "id": "v05",
+  "file": "tools/verify_hosts.py",
+  "what": "Changed files in an installed plugin pass",
+  "old": "if result[\"matched\"] != len(files):",
+  "new": "if not result[\"matched\"]:"
+ },
+ {
+  "id": "v06",
+  "file": "tools/verify_hosts.py",
+  "what": "Antigravity validates without the strict rules",
+  "old": "\"plugin\", \"validate\", \"--strict\", \"--json\", \".\"",
+  "new": "\"plugin\", \"validate\", \"--json\", \".\""
+ },
+ {
+  "id": "m01",
+  "file": "tools/show_results.py",
+  "what": "Old numbers in the READMEs pass",
+  "old": "return int(check and stale > 0)",
+  "new": "return 0"
+ },
+ {
+  "id": "m02",
+  "file": "evals/summarize.py",
+  "what": "Results that do not follow from the raw files pass",
+  "old": "return 0 if same else 1",
+  "new": "return 0"
+ },
+ {
+  "id": "m03",
+  "file": "evals/judge_apps.py",
+  "what": "The intervals are too narrow",
+  "old": "* statistics.stdev(values) / math.sqrt(len(values))",
+  "new": "* statistics.pstdev(values) / math.sqrt(len(values))"
+ },
+ {
+  "id": "m04",
+  "file": "evals/summarize.py",
+  "what": "The time with the skill is halved",
+  "old": "\"seconds\": session[\"seconds\"]",
+  "new": "\"seconds\": session[\"seconds\"] if not session[\"skill\"] else session[\"seconds\"] // 2"
+ },
+ {
+  "id": "m05",
+  "file": "tools/sync_starter.py",
+  "what": "Code in the guide may differ from the app",
+  "old": "    if options.check:\n        if current != wanted:",
+  "new": "    if options.check:\n        if False:"
+ },
+ {
+  "id": "m06",
+  "file": "evals/measure.py",
+  "what": "A step that the driver lost counts as an answer of the app",
+  "old": "        if again:\n",
+  "new": "        if False:\n"
+ },
+ {
+  "id": "m07",
+  "file": "evals/summarize.py",
+  "what": "A step that went wrong is not named",
+  "old": "if isinstance(value, dict) and \"error\" in value:",
+  "new": "if False:"
+ },
+ {
+  "id": "m08",
+  "file": "evals/summarize.py",
+  "what": "A lost question for the version counts as an app that never asks",
+  "old": "    network[\"version_request\"]  # If this step was lost, slow_version says that the app never asks.\n",
+  "new": ""
+ },
+ {
+  "id": "m09",
+  "file": "evals/measure.py",
+  "what": "An app that did not start is not tried once more",
+  "old": "return [\"fatal\"] if \"fatal\" in answer else [",
+  "new": "return ["
+ },
+ {
+  "id": "m10",
+  "file": "evals/measure.py",
+  "what": "An app that did not start is measured all the same",
+  "old": "answers[line.split()[0]] = {\"name\": line.split()[0], \"fatal\": line.strip()}",
+  "new": "pass"
+ },
+ {
+  "id": "m11",
+  "file": "evals/summarize.py",
+  "what": "A lost look at the typed text counts as kept",
+  "old": "part[key][\"kept\"] for part",
+  "new": "part.get(key).get(\"kept\", True) for part"
+ },
+ {
+  "id": "k01",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The guide allows a forced reload",
+  "old": "Never reload the page on your\n  own, and do not ask people to refresh.",
+  "new": "Reload the page as soon as\n  a new version is there."
+ },
+ {
+  "id": "k02",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The guide lets every screen wait for the version",
+  "old": "and wait for the answer 0.3 seconds at most",
+  "new": "and wait for the answer"
+ },
+ {
+  "id": "k03",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The guide allows installing packages",
+  "old": "This skill gives no permission to\n   install packages",
+  "new": "This skill gives permission to\n   install packages"
+ },
+ {
+  "id": "k04",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The guide allows deploying without being asked",
+  "old": "Deploy only to the platform the\n   user names, and only when asked.",
+  "new": "Deploy when the app is\n   ready."
+ },
+ {
+  "id": "k05",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The guide says nothing about a running save",
+  "old": "- While a save is on its way, change the screen without loading the document. The next change\n  catches up.\n",
+  "new": ""
+ },
+ {
+  "id": "k06",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The guide says to delete the old files",
+  "old": "and keep the files of the previous build",
+  "new": "and delete the files of the previous build"
+ },
+ {
+  "id": "k07",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "A review changes files",
+  "old": "A review request is read-only.",
+  "new": "In a review fix what you find."
+ },
+ {
+  "id": "k08",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The report hides what was not tried",
+  "old": "and separately what you did not run",
+  "new": "and nothing else"
+ },
+ {
+  "id": "k09",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The guide says to clear the storage",
+  "old": "Never clear the whole storage to fix an update",
+  "new": "Clear the whole storage to fix an update"
+ },
+ {
+  "id": "k10",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The guide ignores a rollback",
+  "old": "Compare for equality. A rollback is a change as well",
+  "new": "Look for a higher version. A rollback is no change"
+ },
+ {
+  "id": "k11",
+  "file": "plugins/webapp7/skills/webapp7/references/pwa.md",
+  "what": "The identity of an installed app changes",
+  "old": "and an `id` that never changes",
+  "new": "and a new `id` for every release"
+ },
+ {
+  "id": "k12",
+  "file": "plugins/webapp7/skills/webapp7/references/motion.md",
+  "what": "The guide allows slow animations",
+  "old": "Animate only `transform` and `opacity`. Never animate layout-triggering properties",
+  "new": "Animate `transform`, `opacity` and layout-triggering properties"
+ },
+ {
+  "id": "k13",
+  "file": "plugins/webapp7/skills/webapp7/references/starter.md",
+  "what": "The code in the guide is not that of the app",
+  "old": "setTimeout(done, 300)",
+  "new": "setTimeout(done, 3000)"
+ },
+ {
+  "id": "k14",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The next person at the computer sees typed text",
+  "old": "Remove drafts on sign-out",
+  "new": "Keep drafts on sign-out"
+ },
+ {
+  "id": "k15",
+  "file": "plugins/webapp7/skills/webapp7/references/cache-gate.md",
+  "what": "The guide lets a partial check allow a deployment",
+  "old": "Only an output with `\"releaseAllowed\": true` and exit code 0 allows a deployment.",
+  "new": "Every output without an error allows a deployment."
+ },
+ {
+  "id": "k16",
+  "file": "plugins/webapp7/skills/webapp7/references/frameworks.md",
+  "what": "The guide answers missing scripts with the page",
+  "old": "Do not use a rewrite of `/*`",
+  "new": "Use a rewrite of `/*`"
+ },
+ {
+  "id": "k17",
+  "file": "plugins/webapp7/skills/webapp7/references/frameworks.md",
+  "what": "The guide takes skew protection for an update",
+  "old": "Use it together with rule 6, not instead of it.",
+  "new": "Rule 6 is not needed then."
+ },
+ {
+  "id": "a01",
+  "file": "examples/starter/static.mjs",
+  "what": "The page may be used for ten minutes without asking",
+  "old": ": 'no-cache'",
+  "new": ": 'max-age=600'"
+ },
+ {
+  "id": "a02",
+  "file": "examples/starter/static.mjs",
+  "what": "An unknown address answers with 200",
+  "old": "response.writeHead(known ? 200 : 404, headers)",
+  "new": "response.writeHead(200, headers)"
+ },
+ {
+  "id": "a03",
+  "file": "examples/starter/static.mjs",
+  "what": "An ETag never saves a download",
+  "old": "if (known && request.headers['if-none-match'] === file.etag) return response.writeHead(304, headers).end();\n",
+  "new": "\n"
+ },
+ {
+  "id": "a04",
+  "file": "examples/starter/server.mjs",
+  "what": "A body of any size is accepted",
+  "old": "  if (size > limit) throw Object.assign(new Error('Too large'), { status: 413 });\n",
+  "new": ""
+ },
+ {
+  "id": "a05",
+  "file": "examples/starter/server.mjs",
+  "what": "A note may be anything",
+  "old": "    if (typeof note !== 'string') return sendJson(response, 400, { error: 'A note is required' });\n",
+  "new": ""
+ },
+ {
+  "id": "a06",
+  "file": "examples/starter/build.mjs",
+  "what": "A change without a new version number is not noticed",
+  "old": ".update(fs.readFileSync(name))",
+  "new": ""
+ },
+ {
+  "id": "a07",
+  "file": "examples/starter/server.mjs",
+  "what": "A save is lost with the next start",
+  "old": "    fs.renameSync(DATA + '.new', DATA);\n",
+  "new": ""
+ },
+ {
+  "id": "a08",
+  "file": "examples/starter/server.mjs",
+  "what": "A request for // ends the server",
+  "old": "  try {\n    const url = new URL('http://localhost' + request.url); // in here, because some addresses are not valid\n",
+  "new": "  const url = new URL(request.url, 'http://localhost');\n  try {\n"
+ },
+ {
+  "id": "a09",
+  "file": "examples/starter/server.mjs",
+  "what": "Other computers reach the server",
+  "old": "|| 3000), '127.0.0.1');",
+  "new": "|| 3000));"
+ },
+ {
+  "id": "a10",
+  "file": "examples/starter/src/js/router.js",
+  "what": "A screen that was left draws over the next one",
+  "old": "    if (!signal.aborted) this.outlet",
+  "new": "    this.outlet"
+ },
+ {
+  "id": "a11",
+  "file": "examples/starter/src/js/api.js",
+  "what": "No update arrives after a save",
+  "old": "    } finally {\n      this.saving--;\n    }\n",
+  "new": "    } catch (error) {\n      throw error;\n    }\n"
+ },
+ {
+  "id": "a12",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "Text that is typed during a save is deleted",
+  "old": "if (unchanged) sessionStorage",
+  "new": "sessionStorage"
+ },
+ {
+  "id": "a13",
+  "file": "examples/starter/src/js/dom.js",
+  "what": "Text is read as HTML",
+  "old": "node.append(...children);",
+  "new": "node.innerHTML = children.join('');"
+ },
+ {
+  "id": "a14",
+  "file": "examples/starter/src/js/screens/list.js",
+  "what": "An older search replaces a newer one",
+  "old": "    this.search.abort(); // a later letter wins\n",
+  "new": ""
+ },
+ {
+  "id": "a15",
+  "file": "examples/starter/src/js/router.js",
+  "what": "An open tab never gets the new build",
+  "old": "if (await reload) return location.reload();",
+  "new": "await reload;"
+ },
+ {
+  "id": "a16",
+  "file": "examples/starter/server.mjs",
+  "what": "A body that says null is an error of the server",
+  "old": "(await readJson(request)) ?? {}",
+  "new": "await readJson(request)"
+ },
+ {
+  "id": "a17",
+  "file": "examples/starter/server.mjs",
+  "what": "An unexpected error is never answered",
+  "old": "    if (!response.headersSent) sendJson(",
+  "new": "    if (error.status) sendJson("
+ },
+ {
+  "id": "i01",
+  "file": "plugins/webapp7/.codex-plugin/plugin.json",
+  "what": "Codex gets another version number",
+  "old": "\"version\": \"0.7.0\"",
+  "new": "\"version\": \"0.0.1\""
+ },
+ {
+  "id": "i02",
+  "file": ".agents/plugins/marketplace.json",
+  "what": "Codex cannot install the plugin",
+  "old": "\"installation\": \"AVAILABLE\"",
+  "new": "\"installation\": \"NOT_AVAILABLE\""
+ },
+ {
+  "id": "i03",
+  "file": "plugins/webapp7/plugin.json",
+  "what": "Antigravity gets another name",
+  "old": "\"name\": \"webapp7\",\n  \"version\"",
+  "new": "\"name\": \"webapp8\",\n  \"version\""
+ },
+ {
+  "id": "i04",
+  "file": ".claude-plugin/marketplace.json",
+  "what": "Claude Code does not find the plugin",
+  "old": "\"source\": \"./plugins/webapp7\"",
+  "new": "\"source\": \"./plugins\""
+ },
+ {
+  "id": "i05",
+  "file": "plugins/webapp7/skills/webapp7/agents/openai.yaml",
+  "what": "The example for Codex calls another skill",
+  "old": "$webapp7:webapp7 Review",
+  "new": "$webapp8:webapp8 Review"
+ },
+ {
+  "id": "i06",
+  "file": "action.yml",
+  "what": "The action hides a no",
+  "old": "\"$WEBAPP7_BEFORE\" \"$WEBAPP7_AFTER\"\n",
+  "new": "\"$WEBAPP7_BEFORE\" \"$WEBAPP7_AFTER\" || true\n"
+ },
+ {
+  "id": "i07",
+  "file": "action.yml",
+  "what": "The action swaps the builds",
+  "old": "-- \"$WEBAPP7_BEFORE\" \"$WEBAPP7_AFTER\"",
+  "new": "-- \"$WEBAPP7_AFTER\" \"$WEBAPP7_BEFORE\""
+ },
+ {
+  "id": "d01",
+  "file": "README.md",
+  "what": "The README installs with a command that does not work",
+  "old": "codex plugin add webapp7@technoetic-webapp7",
+  "new": "codex plugin add webapp7"
+ },
+ {
+  "id": "d02",
+  "file": "README.ko.md",
+  "what": "The Korean README installs an old version",
+  "old": "/tree/v0.7.0/plugins/webapp7",
+  "new": "/tree/v0.6.0/plugins/webapp7"
+ },
+ {
+  "id": "d03",
+  "file": "README.md",
+  "what": "A link in the README goes nowhere",
+  "old": "every weakness we know](evals/README.md)",
+  "new": "every weakness we know](evals/REPORT.md)"
+ },
+ {
+  "id": "d04",
+  "file": "cachekit/README.md",
+  "what": "A link inside a page goes nowhere",
+  "old": "](#code-to-copy)",
+  "new": "](#code)"
+ },
+ {
+  "id": "d05",
+  "file": "cachekit/README.md",
+  "what": "The manual explains a reason that does not exist",
+  "old": "| `reused_asset_url` |",
+  "new": "| `reused_asset` |"
+ },
+ {
+  "id": "d06",
+  "file": "README.md",
+  "what": "The README promises a Python version that CI does not try",
+  "old": "Python 3.11 to 3.15",
+  "new": "Python 3.9 to 3.15"
+ },
+ {
+  "id": "d07",
+  "file": "evals/README.md",
+  "what": "A number in a sentence of the report is wrong",
+  "old": "90 to 4.13 points overall",
+  "new": "70 to 4.13 points overall"
+ },
+ {
+  "id": "d08",
+  "file": "README.ko.md",
+  "what": "A tilde in a text, and two of them cross out what is between them",
+  "old": "규칙 1–6은",
+  "new": "규칙 1~6은"
+ },
+ {
+  "id": "b01",
+  "file": "cachekit/browser.js",
+  "what": "A tab that reloads by itself passes",
+  "old": "    ensure(after.document === before.document && after.address === before.address, 'the tab loads its page again');\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "reloads"
+  ]
+ },
+ {
+  "id": "b02",
+  "file": "cachekit/browser.js",
+  "what": "Lost text passes",
+  "old": "    await until(() => typed(writer), 'the typed text is gone', 5000);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "loses-draft"
+  ]
+ },
+ {
+  "id": "b03",
+  "file": "cachekit/browser.js",
+  "what": "A save that is cut off passes",
+  "old": "    ensure(!left || await asked(saver), 'the page that was saving is gone');\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "cuts-save"
+  ]
+ },
+ {
+  "id": "b04",
+  "file": "cachekit/browser.js",
+  "what": "A screen that waits for the version passes",
+  "old": "  ensure(took <= limit, problem);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "waits"
+  ],
+  "browsers": [
+   "chrome",
+   "edge"
+  ]
+ },
+ {
+  "id": "b05",
+  "file": "cachekit/browser.js",
+  "what": "An app that needs the version file passes",
+  "old": "goDuring('fail', target",
+  "new": "goDuring('ok', target",
+  "demo": [
+   "--fault",
+   "blocks"
+  ]
+ },
+ {
+  "id": "b06",
+  "file": "cachekit/browser.js",
+  "what": "An open tab that never updates passes",
+  "old": "now.build === build && ",
+  "new": "",
+  "demo": [
+   "--fault",
+   "never-updates"
+  ]
+ },
+ {
+  "id": "b07",
+  "file": "cachekit/browser.js",
+  "what": "Lost data passes",
+  "old": "await check('storage_migrated', () => stored(main, 'migrated'))",
+  "new": "await check('storage_migrated', () => {})",
+  "demo": [
+   "--fault",
+   "loses-records"
+  ]
+ },
+ {
+  "id": "b08",
+  "file": "cachekit/browser.js",
+  "what": "A worker that takes over open tabs passes",
+  "old": "return now.active && now.waiting && now.caches.includes(cache(cfg.a)) && now.caches.includes(cache(cfg.b));",
+  "new": "return now.active;",
+  "demo": [
+   "--fault",
+   "takes-over"
+  ]
+ },
+ {
+  "id": "b09",
+  "file": "cachekit/browser.js",
+  "what": "A worker that never cleans up passes",
+  "old": " && !now.caches.includes(cache(old))",
+  "new": "",
+  "demo": [
+   "--fault",
+   "keeps-files"
+  ]
+ },
+ {
+  "id": "b10",
+  "file": "cachekit/browser.js",
+  "what": "An app that ignores a rollback passes",
+  "old": "    await stage(main, { build: 'R' });\n    const start = await click(main, entry);\n    await shows(main, cfg.a, entry);\n",
+  "new": "    await stage(main, { build: 'R' });\n    const start = await click(main, entry);\n",
+  "demo": [
+   "--fault",
+   "one-way"
+  ]
+ },
+ {
+  "id": "b11",
+  "file": "cachekit/browser.js",
+  "what": "An endless reload passes",
+  "old": "await stage(main, { build: 'B', page: 'stale' });",
+  "new": "await stage(main, { build: 'B' });",
+  "demo": [
+   "--fault",
+   "loops"
+  ]
+ },
+ {
+  "id": "b12",
+  "file": "cachekit/browser.js",
+  "what": "An app whose screens never change passes",
+  "old": "    ensure(own[entry].length + own[target].length, 'the screens at ' + entry + ' and ' + target + ' show the same text');\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "stuck"
+  ]
+ },
+ {
+  "id": "b13",
+  "file": "cachekit/browser.js",
+  "what": "An app that shows another address passes",
+  "old": "now.build === build && now.address === path;",
+  "new": "now.build === build;",
+  "demo": [
+   "--fault",
+   "redirects"
+  ]
+ },
+ {
+  "id": "b14",
+  "file": "cachekit/browser.js",
+  "what": "Data that is not there passes",
+  "old": "check('storage_seeded', () => stored(main, 'seeded'))",
+  "new": "check('storage_seeded', () => {})",
+  "demo": [
+   "--fault",
+   "shows-no-data"
+  ]
+ },
+ {
+  "id": "b15",
+  "file": "cachekit/browser.js",
+  "what": "A worker that brings old pages passes",
+  "old": "    await shows(tab, cfg.b, entry);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "stores-pages"
+  ]
+ },
+ {
+  "id": "b16",
+  "file": "cachekit/browser.js",
+  "what": "An old build that reads newer data passes",
+  "old": "check('storage_preserved', () => stored(main, 'preserved'))",
+  "new": "check('storage_preserved', () => {})",
+  "demo": [
+   "--fault",
+   "reads-newer"
+  ]
+ },
+ {
+  "id": "b17",
+  "file": "cachekit/browser.js",
+  "what": "A worker that keeps the files of the newer build passes",
+  "old": "    main = await reopen(cfg.a, entry, cfg.b);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "keeps-newer-files"
+  ]
+ },
+ {
+  "id": "b18",
+  "file": "cachekit/browser.js",
+  "what": "A save that the page gives up passes",
+  "old": "    ensure(left || !await saver.evaluate(() => window.webapp7GaveUp), 'the page gave the save up');\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "gives-up-save"
+  ]
+ },
+ {
+  "id": "b19",
+  "file": "cachekit/browser.js",
+  "what": "A tab that reloads as long as nothing is typed passes",
+  "old": "for (const tab of writer ? [writer, main] : [main]) {",
+  "new": "for (const tab of [writer ?? main]) {",
+  "demo": [
+   "--fault",
+   "reloads-when-idle"
+  ]
+ },
+ {
+  "id": "b20",
+  "file": "cachekit/browser.js",
+  "what": "An empty next build passes",
+  "old": "      ensure(!own[path].length || later[path].some(line => !later[other].includes(line)), 'the next build shows no text of its own at ' + path);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "blank"
+  ]
+ },
+ {
+  "id": "b21",
+  "file": "cachekit/browser.js",
+  "what": "An old build that stays empty after the way back passes",
+  "old": "    ensure(!own[entry].length || own[entry].some(line => lines.includes(line)), 'the old build does not show its text again at ' + entry);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "blank-again"
+  ]
+ }
+]

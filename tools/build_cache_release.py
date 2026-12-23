@@ -18,7 +18,7 @@ from tools import build_release_zip as slim
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "cachekit"
 FILES = frozenset({
-    "README.md", "__init__.py", "browser.js", "demo.py", "gate.py", "pin.py", "policy.py", "rehearsal.py",
+    "README.md", "__init__.py", "browser.js", "demo.py", "gate.py", "pin.py", "policy.py", "rehearsal.py", "webdriver.mjs",
     "demo/app.mjs", "runtime/storage.mjs", "runtime/update.mjs", "runtime/worker.mjs",
 })
 
@@ -68,7 +68,7 @@ def build(out):
                 info = zipfile.ZipInfo("cachekit/" + name, date_time=slim._zip_datetime())
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
-                archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+                archive.writestr(info, data)  # stored without compression, like the plugin
         digests = {plugin.name: one, kit.name: hashlib.sha256(kit.read_bytes()).hexdigest()}
         checksum.write_bytes("".join(f"{digest}  {name}\n" for name, digest in digests.items()).encode())
         for path in (plugin, kit, checksum):

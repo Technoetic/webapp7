@@ -1,12 +1,45 @@
-// Aside REPL program. The CLI supplies only a local origin and non-secret test markers.
+// The deployment as a browser meets it. rehearsal.py fills in the settings and runs this program in Aside,
+// or with webdriver.mjs in another browser. Both offer openTab, closeTab, tab.goto and tab.evaluate.
 const cfg = __CONFIG__;
+const { entry, target } = cfg;
+const TEXT = 'typed in the rehearsal';
 const passed = [];
+const skipped = [];
+const milliseconds = {};
 const tabs = [];
-let step = 'loaded_a';
+const own = {}; // address: the lines of text that only this screen shows in the first build
+const later = {}; // address: all lines of this screen in the next build
+const usual = {}; // address: how long this screen takes to open
+let step = 'opens';
 let failed = null;
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-const mark = () => passed.push(step);
-const ensure = value => { if (!value) throw new Error(step); };
+let because = null;
+let main, writer, saver;
+
+const pause = ms => new Promise(done => setTimeout(done, ms));
+const ensure = (value, problem) => { if (!value) throw new Error(problem); };
+
+// The name of a check is the reason in the report when something in it goes wrong. `because` says what it was.
+async function check(name, run) {
+  step = name;
+  (await run() === 'not covered' ? skipped : passed).push(name);
+}
+
+// Asks until there is an answer. A page can be replaced while it is asked.
+async function until(probe, problem, limit = 8000) {
+  const start = Date.now();
+  let last = '';
+  do {
+    try {
+      const value = await probe();
+      if (value) return value;
+      last = '';
+    } catch (error) { // The page is being replaced.
+      last = ' (' + String(error?.message ?? error).split('\n')[0].slice(0, 90) + ')';
+    }
+    await pause(40);
+  } while (Date.now() - start < limit);
+  throw new Error(problem + last);
+}
 
 async function open(path) {
   const tab = await openTab('about:blank');
@@ -14,247 +47,326 @@ async function open(path) {
   await tab.goto(cfg.base + path);
   return tab;
 }
-async function until(probe) {
-  for (let i = 0; i < 70; i++) {
-    try {
-      const value = await probe();
-      if (value) return value;
-    } catch { /* The document can be replaced between probes. */ }
-    await delay(110);
-  }
-  throw new Error(step);
-}
-async function switchTo(tab, phase) {
-  const ok = await tab.evaluate(async args => {
-    const r = await fetch(args.path, { method: 'POST', body: args.phase, cache: 'no-store' });
-    return r.status === 204;
-  }, { path: cfg.phase, phase });
-  ensure(ok);
-}
-async function info(tab) {
-  return tab.evaluate(() => {
-    const { webappBuild, webappApi, webappState, webappLocal, webappIndexed } = document.documentElement.dataset;
-    return {
-      url: location.href, build: webappBuild, api: webappApi, state: webappState,
-      storage: { localStorage: webappLocal, indexedDB: webappIndexed },
-      id: document.querySelector('meta[name="webapp-build"]')?.content,
-      start: performance.timeOrigin, retained: Boolean(window.__webapp7OldDocument),
-      styles: [...document.querySelectorAll('link[rel~="stylesheet"]')].every(el => !!el.sheet),
-      css: getComputedStyle(document.documentElement).getPropertyValue('--release').replace(/["'\s]/g, ''),
-      draft: document.querySelector('[data-webapp-draft]')?.value === 'local-test-draft',
-    };
-  });
-}
-async function ready(tab, build, path, prior) {
-  const api = build === cfg.a ? cfg.apiA : cfg.apiB;
+
+// Tells the local server what to answer from now on. Returns all requests so far, and how many are open.
+const stage = (tab, state = {}) => until(() => tab.evaluate(async ([path, body]) => {
+  const answer = await fetch(path, { method: 'POST', body, signal: AbortSignal.timeout(3000) });
+  if (!answer.ok) throw new Error('status ' + answer.status);
+  return answer.json();
+}, [cfg.control, JSON.stringify(state)]), 'the page does not reach the local server');
+
+const look = tab => tab.evaluate(({ a, b, onlyA, onlyB }) => {
+  const files = [...document.querySelectorAll('script[src], link[href]')].map(e => new URL(e.src || e.href).pathname);
+  const [fromA, fromB] = [onlyA, onlyB].map(names => files.some(file => names.includes(file)));
+  return {
+    address: location.pathname + location.search,
+    build: document.querySelector('meta[name="webapp-build"]')?.content ?? (fromA === fromB ? null : fromA ? a : b),
+    document: window.webapp7Rehearsal ??= Math.random(), // Not performance.timeOrigin: in Safari it changes while a page is open.
+    loaded: document.readyState === 'complete' && [...document.querySelectorAll('link[rel~="stylesheet"]:not([disabled])')].every(l => l.sheet),
+    lines: document.body.innerText.split('\n').map(line => line.trim()).filter(Boolean),
+  };
+}, cfg);
+
+const shows = (tab, build, path) => until(async () => {
+  const now = await look(tab);
+  return now.loaded && now.build === build && now.address === path;
+}, 'build ' + build + ' does not appear at ' + path);
+
+// The text of a screen, once nothing is being loaded and the text has not changed for a while.
+async function settled(tab) {
+  const start = Date.now();
+  let last = null;
+  let since = start;
   return until(async () => {
-    const data = await info(tab);
-    return data.url === cfg.base + path && data.id === build && data.build === build &&
-      data.styles && (!cfg.demo || data.css === build) && (!api || data.api === api) &&
-      (!prior || (prior.start !== data.start && !data.retained)) && data;
-  });
+    const [{ lines }, { open: waiting }] = [await look(tab), await stage(tab)];
+    if (lines.join('\n') !== last || waiting) [last, since] = [lines.join('\n'), Date.now()];
+    return (Date.now() - since > 400 || Date.now() - start > 4000) && lines;
+  }, 'the screen does not come to rest');
 }
-async function click(tab) {
-  await tab.evaluate(() => {
-    window.__webapp7OldDocument = true;
-    document.querySelector('[data-webapp-next]').click();
-  });
+
+// Clicks the first of these addresses that the screen links to. Returns the time of the click.
+async function click(tab, ...paths) {
+  const addresses = paths.map(path => cfg.base + path);
+  await until(() => tab.evaluate(list => [...document.links].some(link => list.includes(link.href)), addresses), 'no link to ' + paths.join(' or '));
+  const start = Date.now();
+  try {
+    await tab.evaluate(list => {
+      window.confirm = () => false; // the answer to "leave this screen?" is "stay"
+      const wanted = list.find(address => [...document.links].some(link => link.href === address));
+      [...document.links].find(link => link.href === wanted).click();
+    }, addresses);
+  } catch { /* The page was replaced at once. */ }
+  return start;
 }
-async function edit(tab, dirty) {
-  await tab.evaluate(value => {
-    const el = document.querySelector('[data-webapp-draft]');
-    el.value = value ? 'local-test-draft' : '';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, dirty);
-}
-async function protectedState(tab, state, draft, prior) {
+
+// Clicks and waits until the screen is there: the address, and half of the lines that only this screen has.
+// Drivers of Chrome and Edge answer only after a change of the screen is complete, so the time is compared at the end.
+async function go(tab, path, limit = 8000) {
+  const problem = 'the screen at ' + path + ' does not appear within ' + limit + ' ms';
+  const start = await click(tab, path);
   await until(async () => {
-    const data = await info(tab);
-    return data.start === prior.start && data.url === prior.url && data.retained &&
-      data.build === prior.build && data.state === state && data.draft === draft;
-  });
-}
-async function workerState(tab) {
-  return tab.evaluate(async opts => {
-    const r = await navigator.serviceWorker.getRegistration();
-    return {
-      active: navigator.serviceWorker.controller?.scriptURL === opts.url && r?.active?.scriptURL === opts.url,
-      waiting: r?.waiting?.scriptURL === opts.url,
-      caches: (await caches.keys()).filter(k => k.startsWith(opts.prefix)),
-    };
-  }, { url: cfg.base + cfg.worker, prefix: 'webapp7:public:' + cfg.prefix + ':' });
+    const now = await look(tab);
+    return now.address === path && own[path].filter(line => now.lines.includes(line)).length >= own[path].length / 2;
+  }, problem, limit);
+  const took = Date.now() - start;
+  ensure(took <= limit, problem);
+  return took;
 }
 
-const cache = name => 'webapp7:public:' + cfg.prefix + ':' + name;
+// Changes the screen while the version file does not answer as usual.
+async function goDuring(version, path, name, extra) {
+  const before = (await stage(main, { version })).log.length;
+  milliseconds[name] = await go(main, path, usual[path] + extra);
+  const { log } = await stage(main);
+  return log.slice(before).some(request => request.kind === 'version') || 'not covered';
+}
 
-async function retireAndOpen(build, path, retired) {
-  // Allow natural activation by retiring all documents of this origin.
-  while (tabs.length) {
-    await closeTab(tabs[tabs.length - 1]);
-    tabs.pop();
+// Types like a person would, in a way that frameworks notice as well.
+async function type(tab) {
+  await settled(tab);
+  await until(() => tab.evaluate(([selector, text]) => {
+    const field = document.querySelector(selector);
+    if (!field) return false;
+    let value; // React puts a `value` on the field itself, and a component can inherit its one.
+    for (let kind = Object.getPrototypeOf(field); kind && !value; kind = Object.getPrototypeOf(kind)) {
+      value = Object.getOwnPropertyDescriptor(kind, 'value');
+    }
+    if (value?.set) value.set.call(field, text);
+    else if ('value' in field) field.value = text;
+    else field.textContent = text;
+    for (const name of ['input', 'change']) field.dispatchEvent(new Event(name, { bubbles: true }));
+    return true;
+  }, [cfg.draft.field, TEXT]), 'no field ' + cfg.draft.field);
+}
+const typed = tab => tab.evaluate(([selector, text]) => {
+  const field = document.querySelector(selector);
+  return Boolean(field) && (field.value ?? field.textContent) === text;
+}, [cfg.draft.field, TEXT]);
+
+// Remembers in the tab that the page asks before it is left. The answer of this program is always "leave".
+const watchQuestions = tab => tab.evaluate(() => addEventListener('beforeunload', event => {
+  if (event.defaultPrevented || event.returnValue) sessionStorage.setItem('webapp7:asked', 'yes');
+}));
+const asked = tab => tab.evaluate(() => sessionStorage.getItem('webapp7:asked') === 'yes');
+
+// Remembers in the page that it gives up the save. The local server would not notice: the browser keeps the connection.
+const watchSave = tab => tab.evaluate(address => {
+  const giveUp = (url, from) => { if (new URL(url?.url ?? url, from).href === address) window.webapp7GaveUp = true; };
+  const reads = method => /^(get|head)$/i.test(method); // The app may stop reading from the same address.
+  const { fetch: send, XMLHttpRequest: { prototype: request } } = window;
+  window.fetch = (...call) => {
+    const [answer, from] = [send(...call), location.href];
+    if (!reads(call[1]?.method ?? call[0]?.method ?? 'GET')) answer.catch(() => giveUp(call[0], from));
+    return answer;
+  };
+  const start = request.open;
+  request.open = function (method, url, ...rest) {
+    const from = location.href;
+    if (!reads(method)) this.addEventListener('loadend', () => { if (!this.status) giveUp(url, from); });
+    return start.call(this, method, url, ...rest);
+  };
+}, cfg.base + cfg.save.request);
+
+const stored = (tab, state) => until(() => tab.evaluate(([kinds, wanted]) => {
+  const { webappLocal, webappIndexed } = document.documentElement.dataset;
+  const found = { localStorage: webappLocal, indexedDB: webappIndexed };
+  return kinds.every(kind => found[kind] === wanted);
+}, [cfg.storage, state]), 'the stored data is not ' + state);
+
+// Removes what the kit itself stores at the temporary address. The rest of the browser profile is not touched.
+const forget = tab => tab.evaluate(async ({ base, worker, names, demo }) => {
+  if (location.origin !== base) return false;
+  for (const registration of worker ? await navigator.serviceWorker.getRegistrations() : []) await registration.unregister();
+  for (const name of names) await caches.delete(name);
+  if (demo) {
+    localStorage.removeItem('webapp7:demo:demo:record:settings');
+    const request = indexedDB.deleteDatabase('webapp7:demo:demo:records');
+    await new Promise(done => { request.onsuccess = request.onerror = request.onblocked = done; });
   }
-  const tab = await open(path);
-  const data = await ready(tab, build, path);
-  await until(async () => {
-    const s = await workerState(tab);
-    return s.active && !s.waiting && s.caches.includes(cache(build)) && !s.caches.includes(cache(retired));
-  });
-  return [tab, data];
+  return true;
+}, { base: cfg.base, worker: cfg.worker, names: cfg.worker ? [cache(cfg.a), cache(cfg.b)] : [], demo: cfg.demo });
+
+const cache = build => 'webapp7:public:' + cfg.prefix + ':' + build;
+const worker = tab => tab.evaluate(async ({ url, prefix }) => {
+  const registration = await navigator.serviceWorker.getRegistration();
+  return {
+    active: navigator.serviceWorker.controller?.scriptURL === url && registration?.active?.scriptURL === url,
+    waiting: registration?.waiting?.scriptURL === url,
+    caches: (await caches.keys()).filter(name => name.startsWith(prefix)),
+  };
+}, { url: cfg.base + cfg.worker, prefix: cache('') });
+
+// A waiting worker takes over when all pages of the old one are closed. On a busy computer the browser may
+// notice that too late, and then the new page still belongs to the old worker: close it and open it again.
+async function reopen(build, path, old) {
+  for (let visit = 1; ; visit++) {
+    const fresh = await openTab('about:blank');
+    for (const tab of tabs.splice(0)) await closeTab(tab);
+    tabs.push(fresh);
+    await pause(300 * visit);
+    await fresh.goto(cfg.base + path);
+    await shows(fresh, build, path);
+    try {
+      await until(async () => {
+        const now = await worker(fresh);
+        return now.active && !now.waiting && now.caches.includes(cache(build)) && !now.caches.includes(cache(old));
+      }, 'the worker of build ' + build + ' does not take over, or files of build ' + old + ' stay', 4000);
+      return fresh;
+    } catch (error) {
+      if (visit === 3) throw error;
+    }
+  }
 }
 
 try {
-  let clean = await open(cfg.entry);
-  let a = await ready(clean, cfg.a, cfg.entry);
-  if (!cfg.worker) ensure(await clean.evaluate(async () => !(await navigator.serviceWorker?.getRegistration())));
-  mark();
+  await check('opens', async () => {
+    main = await open(entry);
+    await shows(main, cfg.a, entry);
+    if (cfg.demo) { // A run that was stopped may have left its data at the same address.
+      await forget(main);
+      await main.goto(cfg.base + entry);
+      await shows(main, cfg.a, entry);
+    }
+    own[entry] = await settled(main);
+  });
+  await check('changes_screen', async () => {
+    await click(main, target);
+    await until(async () => (await look(main)).address === target, 'the address does not change to ' + target);
+    own[target] = await settled(main);
+    const both = own[entry].filter(line => own[target].includes(line));
+    for (const path of [entry, target]) own[path] = own[path].filter(line => !both.includes(line));
+    ensure(own[entry].length + own[target].length, 'the screens at ' + entry + ' and ' + target + ' show the same text');
+    await go(main, entry);
+    for (const path of [target, entry]) usual[path] = await go(main, path);
+    milliseconds.usual = Math.max(usual[target], usual[entry]);
+  });
+  await check('version_fails', () => goDuring('fail', target, 'versionFails', 2000));
+  await check('version_late', async () => {
+    const result = await goDuring('late', entry, 'versionLate', 1000);
+    await pause(cfg.late);
+    await stage(main, { version: 'ok' });
+    return result;
+  });
+  if (cfg.worker) await check('worker_controls', async () => {
+    await until(async () => (await worker(main)).caches.includes(cache(cfg.a)), 'the worker stores no files under ' + cache(cfg.a));
+    await main.goto(cfg.base + entry); // The first visit installs the worker, the second one uses it.
+    await shows(main, cfg.a, entry);
+    await until(async () => (await worker(main)).active, 'the worker does not control the page');
+  });
+  if (cfg.storage.length) await check('storage_seeded', () => stored(main, 'seeded'));
+
+  // Three tabs are open when the next build arrives. Coming back to one must not reload it, with or without typed text.
+  await check('no_forced_reload', async () => {
+    if (cfg.draft) await type(writer = await open(cfg.draft.page));
+    if (cfg.save) await type(saver = await open(cfg.draft.page));
+    await stage(main, { build: 'B' });
+    const visited = [];
+    for (const tab of writer ? [writer, main] : [main]) {
+      visited.push([tab, await look(tab)]);
+      await tab.evaluate(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('focus'));
+      });
+    }
+    await pause(1500);
+    for (const [tab, before] of visited) {
+      const after = await until(() => look(tab), 'the tab does not answer');
+      ensure(after.document === before.document && after.address === before.address, 'the tab loads its page again');
+    }
+    ensure(!writer || await typed(writer), 'the typed text is gone');
+  });
+  await check('open_tab_updates', async () => {
+    const start = await click(main, target);
+    await shows(main, cfg.b, target);
+    milliseconds.update = Date.now() - start;
+    later[target] = await settled(main);
+  });
+  await check('new_tab_updates', async () => {
+    const tab = await open(entry);
+    await shows(tab, cfg.b, entry);
+    later[entry] = await settled(tab);
+    // A page can name the next build and stay empty, because its script stops with an error.
+    for (const [path, other] of [[entry, target], [target, entry]]) {
+      ensure(!own[path].length || later[path].some(line => !later[other].includes(line)), 'the next build shows no text of its own at ' + path);
+    }
+  });
+  if (cfg.draft) await check('draft_kept', async () => {
+    const before = await look(writer);
+    const moved = async () => {
+      const now = await look(writer);
+      return now.document !== before.document || now.address !== before.address;
+    };
+    await watchQuestions(writer);
+    await click(writer, ...[target, entry].filter(path => path !== cfg.draft.page));
+    // The app may stay, may ask before it leaves, or may show the text again when the user comes back.
+    try { await until(moved, '', milliseconds.usual + 2000); } catch { return ensure(await typed(writer), 'the typed text is gone'); }
+    await settled(writer);
+    if (await asked(writer)) return;
+    await writer.evaluate(() => { history.back(); });
+    await until(() => typed(writer), 'the typed text is gone', 5000);
+  });
+  if (cfg.save) await check('save_finishes', async () => {
+    const before = (await stage(main, { save: 'hold' })).log.length;
+    const saves = async () => (await stage(main)).log.slice(before).filter(request => request.kind === 'save').length;
+    const page = (await look(saver)).document;
+    await watchSave(saver);
+    await saver.evaluate(selector => { document.querySelector(selector).click(); }, cfg.save.button);
+    await until(saves, 'the button sends nothing to the address of the plan');
+    await watchQuestions(saver);
+    await click(saver, ...[target, entry].filter(path => path !== cfg.draft.page));
+    await pause(milliseconds.usual + 1500);
+    // The page that waits for the answer must still be there. Whether the connection is cut depends on the browser.
+    const left = (await until(() => look(saver), 'the tab does not answer')).document !== page;
+    ensure(!left || await asked(saver), 'the page that was saving is gone');
+    ensure(left || !await saver.evaluate(() => window.webapp7GaveUp), 'the page gave the save up');
+    await stage(main, { save: 'ok' });
+    await pause(800);
+    ensure(await saves() === 1, 'the save is sent more than once');
+  });
+  if (cfg.storage.length) await check('storage_migrated', () => stored(main, 'migrated'));
   if (cfg.worker) {
-    step = 'worker_controls';
-    await until(async () => (await workerState(clean)).caches.includes(cache(cfg.a)));
-    // An initial installation normally does not claim an existing document.
-    await clean.goto(cfg.base + cfg.entry);
-    a = await ready(clean, cfg.a, cfg.entry);
-    await until(async () => (await workerState(clean)).active);
-    mark();
+    await check('worker_waits', () => until(async () => {
+      const now = await worker(main);
+      return now.active && now.waiting && now.caches.includes(cache(cfg.a)) && now.caches.includes(cache(cfg.b));
+    }, 'the new worker does not wait beside the old one'));
+    await check('worker_cleanup', async () => { main = await reopen(cfg.b, target, cfg.a); });
   }
-  let dirty, draftA;
-  if (cfg.draft) {
-    step = 'draft_protected';
-    dirty = await open(cfg.entry);
-    draftA = await ready(dirty, cfg.a, cfg.entry);
-    await edit(dirty, true);
-  }
-  step = 'version_failure';
-  await switchTo(clean, 'F');
-  await click(clean);
-  await protectedState(clean, 'unavailable', false, a);
-  mark();
-  if (cfg.draft) {
-    step = 'saving_protected';
-    await switchTo(clean, 'B');
-    await clean.evaluate(() => document.querySelector('[data-webapp-save-toggle]').click());
-    await click(clean);
-    await protectedState(clean, 'protected', false, a);
-    await clean.evaluate(() => document.querySelector('[data-webapp-save-toggle]').click());
-    mark();
-    step = 'late_edit_protected';
-    await switchTo(clean, 'L');
-    await clean.evaluate(() => {
-      document.documentElement.dataset.webappState = '';
-      window.__webapp7OldDocument = true;
-      document.querySelector('[data-webapp-next]').click();
-      const el = document.querySelector('[data-webapp-draft]');
-      el.value = 'local-test-draft';
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await protectedState(clean, 'protected', true, a);
-    await edit(clean, false);
-    mark();
-  }
-  step = 'open_tab_b';
-  await switchTo(clean, 'B');
-  if (cfg.draft) {
-    step = 'draft_protected';
-    await click(dirty);
-    await protectedState(dirty, 'protected', true, draftA);
-    mark();
-  }
-  step = 'open_tab_b';
-  await click(clean);
-  let b = await ready(clean, cfg.b, cfg.target, a);
-  mark();
-  if (cfg.storage.length) {
-    step = 'storage_migrated';
-    ensure(cfg.storage.every(k => a.storage[k] === 'seeded' && b.storage[k] === 'migrated'));
-    mark();
-  }
-  step = 'new_tab_b';
-  const fresh = await open(cfg.entry);
-  await ready(fresh, cfg.b, cfg.entry);
-  if (!cfg.worker) ensure(await fresh.evaluate(async () => !(await navigator.serviceWorker?.getRegistration())));
-  mark();
-  if (cfg.worker) {
-    step = 'worker_waits';
-    await until(async () => {
-      const s = await workerState(clean);
-      return s.active && s.waiting && s.caches.includes(cache(cfg.a)) && s.caches.includes(cache(cfg.b));
-    });
-    mark();
-  }
-  step = 'old_asset_available';
-  ensure(await (dirty || clean).evaluate(async args => {
-    const r = await fetch(args.path);
-    if (!r.ok) return false;
-    const digest = await crypto.subtle.digest('SHA-256', await r.arrayBuffer());
-    return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('') === args.digest;
-  }, { path: cfg.oldAsset, digest: cfg.oldDigest }));
-  mark();
-  if (dirty) {
-    step = 'draft_released';
-    await protectedState(dirty, 'protected', true, draftA);
-    await edit(dirty, false);
-    await click(dirty);
-    await ready(dirty, cfg.b, cfg.target, draftA);
-    mark();
-  }
-  if (cfg.worker) {
-    step = 'worker_cleanup';
-    [clean, b] = await retireAndOpen(cfg.b, cfg.target, cfg.a);
-    mark();
-  }
-  step = 'rollback_a';
-  await switchTo(clean, 'A');
-  await click(clean);
-  let restored = await ready(clean, cfg.a, cfg.entry, b);
-  mark();
-  if (cfg.storage.length) {
-    step = 'downgrade_protected';
-    ensure(cfg.storage.every(k => restored.storage[k] === 'preserved'));
-    mark();
-  }
-  if (cfg.worker) {
-    step = 'worker_rollback';
-    await until(async () => {
-      const s = await workerState(clean);
-      return s.waiting && s.caches.includes(cache(cfg.a)) && s.caches.includes(cache(cfg.b));
-    });
-    [clean, restored] = await retireAndOpen(cfg.a, cfg.entry, cfg.b);
-    mark();
-  }
-  step = 'loop_stopped';
-  await switchTo(clean, 'S');
-  await click(clean);
-  const sticky = await ready(clean, cfg.a, cfg.target, restored);
-  await click(clean);
-  await protectedState(clean, 'stale-entry', false, sticky);
-  mark();
-  await switchTo(clean, 'A');
-} catch {
+
+  await check('open_tab_rolls_back', async () => {
+    await stage(main, { build: 'R' });
+    const start = await click(main, entry);
+    await shows(main, cfg.a, entry);
+    milliseconds.rollback = Date.now() - start;
+    const lines = await settled(main);
+    ensure(!own[entry].length || own[entry].some(line => lines.includes(line)), 'the old build does not show its text again at ' + entry);
+  });
+  if (cfg.storage.length) await check('storage_preserved', () => stored(main, 'preserved'));
+  if (cfg.worker) await check('worker_rollback', async () => {
+    await until(async () => (await worker(main)).waiting, 'the worker of the old build does not come back');
+    main = await reopen(cfg.a, entry, cfg.b);
+  });
+
+  // A cache on the way still has the old page, while the version file already names the next build.
+  await check('no_reload_loop', async () => {
+    await stage(main, { build: 'B', page: 'stale' });
+    for (const path of [target, entry]) {
+      const before = (await stage(main)).log.length;
+      await click(main, path);
+      await pause(2 * milliseconds.usual + 1500); // A loop shows itself at the second load, and a slow app needs its time for both.
+      const { log } = await stage(main);
+      ensure(log.slice(before).filter(request => request.kind === 'page').length <= 1, 'the page is loaded again and again');
+      ensure((await look(main)).address === path, 'the address does not change to ' + path);
+    }
+  });
+} catch (error) {
   failed = step;
+  because = String(error?.message).slice(0, 200);
 } finally {
-  // Only the temporary replay origin is in scope. Never clear a browser profile.
   for (const tab of [...tabs].reverse()) {
-    try {
-      const cleaned = await tab.evaluate(async opts => {
-        if (location.origin !== opts.base) return false;
-        if (opts.worker) {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg && [reg.active, reg.waiting, reg.installing].some(w => w?.scriptURL === opts.base + opts.worker)) {
-            await reg.unregister();
-          }
-          for (const build of [opts.a, opts.b]) await caches.delete('webapp7:public:' + opts.prefix + ':' + build);
-        }
-        if (opts.demo) {
-          localStorage.removeItem('webapp7:demo:demo:record:settings');
-          indexedDB.deleteDatabase('webapp7:demo:demo:records');
-        }
-        return true;
-      }, cfg);
-      if (cleaned) break;
-    } catch { /* Browser may already be closing. */ }
+    try { if (await forget(tab)) break; } catch { /* This tab is gone already. */ }
   }
   for (const tab of tabs) {
-    try { await closeTab(tab); } catch { /* Session exit retires opened tabs. */ }
+    try { await closeTab(tab); } catch { /* The tabs also close with the session. */ }
   }
 }
-console.log(JSON.stringify({ webapp7: cfg.nonce, passed, failed }));
+console.log(JSON.stringify({ webapp7: cfg.nonce, passed, skipped, failed, because, milliseconds }));

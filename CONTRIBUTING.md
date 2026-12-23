@@ -1,49 +1,51 @@
-# Contributing to webapp7
+# Contributing
 
-Contributions that sharpen the seven principles, tighten the real-app acceptance checks, or improve
-three-host plugin packaging are welcome.
+Reports of apps that went wrong although the rules were followed help most. So do frameworks and hosts whose
+behavior has changed, and wrong or unclear sentences. Open an [issue](https://github.com/Technoetic/webapp7/issues)
+first if you want to add a rule: the guide should not grow.
 
-## Development workflow
+## What to know before a change
 
-1. Fork the repository and create a topic branch from `main`.
-2. Keep `plugins/webapp7/` text-only apart from `assets/icon.png` (no runtime scripts, hooks, MCP
-   servers, or network calls).
-3. Keep all three host manifests (`plugin.json`, `.claude-plugin/plugin.json`,
-   `.codex-plugin/plugin.json`) and `.claude-plugin/marketplace.json` synchronized.
-4. When version numbers, checks, or test counts change, regenerate the README assets with Python 3.12
-   (standard library only):
+- **One rule, one place.** The rules are in `SKILL.md`, reasons and checks in `references/webapp-principles.md`.
+- **The code in `references/starter.md` comes from `examples/starter/`.** Change it there, then run
+  `python tools/sync_starter.py`. `cachekit/runtime/update.mjs` is the same file as the `update.js` of the starter.
+- **The plugin stays text and an icon.** Programs belong into `cachekit/`, `evals/` or `tools/`.
+- **Numbers come from raw files.** Never edit a table between `<!-- numbers: … -->` marks. Run
+  `python tools/show_results.py`.
+- **A change of the guide makes the published comparison old.** Say so, or [repeat it](evals/README.md#do-it-again).
+- Both READMEs have the same parts and numbers. Text files are UTF-8 with LF. No paths of your computer, no
+  addresses of persons.
 
-   ```sh
-   python tools/generate_art.py
-   ```
+## Checks
 
-5. Verify everything before opening a pull request:
+You need Python 3.11 and Node.js 22 or newer, and no packages.
 
-   ```sh
-   python -m unittest discover -s tests -v
-   python tools/generate_art.py --check
-   python tools/build_release_zip.py --check-temp
-   python tools/build_cache_release.py --check-temp
-   node --test tests/runtime.test.mjs
-   ```
+```sh
+python -m unittest discover -s tests
+node --test tests/*.test.mjs
+python tools/planted_faults.py             # about five minutes: small faults, one at a time
+```
 
-6. Before a release, run `python tools/verify_hosts.py` with trusted, installed CLI binaries.
-   This uses local catalogs and temporary profiles. Pass e.g. `--claude --codex` to run a subset
-   or `--agy /path/to/agy` to choose a binary. Missing requested CLIs fail the check.
-   Report CLI versions, registration and file matches separately from live agent or device tests.
-7. Check that both READMEs point to the new release and that the release notes preserve the
-   literal `$webapp7:webapp7` prompt. Pass a UTF-8 notes file to the release tool to avoid shell
-   expansion. Build both ZIPs with `python tools/build_cache_release.py --out dist`. Compare
-   each published ZIP and `SHA256SUMS.txt` with a clean build of the tag.
-8. Keep executable cache checks outside the host plugin. Use Node.js 22 or 24 for the runtime
-   tests. Run `python -I -B cachekit/gate.py demo` with and without `--worker` in a trusted
-   Aside session. Include the actual results separately from hosted CI. Confirm that
-   `--fault version` and `--fault missing` both block. Use only synthetic builds and
-   test data. Review the [companion contract](cachekit/README.md) before making changes.
+If you fix a mistake that the tests did not notice, add it to `tests/planted_faults.json`: the file, the text in it,
+and the wrong text.
 
-## Style and hygiene
+What needs a browser runs in CI in Chrome, Edge, Firefox and Safari. On your computer:
 
-- Use UTF-8 with LF line endings and a trailing newline on all text files (enforced by tests).
-- Never include local machine paths, credentials, or personal contact details.
-- Keep `README.md` (English) and `README.ko.md` (Korean) aligned in structure and facts.
-- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+```sh
+WEBAPP7_BROWSER=chrome python -m unittest -v tests.test_browser tests.test_evals
+python tools/planted_faults.py --browser chrome
+```
+
+## A release
+
+1. Set the version in the three `plugin.json` files and in `.claude-plugin/marketplace.json`, also in the links that
+   `tests/test_docs.py` names and in the two places of `tests/planted_faults.json`. Describe the changes in
+   `CHANGELOG.md`.
+2. Install it with all three agents in empty profiles: `python tools/verify_hosts.py`. CI does it for Claude Code and
+   Codex. Antigravity needs a computer that has it.
+3. Merge when all jobs are green, tag the merge commit, and wait for the job `provenance` of the tag.
+4. Build the files from the tag with `python tools/build_cache_release.py --out dist`, and publish both ZIP files and
+   `SHA256SUMS.txt` together. A release cannot be changed later.
+5. Download them again and compare: `gh release verify`, `gh release verify-asset`, `gh attestation verify`.
+
+Be kind: [Code of conduct](CODE_OF_CONDUCT.md).

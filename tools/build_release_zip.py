@@ -16,7 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "webapp7"
-DEFAULT_EPOCH = 1795392000  # 2026-11-23T00:00:00Z
+DEFAULT_EPOCH = 1797984000  # 2026-12-23T00:00:00Z
 
 
 # Authoritative even when this script runs outside CI or without the tests.
@@ -29,7 +29,11 @@ PLUGIN_FILES = frozenset({
     "plugin.json",
     "skills/webapp7/SKILL.md",
     "skills/webapp7/agents/openai.yaml",
+    "skills/webapp7/references/cache-gate.md",
+    "skills/webapp7/references/frameworks.md",
     "skills/webapp7/references/motion.md",
+    "skills/webapp7/references/pwa.md",
+    "skills/webapp7/references/starter.md",
     "skills/webapp7/references/webapp-principles.md",
 })
 PLUGIN_DIRS = {
@@ -108,10 +112,10 @@ def build_zip(out_dir: Path) -> tuple[Path, Path, str]:
     with tempfile.TemporaryDirectory(dir=out_dir) as tmp:
         archive = Path(tmp) / zip_name
         checksum = Path(tmp) / sums_path.name
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        # Stored, not compressed: what a compressor writes depends on its version. These bytes are the same everywhere.
+        with zipfile.ZipFile(archive, "w") as zf:
             for name, data in files.items():
                 info = zipfile.ZipInfo(filename="webapp7/" + name, date_time=stamp)
-                info.compress_type = zipfile.ZIP_DEFLATED
                 info.create_system = 3  # Unix
                 info.external_attr = 0o100644 << 16
                 zf.writestr(info, data)

@@ -1,11 +1,10 @@
-## Summary
+## What changes, and why
 
-- What changed and why:
 
-## Verification checklist
 
-- [ ] `python -m unittest discover -s tests -v` passes
-- [ ] `python tools/generate_art.py --check` passes
-- [ ] `python tools/build_release_zip.py --check-temp` passes
-- [ ] `README.md` and `README.ko.md` are aligned (if user-facing docs changed)
-- [ ] `plugins/webapp7/` remains text + icon only (no scripts, hooks, MCP, or network calls)
+## Checked
+
+- [ ] `python -m unittest discover -s tests` and `node --test tests/*.test.mjs` pass
+- [ ] A mistake that the tests had not noticed is in `tests/planted_faults.json`
+- [ ] `README.md` and `README.ko.md` still say the same
+- [ ] The guide did not change, or the pull request says that the published comparison is of an older guide

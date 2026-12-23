@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 342" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Malgun Gothic', 'Apple SD Gothic Neo', Helvetica, Arial, sans-serif" font-size="15" fill="#f0f6fc">
+<circle cx="191" cy="22" r="7" fill="#338ced"/><text x="205" y="27">webapp7 있음</text>
+<circle cx="341" cy="22" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/><text x="355" y="27">없음</text>
+<path d="M184.0 54V294" stroke="#3d444d"/><text x="184.0" y="314" font-size="14" text-anchor="middle" fill="#9198a1">3</text>
+<path d="M248.0 54V294" stroke="#3d444d"/><text x="248.0" y="314" font-size="14" text-anchor="middle" fill="#9198a1">3.5</text>
+<path d="M312.0 54V294" stroke="#3d444d"/><text x="312.0" y="314" font-size="14" text-anchor="middle" fill="#9198a1">4</text>
+<path d="M376.0 54V294" stroke="#3d444d"/><text x="376.0" y="314" font-size="14" text-anchor="middle" fill="#9198a1">4.5</text>
+<path d="M440.0 54V294" stroke="#3d444d"/><text x="440.0" y="314" font-size="14" text-anchor="middle" fill="#9198a1">5</text>
+<text x="312.0" y="335" font-size="14" text-anchor="middle" fill="#9198a1">1점부터 5점까지, 눈금은 3점부터</text>
+<text x="12" y="77">문제 상황에 강함</text>
+<path d="M296.6 72H373.4" stroke="#3d444d" stroke-width="3"/>
+<circle cx="296.6" cy="72" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/>
+<circle cx="373.4" cy="72" r="7" fill="#338ced"/>
+<text x="283.6" y="77" font-size="14" text-anchor="end" stroke="#0d1117" stroke-width="4" paint-order="stroke">3.88</text>
+<text x="386.4" y="77" font-size="14" text-anchor="start" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.48</text>
+<text x="12" y="113">고치고 더하기 쉬움</text>
+<path d="M294.1 108H369.6" stroke="#3d444d" stroke-width="3"/>
+<circle cx="294.1" cy="108" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/>
+<circle cx="369.6" cy="108" r="7" fill="#338ced"/>
+<text x="281.1" y="113" font-size="14" text-anchor="end" stroke="#0d1117" stroke-width="4" paint-order="stroke">3.86</text>
+<text x="382.6" y="113" font-size="14" text-anchor="start" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.45</text>
+<text x="12" y="149">요구를 지킴</text>
+<path d="M395.2 144H396.5" stroke="#3d444d" stroke-width="3"/>
+<circle cx="395.2" cy="144" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/>
+<circle cx="396.5" cy="144" r="4" fill="#338ced"/>
+<text x="382.2" y="149" font-size="14" text-anchor="end" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.65</text>
+<text x="409.5" y="149" font-size="14" text-anchor="start" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.66</text>
+<text x="12" y="185">읽기 쉬움</text>
+<path d="M336.3 180H341.4" stroke="#3d444d" stroke-width="3"/>
+<circle cx="341.4" cy="180" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/>
+<circle cx="336.3" cy="180" r="4" fill="#338ced"/>
+<text x="323.3" y="185" font-size="14" text-anchor="end" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.19</text>
+<text x="354.4" y="185" font-size="14" text-anchor="start" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.23</text>
+<text x="12" y="221">크기에 맞게 단순함</text>
+<path d="M283.8 216H364.5" stroke="#3d444d" stroke-width="3"/>
+<circle cx="364.5" cy="216" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/>
+<circle cx="283.8" cy="216" r="7" fill="#338ced"/>
+<text x="270.8" y="221" font-size="14" text-anchor="end" stroke="#0d1117" stroke-width="4" paint-order="stroke">3.78</text>
+<text x="377.5" y="221" font-size="14" text-anchor="start" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.41</text>
+<path d="M12 238.5H468" stroke="#3d444d"/>
+<text x="12" y="263" font-weight="600">종합</text>
+<path d="M324.8 258H356.8" stroke="#3d444d" stroke-width="3"/>
+<circle cx="324.8" cy="258" r="6.5" fill="#0d1117" stroke="#9198a1" stroke-width="2.5"/>
+<circle cx="356.8" cy="258" r="7" fill="#338ced"/>
+<text x="311.8" y="263" font-size="14" text-anchor="end" font-weight="600" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.10</text>
+<text x="369.8" y="263" font-size="14" text-anchor="start" font-weight="600" stroke="#0d1117" stroke-width="4" paint-order="stroke">4.35</text>
+</svg>

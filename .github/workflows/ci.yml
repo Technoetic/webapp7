@@ -14,14 +14,109 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The branch protection of main requires the two names of this job, and only them. Do not rename it.
+  # So it waits for the other jobs and fails with them. always(): GitHub counts a job that is left out as passed.
   verify:
     name: Verify plugin packaging (${{ matrix.os }})
+    needs: [versions, browsers, action, faults, agents]
+    if: always()
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Stop unless every other job was successful
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "versions, browsers, action, faults, agents: $RESULTS"
+          test "$RESULTS" = "success success success success success"
+        shell: bash
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+
+      - name: Test navigation, storage and worker code
+        run: node --test tests/*.test.mjs
+
+      - name: Test the guide, the plugin, the deployment check and the documents
+        run: python -m unittest discover -s tests -v
+
+      - name: Compare the numbers and the chart of the READMEs with the raw files
+        run: |
+          python evals/summarize.py --check
+          python tools/show_results.py --check
+        shell: bash
+
+      - name: Build both release files twice and compare them
+        run: python tools/build_cache_release.py --check-temp
+
+      - name: Record the checksums of the release files
+        run: python tools/build_cache_release.py --out "${{ runner.temp }}/webapp7"
+
+  versions:
+    name: Tests on Python ${{ matrix.python }} and Node ${{ matrix.node }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: '3.11', node: '22' }
+          - { os: ubuntu-latest, python: '3.13', node: '24' }
+          - { os: ubuntu-latest, python: '3.14', node: '26' }
+          - { os: ubuntu-latest, python: '3.15', node: '26' }
+          - { os: windows-latest, python: '3.11', node: '22' }
+          - { os: windows-latest, python: '3.15', node: '26' }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Run all tests that need no browser
+        run: |
+          node --test tests/*.test.mjs
+          python -m unittest discover -s tests -v
+        shell: bash
+
+  # The starter app is built twice, deployed and rolled back in front of open tabs. Then the same with one fault at a time.
+  # At the end two apps of the comparison in evals/ are measured once more.
+  browsers:
+    name: Deployments in ${{ matrix.browser }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browser: chrome }
+          - { os: ubuntu-latest, browser: firefox }
+          - { os: windows-latest, browser: edge }
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,28 +128,135 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Set up Node for runtime tests
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Test navigation, migration and worker runtime
-        run: node --test tests/runtime.test.mjs
+      - name: Deploy, roll back, and break it on purpose
+        env:
+          WEBAPP7_BROWSER: ${{ matrix.browser }}
+        run: python -m unittest -v tests.test_browser tests.test_evals
 
-      - name: Run guide, packaging, host tooling and documentation tests
-        run: python -m unittest discover -s tests -v
+  # What cachekit/README.md shows as an example, with the starter app.
+  action:
+    name: The action on two builds of the starter app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Verify generated README art is reproducible and up to date
-        run: python tools/generate_art.py --check
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
 
-      - name: Verify deterministic slim plugin release ZIP
-        run: python tools/build_release_zip.py --check-temp
+      - name: Build version 1.0.0, then 1.1.0, then 1.0.0 again
+        run: |
+          mkdir preview
+          cp -r examples/starter preview/app
+          cd preview/app
+          node build.mjs && cp -r . ../before
+          npm version 1.1.0 --no-git-tag-version && node build.mjs && cp -r . ../after
+          npm version 1.0.0 --no-git-tag-version && node build.mjs && cp -r . ../rollback
 
-      - name: Record release ZIP digest
-        run: python tools/build_release_zip.py --out "${{ runner.temp }}/webapp7-slim"
+      - name: Start the three test servers and write the plans
+        run: |
+          cd preview
+          port=4101
+          for name in before after rollback; do
+            (cd $name && PORT=$port nohup node server.mjs > /dev/null 2>&1 &)
+            curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null "http://127.0.0.1:$port/version.json"
+            jq --arg origin "http://127.0.0.1:$port" '.origin = $origin' ../examples/starter.source.json > $name.source.json
+            port=$((port + 1))
+          done
+          for name in before after; do
+            python3 -I -B ../cachekit/gate.py pin $name.source.json --root $name/dist --out $name.json
+          done
 
-      - name: Verify deterministic plugin and companion archives
-        run: python tools/build_cache_release.py --check-temp
+      - name: Compare both builds, deploy and roll back
+        uses: ./
+        with:
+          before: preview/before.json
+          after: preview/after.json
+          rollback: http://127.0.0.1:4103
 
-      - name: Record both release ZIP digests
-        run: python tools/build_cache_release.py --out "${{ runner.temp }}/webapp7"
+  faults:
+    name: Planted faults
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+
+      - name: Break the programs on purpose and see whether the tests notice
+        run: python tools/planted_faults.py --browser chrome
+
+  # The profiles are temporary, nobody is logged in and no model is used. Antigravity has no package for this, so it is tried by hand
+  # before a release.
+  agents:
+    name: Install in Claude Code and Codex
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install both agents with the versions and hashes of tools/agents/package-lock.json
+        run: npm ci --prefix tools/agents --no-fund --no-audit
+
+      - name: Install the plugin and compare its files
+        run: python tools/verify_hosts.py --claude tools/agents/node_modules/.bin/claude --codex tools/agents/node_modules/.bin/codex
+
+  # Signs that these files were built here from this commit. The files of a release are the same, byte for byte, so the signature
+  # also holds for them: gh attestation verify webapp7-plugin-X.Y.Z.zip --repo Technoetic/webapp7
+  provenance:
+    name: Provenance of the release files
+    needs: [verify]
+    if: github.event_name == 'push' && github.repository == 'Technoetic/webapp7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Build the release files
+        run: python tools/build_cache_release.py --out dist
+
+      - name: Sign where the files come from
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*.zip

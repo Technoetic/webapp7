@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto, createHash } from 'node:crypto';
-import { createUpdateGuard } from '../cachekit/runtime/update.mjs';
 import { localRecord, openRecords } from '../cachekit/runtime/storage.mjs';
 import { installCacheWorker } from '../cachekit/runtime/worker.mjs';
+
+const origin = 'https://preview.invalid';
+const pause = ms => new Promise(done => setTimeout(done, ms));
 
 function store() {
   const data = new Map();
@@ -11,141 +13,82 @@ function store() {
     setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
 }
 
-const origin = 'https://preview.invalid';
-const reply = buildId => Response.json({ buildId });
-const tick = () => new Promise(resolve => setImmediate(resolve));
-function fixture(args = {}) {
-  const calls = [], events = [], moves = [];
-  const host = Object.assign(new EventTarget(), {
-    location: { origin, href: origin + '/a', assign: u => moves.push(['assign', u]),
-      replace: u => moves.push(['replace', u]) },
-    sessionStorage: store(),
-    document: Object.assign(new EventTarget(), { visibilityState: 'visible' }),
-    fetch: async (url, opts) => { calls.push([url, opts]); return reply('B'); },
+// The module reads the build from its page when it is loaded, so every test loads it again.
+let loads = 0;
+async function tab(answer) {
+  const page = Object.assign(new EventTarget(), {
+    visibilityState: 'visible', querySelector: () => ({ content: 'A' }),
   });
-  const options = { host, build: 'A', versionURL: '/version.json', isDirty: () => false,
-    isSaving: () => false, notify: value => events.push(value), ...args };
-  const guard = createUpdateGuard(options);
-  return { options, guard, host, calls, events, moves };
+  const view = new EventTarget();
+  const asked = [], said = [];
+  Object.assign(globalThis, {
+    document: page, addEventListener: view.addEventListener.bind(view), location: { reload: () => said.push('reload') },
+    fetch: async (url, options) => { asked.push([url, options.cache, options.signal instanceof AbortSignal]); return tabs.answer(); },
+  });
+  const tabs = { page, view, asked, said, answer, api: { saving: 0 } };
+  const { Update } = await import('../cachekit/runtime/update.mjs?load=' + ++loads);
+  tabs.update = new Update(tabs.api, () => said.push('ready'));
+  return tabs;
 }
+const runs = buildId => () => Response.json({ buildId });
 
-test('loaded build is local, checks never force a background reload', async () => {
-  const { host, calls, events, moves, guard } = fixture();
-  assert.equal(calls.length, 0);
-  host.dispatchEvent(new Event('focus'));
-  await tick();
-  assert.deepEqual(events, ['pending']);
-  assert.deepEqual(moves, []);
-  assert.equal(calls[0][0], origin + '/version.json');
-  assert.equal(calls[0][1].cache, 'no-store');
-  assert.equal(calls[0][1].redirect, 'error');
-  assert.equal(await guard.navigate('/orders?id=7#detail'), 'document');
-  assert.deepEqual(moves, [['assign', origin + '/orders?id=7#detail']]);
-  assert.equal(await guard.navigate('/orders'), 'cancelled');
+test('another build is due, newer or older, and the same build is not', async () => {
+  const t = await tab(runs('A'));
+  assert.equal(await t.update.due(), false);
+  assert.deepEqual(t.said, []);
+  t.answer = runs('B');
+  assert.equal(await t.update.due(), true);
+  assert.deepEqual(t.asked.at(-1), ['/version.json', 'no-store', true]); // true: the question has a time limit
+  assert.deepEqual(t.said, ['ready']);
+  t.answer = runs('0'); // a rollback: other IDs do not have to be higher
+  assert.equal(await t.update.due(), true);
+  t.answer = runs('A'); // the server went back before anybody moved
+  assert.equal(await t.update.due(), false);
 });
 
-test('same build hands control back to router, rollback uses replacement when requested', async () => {
-  const { host, moves, guard } = fixture({ build: 'B' });
-  assert.equal(await guard.navigate('/current'), 'client');
-  host.fetch = async () => reply('A');
-  assert.equal(await guard.navigate('/old', { replace: true }), 'document');
-  assert.deepEqual(moves, [['replace', origin + '/old']]);
+test('nothing is due while a save is on its way', async () => {
+  const t = await tab(runs('B'));
+  t.api.saving = 1;
+  assert.equal(await t.update.due(), false);
+  t.api.saving = 0;
+  assert.equal(await t.update.due(), true);
 });
 
-test('foreign destinations, credentials and ambiguous version paths never navigate', async () => {
-  const { guard, options, calls } = fixture();
-  for (const value of ['https://elsewhere.invalid', '//foreign.invalid', null, '']) {
-    await assert.rejects(guard.navigate(value), TypeError);
+test('errors and answers without an ID change nothing, and the next good answer counts', async () => {
+  const t = await tab(runs('A'));
+  for (const answer of [() => Response.json({ buildId: 'B' }, { status: 503 }), () => new Response('<html>'), () => Response.json({}),
+    () => Response.json({ buildId: '' }), () => { throw new TypeError('offline'); }]) {
+    t.answer = answer;
+    assert.equal(await t.update.due(), false);
   }
-  for (const versionURL of ['a', undefined, '//foreign.invalid', '/a?q=1', '/x/../a']) {
-    assert.throws(() => createUpdateGuard({ ...options, versionURL }), TypeError);
-  }
-  assert.equal(calls.length, 0);
+  assert.deepEqual(t.said, []);
+  t.answer = runs('B');
+  assert.equal(await t.update.due(), true);
 });
 
-test('unknown, dirty and saving states all protect work after the await', async () => {
-  for (const name of ['isDirty', 'isSaving']) {
-    for (const changed of [() => true, () => undefined, () => { throw new Error(); }]) {
-      let fn = () => false;
-      const { moves, guard } = fixture({ [name]: () => fn() });
-      const pending = guard.navigate('/late');
-      fn = changed;
-      assert.equal(await pending, 'protected');
-      assert.deepEqual(moves, []);
-    }
-  }
+test('a late answer is not waited for, and counts at the next change', async () => {
+  const t = await tab(async () => { await pause(600); return Response.json({ buildId: 'B' }); });
+  const start = Date.now();
+  assert.equal(await t.update.due(), false);
+  const waited = Date.now() - start;
+  assert.ok(waited >= 250 && waited < 550, 'waited ' + waited + ' ms');
+  await pause(500);
+  t.answer = () => new Promise(() => {});
+  assert.equal(await t.update.due(), true);
 });
 
-test('HTTP errors, bad response shape, network failure and timeout recover on retry', async () => {
-  const { host, moves, guard } = fixture({ timeout: 25 });
-  for (const request of [
-    () => new Response('{}', { status: 503 }), () => new Response('{"buildId":"B"}'),
-    () => Response.json({ buildId: null }), () => Response.json({ buildId: 'bad build' }),
-    () => new Response('{', { headers: { 'content-type': 'application/json' } }),
-    () => { throw new Error('offline'); }, () => new Promise(() => {}),
-  ]) {
-    host.fetch = request;
-    assert.equal(await guard.navigate('/orders'), 'unavailable');
-  }
-  assert.equal(moves.length, 0);
-  host.fetch = async () => reply('B');
-  assert.equal(await guard.navigate('/orders'), 'document');
-});
-
-test('late navigation result cannot override a newer navigation', async () => {
-  const { host, moves, guard } = fixture();
-  let finish;
-  host.fetch = () => new Promise(resolve => { finish = resolve; });
-  const slow = guard.navigate('/slow');
-  host.fetch = () => reply('B');
-  assert.equal(await guard.navigate('/fast'), 'document');
-  finish(reply('C'));
-  assert.equal(await slow, 'cancelled');
-  assert.deepEqual(moves, [['assign', origin + '/fast']]);
-});
-
-test('pagehide cancels work, restored document checks freshness, dispose unbinds events', async () => {
-  const { host, events, moves, guard } = fixture();
-  const pending = guard.navigate('/orders');
-  host.dispatchEvent(new Event('pagehide'));
-  assert.equal(await pending, 'cancelled');
-  host.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
-  await tick();
-  assert.deepEqual(events, ['pending']);
-  guard.dispose();
-  host.dispatchEvent(new Event('focus'));
-  host.document.dispatchEvent(new Event('visibilitychange'));
-  await tick();
-  assert.equal(await guard.check(), 'cancelled');
-  assert.deepEqual(events, ['pending']);
-  assert.equal(moves.length, 0);
-});
-
-test('a stale document stops a repeat transition, then permits a later retry', async () => {
-  let now = 0;
-  const { guard, moves, options } = fixture({ clock: () => now });
-  assert.equal(await guard.navigate('/orders'), 'document');
-  guard.dispose();
-  const stale = createUpdateGuard(options);
-  assert.equal(await stale.navigate('/orders'), 'stale-entry');
-  assert.equal(moves.length, 1);
-  now += 31000;
-  assert.equal(await stale.navigate('/orders'), 'document');
-  assert.equal(moves.length, 2);
-  stale.dispose();
-  createUpdateGuard({ ...options, build: 'B' }).dispose();
-  assert.equal(options.host.sessionStorage.data.size, 0);
-});
-
-test('blocked session storage and rejected navigation keep the existing document', async () => {
-  const { guard, host, moves } = fixture();
-  host.sessionStorage.setItem = () => { throw new Error('disabled'); };
-  assert.equal(await guard.navigate('/orders'), 'storage-unavailable');
-  host.sessionStorage = store();
-  host.location.assign = () => { throw new Error('denied'); };
-  assert.equal(await guard.navigate('/orders'), 'unavailable');
-  assert.equal(host.sessionStorage.data.size, 0);
-  assert.deepEqual(moves, []);
+test('coming back to the tab asks and tells, but never reloads', async () => {
+  const t = await tab(runs('B'));
+  assert.equal(t.asked.length, 0);
+  t.page.visibilityState = 'hidden';
+  t.page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(t.asked.length, 0);
+  t.page.visibilityState = 'visible';
+  t.page.dispatchEvent(new Event('visibilitychange'));
+  t.view.dispatchEvent(new Event('pageshow'));
+  await pause(20);
+  assert.equal(t.asked.length, 2);
+  assert.deepEqual(t.said, ['ready', 'ready']);
 });
 
 function records() {
@@ -171,8 +114,9 @@ test('failed migrations and account changes never overwrite the prior value', as
   const base = records();
   await localRecord(base);
   const old = [...base.storage.data];
-  for (const step of [async () => 2, () => undefined, () => { throw new Error(); }, undefined]) {
-    await assert.rejects(localRecord({ ...base, version: 2, migrations: { 2: step } }));
+  for (const [step, reason] of [[async () => 2, /Synchronous/], [() => undefined, /Synchronous/], [() => { throw new Error('own'); }, /own/],
+    [undefined, /Migration missing/]]) {
+    await assert.rejects(localRecord({ ...base, version: 2, migrations: { 2: step } }), reason);
   }
   let account = 'A';
   await assert.rejects(localRecord({ ...base, active: () => account, change: () => { account = 'B'; return {}; } }));
@@ -180,6 +124,37 @@ test('failed migrations and account changes never overwrite the prior value', as
   assert.deepEqual([...base.storage.data], old);
   await localRecord({ ...base, account: 'B', active: () => account });
   assert.equal(base.storage.data.size, 2);
+});
+
+test('the first value can come from `change` alone', async () => {
+  const { initial, ...base } = records();
+  await assert.rejects(localRecord(base), /Lossless/);
+  assert.equal(base.storage.data.size, 0);
+  assert.deepEqual(await localRecord({ ...base, change: (old = {}) => ({ ...old, theme: 'dark' }) }), { theme: 'dark' });
+  assert.deepEqual(await localRecord(base), { theme: 'dark' });
+});
+
+test('the first value is a copy, so one account never finds what another one added', async () => {
+  const base = { ...records(), initial: { recent: [] } };
+  const add = row => { row.recent.push('an order of A'); return row; };
+  assert.deepEqual(await localRecord({ ...base, change: add }), { recent: ['an order of A'] });
+  await assert.rejects(localRecord({ ...base, key: 'other', change: row => { add(row); throw new Error('own'); } }), /own/);
+  assert.deepEqual(await localRecord({ ...base, account: 'B', active: () => 'B' }), { recent: [] });
+  assert.deepEqual(await localRecord({ ...base, key: 'other' }), { recent: [] });
+  const saved = [...base.storage.data];
+  for (const initial of [new Date(), { get note() { return 'read each time'; } }]) { // A copy would hide what is lost.
+    await assert.rejects(localRecord({ ...base, key: 'third', initial }), /Lossless/);
+  }
+  assert.deepEqual([...base.storage.data], saved);
+});
+
+test('a change by another tab in the meantime is not overwritten', async () => {
+  const base = records();
+  await localRecord(base);
+  const [name] = base.storage.data.keys();
+  const theirs = JSON.stringify({ version: 1, value: { label: 'from another tab' } });
+  await assert.rejects(localRecord({ ...base, change: row => { base.storage.setItem(name, theirs); return { ...row, label: 'mine' }; } }), /State changed/);
+  assert.equal(base.storage.getItem(name), theirs);
 });
 
 function database(options = {}) {
@@ -198,6 +173,15 @@ test('IndexedDB upgrades are ordered and stale connections close on version chan
   request.onsuccess();
   (await ready).onversionchange();
   assert.deepEqual(calls, ['create', 'upgrade', 'close', 'stale']);
+});
+
+test('a database is closed again when the account has changed while it was opened', async () => {
+  let account = 'A';
+  const { ready, request, calls } = database({ active: () => account });
+  account = 'B';
+  request.onsuccess();
+  await assert.rejects(ready, /Inactive account/);
+  assert.deepEqual(calls, ['close']);
 });
 
 test('IndexedDB blocked and asynchronous upgrades abort safely', async () => {
@@ -235,6 +219,7 @@ function worker(body = 'bundle', policy = publicPolicy) {
     },
     addEventListener: (event, handler) => { handlers[event] = handler; },
   };
+  scope.skipWaiting = () => { throw new Error('A new worker has to wait'); };
   installCacheWorker(scope, { build: 'B', cachePrefix: 'demo',
     assets: { '/B/app.mjs': digest }, screens: ['/orders'] });
   function fire(event, request) {
@@ -269,6 +254,13 @@ test('failed worker installation discards a partial cache, preserving the active
   }
 });
 
+test('a failed second installation keeps the files of the first one', async () => {
+  const { fire, cache } = worker('wrong');
+  cache.set('webapp7:public:demo:B', new Map([['kept', 1]]));
+  await assert.rejects(fire('install'));
+  assert.deepEqual([...cache.get('webapp7:public:demo:B').keys()], ['kept']);
+});
+
 test('version, API, new assets, ranges, auth, and writes bypass worker cache', () => {
   const { fire } = worker();
   const asset = origin + '/B/app.mjs';
@@ -301,12 +293,4 @@ test('Map, sparse arrays and nested lossy values cannot replace the old record',
     await assert.rejects(localRecord({ ...base, version: 2, migrations: { 2: () => value } }), /Lossless/);
     assert.deepEqual([...base.storage.data], saved);
   }
-});
-
-test('hash-only transitions perform a real reload and retain the intended fragment', async () => {
-  const { guard, host, moves } = fixture();
-  host.history = { state: {}, pushState: (_, __, value) => { host.location.href = value; } };
-  host.location.reload = () => moves.push(['reload', host.location.href]);
-  assert.equal(await guard.navigate('#part'), 'document');
-  assert.deepEqual(moves, [['reload', origin + '/a#part']]);
 });

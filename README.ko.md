@@ -1,383 +1,200 @@
-<h1 align="center">⚡ webapp7</h1>
+# webapp7
 
-<p align="center">
-  <b>웹앱 7원칙(기본 6원칙 + 선택형 iOS·안드로이드 설치형 PWA)을 Antigravity CLI(<code>agy</code>), Claude Code, Codex에서 같은 방식으로 적용하는 스킬 플러그인입니다.</b><br>
-  AI 코딩 에이전트가 웹앱을 만들거나 고치거나 검토할 때 사용합니다. 선택 항목으로 카운트업 숫자와 스크롤 애니메이션 규칙도 함께 담겨 있습니다.
-</p>
+**코딩 에이전트가 만드는 웹앱이 쓰는 동안에도 제대로 움직이게 하는 스킬입니다.** 새 판을 배포한 뒤에도,
+네트워크가 느려도, 글을 쓰다 말았어도 그렇습니다. Claude Code, Codex, Antigravity CLI에서 씁니다.
 
-<div align="center">
+[English](README.md) · [바뀐 점](CHANGELOG.md) · [v0.7.0](https://github.com/Technoetic/webapp7/releases/tag/v0.7.0) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
 
-<a href="https://github.com/Technoetic/webapp7/releases/tag/v0.6.0"><img src="docs/art/badges/release.svg" alt="Release v0.6.0"></a>
-<a href="LICENSE"><img src="docs/art/badges/license.svg" alt="License MIT"></a>
-<a href="https://github.com/Technoetic/webapp7/actions/workflows/ci.yml"><img src="https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-<a href="#-설치"><img src="docs/art/badges/hosts.svg" alt="Hosts: agy, Claude, Codex"></a>
-<br>
-<a href="#-웹앱-7원칙"><img src="docs/art/badges/principles.svg" alt="Principles: 7 (6 + PWA)"></a>
-<a href="#-제7원칙-설치형-웹앱-ios안드로이드-pwa"><img src="docs/art/mdviz/badge-pwa.svg" alt="Rule 7: iOS & Android PWA"></a>
-<a href="#-실제-앱-합격-기준"><img src="docs/art/badges/checks.svg" alt="Real-app checks: 20"></a>
-<a href="tests/"><img src="docs/art/badges/tests.svg" alt="Tests: 89"></a>
-<a href="#-하는-일과-하지-않는-일"><img src="docs/art/badges/payload.svg" alt="Plugin payload: 10 files · 49 KiB"></a>
+## 무엇이 달라지나
 
-</div>
+한 에이전트에게 요구서 두 가지로 웹앱을 만들게 했습니다. 요구서마다 webapp7을 쓴 것 3개, 쓰지 않은 것 3개입니다.
+프로그램이 앱 12개를 브라우저에서 써 보았고, 같은 모델의 다른 세션 12개가 어느 쪽인지 모른 채 코드를 읽고 점수를
+매겼습니다.
 
-<p align="center">
-  <img src="docs/art/mdviz/hero.svg" width="880" alt="webapp7 v0.6.0 히어로 배너: 웹앱 7원칙(기본 6원칙 + iOS·안드로이드 PWA), 실제 앱 검증 20건, 3호스트, 자동 검사 89건, MIT.">
-</p>
+<!-- numbers: short -->
+| 앱 12개, 같은 에이전트 | webapp7 있음 | 없음 |
+|---|---:|---:|
+| 열려 있던 탭이 다음 화면에서 새 판으로 바뀜 | **6/6** | 3/6 |
+| 되돌리면 다음 화면에서 옛 판으로 돌아감 | **6/6** | 2/6 |
+| 쓰던 글이 화면 이동·배포·저장 실패에도 남음 | **6/6** | 3/6 |
+| 저장 중에 화면을 옮겨도 앱이 저장 결과를 받음 | **6/6** | 4/6 |
+| 불러오기에 실패하면 ‘다시 시도’가 나옴 | **6/6** | 0/6 |
+| 심사 점수: 종합(1–5점) | **4.35** | 4.10 |
+| 심사 점수: 크기에 맞게 단순함 | 3.78 | **4.41** |
+| 에이전트가 쓴 시간 | 5.0–14.9분 | **3.3–8.4분** |
+<!-- /numbers -->
 
-<div align="center">
+앱이 문제 상황을 더 잘 견딥니다. 대신 만드는 시간이 길고, 심사자는 코드가 덜 단순하다고 봅니다.
+[결과 전체](#측정-결과) · [잰 방법과 원자료(영문)](evals/README.md)
 
-[English README](README.md) · [변경 이력](CHANGELOG.md) · [보안](SECURITY.md) · [기여 안내](CONTRIBUTING.md) · [MIT 라이선스](LICENSE) · **v0.6.0**
+## 설치
 
-</div>
-
-<p align="center">
-  <kbd>agy</kbd> <kbd>/webapp7</kbd> &nbsp;·&nbsp; <kbd>Claude Code</kbd> <kbd>/webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>Codex</kbd> <kbd>&#36;webapp7:webapp7</kbd> &nbsp;·&nbsp; <kbd>플러그인 외부 의존성 0개</kbd>
-</p>
-
-<p align="center">
-  <img src="docs/art/mdviz/kpi.svg" width="880" alt="webapp7 v0.6.0 핵심 지표: 7원칙(+1 PWA), 실제 앱 검증 20건(PWA 5건), 3호스트(단일 폴더), 플러그인 10개 파일(~49 KiB, 텍스트 + 아이콘 전용).">
-</p>
-
-## 🧭 한눈에 보기
-
-**v0.6.0 새 기능** · 별도 실행 도구로 [배포와 롤백을 브라우저에서 미리 검증](cachekit/README.md)할 수 있습니다.
-
-경량 플러그인 폴더 하나(`plugins/webapp7/`)에 세 호스트의 매니페스트와 단일 스킬을 담았습니다.
-세 호스트 모두 동일한 영문 정본 `SKILL.md`와 두 참고 문서(`references/motion.md`는 모션이 해당할 때만 읽기)를
-공유합니다.
-
-```mermaid
-%%{init: {'layout': 'dagre', 'theme': 'base', 'themeVariables': {'lineColor': '#8B93A7', 'edgeLabelBackground': '#131621', 'fontSize': '14px'}}}%%
-flowchart LR
-    accTitle: 하나의 플러그인 폴더, 세 호스트
-    accDescr: plugins/webapp7 폴더가 Antigravity CLI, Claude Code, Codex 매니페스트를 모두 담고 하나의 SKILL.md와 두 참고 문서로 연결됩니다.
-    SRC["📁 plugins/webapp7<br/>텍스트 9개 + 아이콘 1개"]:::src
-    SRC --> AGM["plugin.json"]:::cyan --> AG["🪐 Antigravity CLI<br/>/webapp7"]:::cyan
-    SRC --> CCM[".claude-plugin/plugin.json"]:::amber --> CC["🤖 Claude Code<br/>/webapp7:webapp7"]:::amber
-    SRC --> CXM[".codex-plugin/plugin.json"]:::violet --> CX["🧠 Codex<br/>$webapp7:webapp7"]:::violet
-    AG & CC & CX --> SK["📘 SKILL.md"]:::lime
-    SK --> GUIDE["references/webapp-principles.md<br/>7원칙 + 20개 합격 기준"]:::lime
-    SK -. "모션 적용 시" .-> MOTION["references/motion.md<br/>카운트업 + 스크롤 규칙"]:::magenta
-
-    classDef src fill:#131621,stroke:#94A3B8,color:#F8FAFC,stroke-width:2px
-    classDef cyan fill:#062F33,stroke:#00F5D4,color:#CCFBF1,stroke-width:2px
-    classDef amber fill:#3A2306,stroke:#FF9E00,color:#FEF3C7,stroke-width:2px
-    classDef violet fill:#1E1650,stroke:#7B61FF,color:#EDE9FE,stroke-width:2px
-    classDef lime fill:#1A2E05,stroke:#C8FF00,color:#ECFCCB,stroke-width:2px
-    classDef magenta fill:#4A0D2C,stroke:#FF2E93,color:#FCE7F3,stroke-width:2px
-```
-
-> [!NOTE]
-> CI가 저장소에서 버전과 수치를 읽어 배지·도식·카운트업 및 [md-viz](https://github.com/Technoetic/md-viz) 배너 두 개를 다시 만들고
-> 바이트 단위로 비교합니다. 나머지 md-viz 그림은 별도로 관리합니다.
-
-## 🧱 웹앱 7원칙
-
-| # | 원칙 | 범위 | 지켜야 할 결과 |
-|:---:|---|---|---|
-| **1** | **책임별 JavaScript 모듈** | 기본 | 진입점·화면·서비스·공통 기능을 소스에서 분리. 단일 HTML 번들 배포도 허용. |
-| **2** | **CSS 계층 분리** | 기본 | 디자인 토큰·기본 스타일·컴포넌트 스타일을 소스에서 분리. 기존 스타일 체계가 충족하면 유지. |
-| **3** | **화면·서비스 경계** | 기본 | 별도 관례가 없는 새 코드는 책임별 클래스 사용; hooks·composables 등 프레임워크 관례 유지. |
-| **4** | **비동기 로딩과 렌더링** | 기본 | `async`/`await`로 I/O 처리; 로딩·빈 값·성공·오류 구분 및 취소/요청 ID로 경합 차단. |
-| **5** | **단일 진입점과 화면 URL** | 기본 | 화면마다 공유 URL 부여; 딥링크·새로고침·뒤로/앞으로 동작, 없는 자산·API는 진짜 `404` 반환. |
-| **6** | **안전한 배포 갱신** | 기본 | 열린 탭도 바뀐 배포(롤백 포함)를 감지해 다음 안전한 이동에서 대상 URL을 문서 전체로 자동 로드. |
-| **7** | **설치형 웹앱 (iOS·안드로이드 PWA)** | 선택 | 고정 `id` 매니페스트 + 192/512 아이콘, 진짜 `404`를 지키고 배포를 숨기지 않는 버전별 서비스 워커, iOS·안드로이드 실기 검증. |
-
-영문 정본 가이드: [`references/webapp-principles.md`](plugins/webapp7/skills/webapp7/references/webapp-principles.md).
-
-> [!IMPORTANT]
-> 제7원칙은 **설치형 웹앱**으로 배포할 때만 적용합니다. 일반 웹사이트는 기본 6원칙(1–6)만 충족하면 되며
-> 제7원칙을 강제하지 않습니다.
-
-## 🚀 제6원칙: 안전한 배포 갱신
-
-실제 앱 합격 기준 **20건 중 10건**이 제6원칙(안전한 배포 갱신)을 다룹니다.
-이미 열려 있던 탭은 백그라운드 강제 새로고침 없이 새 배포를 감지하고, 다음 안전한 이동에서 대상 URL을
-전체 문서로 자동 전환합니다.
-
-```mermaid
-%%{init: {'layout': 'dagre', 'theme': 'base', 'themeVariables': {'lineColor': '#8B93A7', 'edgeLabelBackground': '#131621', 'fontSize': '13px'}}}%%
-flowchart LR
-    accTitle: 제6원칙 판정 흐름
-    accDescr: 이동, 탭 복귀, BFCache 복원 시 동일 출처 버전 응답을 확인합니다. 실패 시 유지, 같으면 일반 이동, 다르면 직전 dirty/저장 상태를 재확인해 보호하거나 대상 URL을 전체 문서로 로드합니다.
-    EV["🧭 이동 / 탭 복귀 /<br/>BFCache 복원"]:::cyan --> VER{"신선한 버전<br/>응답 수신?"}:::amber
-    VER -- "실패 / 타임아웃" --> KEEP["현재 앱·초안 유지;<br/>다음에 재확인"]:::lime
-    VER -- "수신" --> CMP{"serverBuild !=<br/>loadedBuild?"}:::amber
-    CMP -- "같음" --> SAME["일반 이동"]:::lime
-    CMP -- "다름 / 롤백" --> DIRTY{"직전 재확인:<br/>초안·저장 중?"}:::magenta
-    DIRTY -- "예" --> PROTECT["알림·작업 보호;<br/>백그라운드 강제 리로드 금지"]:::magenta
-    DIRTY -- "아니오" --> FULL["🚀 대상 URL<br/>전체 문서 로드"]:::violet
-
-    classDef cyan fill:#062F33,stroke:#00F5D4,color:#CCFBF1,stroke-width:2px
-    classDef amber fill:#3A2306,stroke:#FF9E00,color:#FEF3C7,stroke-width:2px
-    classDef violet fill:#1E1650,stroke:#7B61FF,color:#EDE9FE,stroke-width:2px
-    classDef lime fill:#1A2E05,stroke:#C8FF00,color:#ECFCCB,stroke-width:2px
-    classDef magenta fill:#4A0D2C,stroke:#FF2E93,color:#FCE7F3,stroke-width:2px
-```
-
-다음 이동 대상 URL `u`의 전체 문서 전환 조건:
-
-```math
-\mathrm{fullLoad}(u) \Leftarrow \mathrm{id}_{\mathrm{loaded}} \neq \mathrm{id}_{\mathrm{fresh}} \;\land\; \lnot\,\mathrm{dirty} \;\land\; \lnot\,\mathrm{saving}
-```
-
-> [!WARNING]
-> 수동 새로고침 안내 배너, "업데이트 수락" 버튼, F5 안내만으로는 제6원칙을 충족하지 못합니다.
-> 다음 안전한 이동에서 대상 URL을 자동으로 전체 문서 로드해야 합니다.
-
-> [!CAUTION]
-> 백그라운드에서 페이지를 강제로 새로고침하지 마세요. 전환 직전에 미저장 입력과 진행 중인 저장을
-> 반드시 재확인해 저장·취소·명시적 폐기 전까지 보호해야 합니다.
-
-<p align="center">
-  <img src="docs/art/rule6-sequence.svg" width="840" alt="열려 있던 빌드 A 탭이 빌드 B 배포 후 버전 확인을 거쳐 안전한 전체 문서 전환, 초안·저장 보호, 네트워크 실패 유지의 세 분기로 동작하는 시퀀스 다이어그램.">
-</p>
-
-### 배포 전 로컬 캐시 검사
-
-[캐시 검증 도구](cachekit/README.md)는 두 버전의 미리보기 서버 응답을 빌드 원본과 대조합니다.
-이어 실제 브라우저에서 기존 A 탭과 새 탭이 B로 전환되는지, A로 롤백되는지,
-버전 확인 실패나 오래된 HTML 때문에 새로고침이 반복되지 않는지 검사합니다.
-편집·저장소·서비스 워커를 사용하는 앱은 초안 보호, 저장 중 이동, 스키마 이전,
-서비스 워커 교체와 캐시 정리도 검사합니다.
-
-[별도 실행 도구 ZIP](https://github.com/Technoetic/webapp7/releases/download/v0.6.0/webapp7-cachekit-0.6.0.zip)을
-받아 릴리스의 SHA-256과 대조한 다음 압축을 풉니다. `cachekit/` 폴더가 보이는 위치에서
-실행합니다. 첫 명령은 Python 3.12만 필요합니다. 뒤의 두 명령은 실행 중인 Aside 브라우저와
-PATH에 등록한 Aside CLI가 필요합니다.
-
-```sh
-python -I -B cachekit/gate.py demo --http-only
-python -I -B cachekit/gate.py demo --worker
-python -I -B cachekit/gate.py verify --rollback rollback.json before.json after.json
-```
-
-마지막 명령은 [대상 앱에 맞춘 설정 파일과 시험용 빌드](cachekit/README.md)가 필요합니다.
-`verify`가 지정한 항목을 모두 통과해야 `releaseAllowed: true`가 나옵니다.
-[GitHub Action](action.yml)을 배포 작업에 연결하면 검사 실패 시 배포를 막을 수 있습니다.
-플러그인 설치만으로 앱이나 배포 설정이 바뀌지 않습니다. 신뢰할 수 있는 공개 시험용 빌드와
-가상 데이터만 사용하세요. 브라우저는 점검한 응답을 로컬에서 재현합니다.
-인증 후 화면, 실제 CDN 지점과 설치형 모바일 앱은 각 환경에서 별도 확인해야 합니다.
-
-## 📲 제7원칙: 설치형 웹앱 (iOS·안드로이드 PWA)
-
-| 영역 | 요구 사항 |
-|---|---|
-| **매니페스트** | `name`·`short_name`·`start_url`·`scope`·`display`·`theme_color`·`background_color`, 192·512 PNG 아이콘, **고정 `id`**(`id`가 바뀌면 설치본이 중복됨). |
-| **서비스 워커** | HTTPS 필수. 오프라인 앱 셸을 캐시하되 **배포를 숨기지 않음** — 화면 경로에만 HTML을 돌려주고 없는 자산·API는 네트워크로 보내 진짜 `404` 유지. |
-| **배포 갱신** | `skipWaiting`이나 `clients.claim`을 강제하기 전에 모든 탭의 편집·저장 상태를 확인합니다. 이전 버전 자산을 유지하고 새 워커가 대기 중이어도 저장이 끝난 탭에는 제6원칙을 적용합니다. |
-| **iOS** | Safari의 *홈 화면에 추가*를 안내합니다. 설치본 세션과 최초 실행, 안전 영역, 뒤로 가기를 브라우저 탭과 별도로 검증합니다. |
-| **안드로이드** | 설치 전에 `beforeinstallprompt`를 받으면 사용자 동작으로 한 번만 표시합니다. 거절한 경우와 [이벤트가 없는 경우](https://web.dev/articles/install-criteria)를 따로 확인합니다. 설치 후에는 설치 버튼을 숨기고 아이콘 실행·시스템 뒤로 가기·복귀를 점검합니다. |
-| **저장** | 공개 앱 셸만 캐시합니다. 오프라인에서 계정을 바꿔도 초안과 전송 대기 작업이 원래 계정에만 남는지 확인합니다. 저장 성공을 확인하고 완료로 표시합니다. |
-
-<p align="center">
-  <img src="docs/art/mdviz/pwa-timeline.svg" width="840" alt="제7원칙 설치형 웹앱 5트랙 수명주기 타임라인: 매니페스트, 서비스 워커 셸, 진짜 404, 제6원칙 배포 갱신, iOS·안드로이드 실기 검증.">
-</p>
-
-## 🧪 실제 앱 합격 기준
-
-변경한 범위에 맞는 항목을 실제 앱 환경에서 실행하고, 미실행 항목은 `untested`, 미지원 항목은 `unsupported`로
-구분해 보고합니다.
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'xyChart': {'backgroundColor': '#131621', 'titleColor': '#E8ECF5', 'xAxisLabelColor': '#E8ECF5', 'yAxisLabelColor': '#E8ECF5', 'xAxisTitleColor': '#A7B0C4', 'yAxisTitleColor': '#A7B0C4', 'xAxisLineColor': '#8B93A7', 'yAxisLineColor': '#8B93A7', 'xAxisTickColor': '#8B93A7', 'yAxisTickColor': '#8B93A7', 'plotColorPalette': '#00F5D4'}}}}%%
-xychart-beta
-    title "원칙 구간별 실제 앱 합격 기준 20건"
-    x-axis ["1-3원칙 구조", "4원칙 비동기", "5원칙 라우팅", "6원칙 배포갱신", "7원칙 설치형"]
-    y-axis "항목 수" 0 --> 10
-    bar [2, 1, 2, 10, 5]
-```
-
-<details open>
-<summary><strong>📊 검증 시각화 (무설치 Python 표준 라이브러리 생성)</strong></summary>
-
-| 🍩 합격 기준 비중 (`20건`) | 🎬 에이전트 검증 루프 (`읽기 → 적용 → 확인`) |
-|:---:|:---:|
-| ![실제 앱 합격 기준 20건 비중 도넛](docs/art/mdviz/checks-donut.svg) | <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/mdviz/loop.png"><img src="docs/art/mdviz/loop.gif" width="420" alt="시안(규칙 읽기), 라임(7원칙 적용), 마젠타(20건 검증) 3트랙 16스텝 루프 애니메이션."></picture><br><sub>시안: 규칙 읽기 · 라임: 7원칙 적용 · 마젠타: 20건 검증</sub> |
-
-</details>
-
-<details>
-<summary><b>합격 기준 20건 전체 보기</b> (1–3원칙: 2 · 4원칙: 1 · 5원칙: 2 · 6원칙: 10 · 7원칙: 5)</summary>
-
-| 구분 | 검증 항목 |
-|---|---|
-| **1–3원칙 구조** | JS·CSS 소스 · 프로젝트 관례 |
-| **4원칙 비동기** | 비동기 오류·경합 |
-| **5원칙 라우팅** | 직접 링크·새로고침 · Back/Forward·`404` |
-| **6원칙 배포 갱신** | 새 진입 A → B · 이미 열린 A 탭 · 시작 시점 경합 · 탭 복귀·history 복원 · dirty 입력 · 저장 중·확인 중 편집 · 롤백 B → A · 버전 조회 실패 · 데이터만 갱신 · 자산·인증 캐시 |
-| **7원칙 설치형 PWA** | 양 플랫폼 설치 · 오프라인 셸 · 서비스 워커 배포 갱신 · iOS 설치본 맥락 · 안드로이드 통합 |
-
-</details>
-
-## ✨ 선택 항목: 카운트업·스크롤 애니메이션
-
-랜딩·포트폴리오·소개 화면, KPI 요약 영역, 또는 사용자가 명시적으로 요청할 때만 적용합니다.
-세부 영문 정본: [`references/motion.md`](plugins/webapp7/skills/webapp7/references/motion.md).
-
-> [!IMPORTANT]
-> 업무 입력 화면, 데이터 표, 실시간 운영 값에는 모션을 넣지 마세요. 모션 규칙과 웹앱 7원칙이
-> 부딪히면 7원칙이 우선합니다.
-
-- **내용 우선:** 최종 숫자와 본문을 HTML에 직접 두고, 시작 상태는 스크립트가 붙이는 클래스로만 적용합니다.
-- **접근성·인쇄:** `prefers-reduced-motion: reduce`에서는 즉시 최종 상태를 표시하고, 움직이는 숫자는 `aria-hidden="true"` + `.sr-only` 최종값(`aria-live` 금지), `@media print`/`beforeprint`로 인쇄 누락을 막습니다.
-- **합성 속성·수명주기:** `transform`·`opacity`만 움직이며, 화면 해제 시 `cancelAnimationFrame`/`disconnect()`와 BFCache(`pagehide`/`pageshow`) 복원을 처리합니다.
-- **형식·API 지표:** `Intl.NumberFormat` 사용(`건·명·개` 등 한국어 단위는 `style: 'unit'` 밖으로 분리) 및 API 로딩 자리표시로 `0` 사용 금지.
-- **스크롤:** 등장 효과와 `@supports (animation-timeline: scroll())` 진행 표시로 제한하며 스크롤 하이재킹을 금지합니다.
-
-규칙에 부합하는 예시 ease-out 곡선(`1 s <= T <= 2 s`, 목표값 `V` 정확 일치):
-
-$$
-v(t) = V\left(1-\left(1-\frac{t}{T}\right)^{3}\right), \qquad 1\text{ s} \le T \le 2\text{ s}, \qquad v(T) = V
-$$
-
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/hero.png">
-    <img src="docs/art/hero.gif" width="840" alt="webapp7 v0.6.0 지표(7원칙, 3호스트, PWA 2플랫폼, 20개 실제 앱 검증, 자동 검사 89건, 2개 CI OS)를 1.2초 동안 한 번만 카운트업하는 모션 시연.">
-  </picture>
-</p>
-
-<p align="center">
-  <img src="docs/art/motion-curve.svg" width="840" alt="왼쪽에 1.2초 3차 ease-out 곡선과 선형 기준선을, 오른쪽에 100ms 간격으로 1회 재생되는 6개 KPI 타일 타임라인을 나타낸 벡터 도식.">
-</p>
-
-## 🔌 설치
-
-### 🪐 Antigravity CLI (`agy`)
-
-```sh
-agy plugin install https://github.com/Technoetic/webapp7/tree/main/plugins/webapp7
-```
-
-> [!TIP]
-> 이 불변 릴리스에 고정하려면 `https://github.com/Technoetic/webapp7/tree/v0.6.0/plugins/webapp7`을 사용하세요.
-> [릴리스 v0.6.0](https://github.com/Technoetic/webapp7/releases/tag/v0.6.0)에 플러그인 ZIP, 캐시 검증 도구 ZIP과 `SHA256SUMS.txt`가 있습니다.
-
-### 🤖 Claude Code
+**Claude Code**
 
 ```sh
 claude plugin marketplace add Technoetic/webapp7
 claude plugin install webapp7@technoetic-webapp7
 ```
 
-Claude Code 2.1.275 이상에서는 세션 안에서 한 번에 설치할 수도 있습니다:
-`/plugin install webapp7 --marketplace Technoetic/webapp7`
-
-### 🧠 Codex
+**Codex**
 
 ```sh
 codex plugin marketplace add Technoetic/webapp7
 codex plugin add webapp7@technoetic-webapp7
 ```
 
-## 🎯 사용
-
-| 호스트 | 부르는 법 |
-|---|---|
-| **Claude Code** | `/webapp7:webapp7 결제 화면 검토해 줘` (웹앱 작업이면 자동 선택 가능) |
-| **Codex** | `$webapp7:webapp7 결제 화면 검토해 줘` |
-| **Antigravity CLI** | `/webapp7 결제 화면 검토해 줘` (웹앱 작업이면 자동 선택 가능) |
-
-대상을 적지 않으면 현재 대화의 웹앱 작업에 적용하고, 진행 중인 웹앱 작업이 없으면 앱을 새로 만들지 않고
-규칙과 호출법만 안내합니다.
-
-## 🔒 하는 일과 하지 않는 일
-
-- **텍스트 + 아이콘 전용:** `assets/icon.png`(`1024×1024`) 외에 `plugins/webapp7/`은 순수 텍스트 파일만
-  포함합니다(`SKILL.md`, 영문 정본 참고 문서 2종, `agents/openai.yaml`, 3호스트 매니페스트, `README.md`,
-  `LICENSE`). 스크립트·훅·MCP 서버·네트워크 호출이 전혀 없습니다.
-- **호스트 권한 존중:** 에이전트가 임의로 설치·배포·호스트 설정을 바꾸지 않도록 지시하며, 실제 권한과
-  승인은 사용하는 호스트 정책을 따릅니다.
-- **정직한 검증 경계:** 실제로 검증한 항목과 미검증 항목을 구분해 보고하도록 지시합니다. 스킬 발견은
-  지침 전달을 뜻할 뿐 준수 자체를 보장하지 않습니다.
-
-> [!CAUTION]
-> 플러그인 ZIP에는 **텍스트 파일 9개와 PNG 아이콘 1개**가 들어갑니다. 일반 빌드와 재현성 검사 모두 추가·누락·링크 파일을
-> 발견하면 중단합니다. 개발 도구는 `plugins/webapp7/` 밖에 둡니다.
-
-## 🧪 저장소 검증
-
-저장소 루트에서 Python 3.12와 Node.js 22 또는 24로 지침과 배포 파일, 도구를 검사합니다. 실제 앱 검증 20건은 대상 앱에서 별도로 수행합니다.
+**Antigravity CLI**
 
 ```sh
-python -m unittest discover -s tests -v
-python tools/generate_art.py --check
-python tools/build_release_zip.py --check-temp
-python tools/build_cache_release.py --check-temp
-node --test tests/runtime.test.mjs
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/webapp7
 ```
 
-신뢰할 수 있는 CLI가 설치되어 있으면 `python tools/verify_hosts.py`로 각 호스트의 임시 프로필에 로컬 사본을 설치하고
-버전과 활성화 상태, 파일 10개의 바이트를 비교할 수 있습니다. `--codex`, `--claude`, `--agy`로 검사할 호스트를
-선택할 수 있습니다. 자세한 절차는 [기여 안내](CONTRIBUTING.md)를 참조하세요.
+플러그인은 텍스트 파일 13개와 아이콘 1개입니다. 실행하는 프로그램이 없고, 패키지나 계정이 필요 없으며, 어디로도
+아무것도 보내지 않습니다.
 
-## 📁 저장소 구조
+## 쓰는 법
 
-<!-- md-viz:start:repo-tree -->
-```text
-webapp7/                          ← 저장소 루트
-├── .agents/                      ← Codex 마켓플레이스 메타데이터
-│   └── plugins/                  ← Codex 마켓플레이스 카탈로그 폴더
-│       └── marketplace.json      ← Codex 플러그인 마켓플레이스 매니페스트
-├── .claude-plugin/               ← Claude Code 마켓플레이스 메타데이터
-│   └── marketplace.json          ← Claude Code 플러그인 마켓플레이스 매니페스트
-├── .github/                      ← GitHub 이슈·PR 템플릿 및 CI 자동화
-│   ├── ISSUE_TEMPLATE/           ← 버그 제보 및 원칙 제안 양식
-│   │   ├── bug_report.md         ← 버그 제보 템플릿
-│   │   └── rule_proposal.md      ← 원칙 제안 템플릿
-│   ├── workflows/                ← 지속적 통합(CI) 워크플로
-│   │   └── ci.yml                ← Ubuntu·Windows 시험, 아트 드리프트, 결정적 ZIP CI
-│   └── pull_request_template.md  ← PR 체크리스트 템플릿
-├── docs/                         ← README 시각화 자산 (Python 표준 라이브러리만)
-│   └── art/                      ← 재현 가능한 배지, 1회 재생 히어로 및 벡터 SVG
-│       ├── badges/               ← WCAG 대비 2톤 SVG 배지 7종
-│       ├── mdviz/                ← md-viz 순수 SVG 배너·KPI·도넛·타임라인 및 루프 GIF·PNG
-│       ├── hero.gif              ← 1.2초 3차 ease-out 1회 재생 카운트업 애니메이션
-│       ├── hero.png              ← prefers-reduced-motion용 최종 프레임 정지 PNG
-│       ├── motion-curve.svg      ← ease-out 곡선 및 6타일 시차 타임라인 도식
-│       └── rule6-sequence.svg    ← 제6원칙 열린 탭 무중단 배포 전환 시퀀스 도식
-├── action.yml                    ← 신뢰하는 실행 환경에서 선택적으로 연동하는 배포 검사
-├── cachekit/                     ← 별도 CLI, 브라우저 시험, 앱 연동 모듈
-├── plugins/                      ← 설치형 플러그인 패키지
-│   └── webapp7/                  ← 3호스트 공용 단일 플러그인 (10개 파일: 텍스트 + 아이콘)
-│       ├── .claude-plugin/       ← Claude Code 매니페스트 폴더
-│       ├── .codex-plugin/        ← Codex 매니페스트 폴더
-│       ├── assets/               ← 플러그인 아이콘 (1024x1024 PNG)
-│       ├── skills/               ← 단일 정본 webapp7 스킬 및 영문 참고 문서 2종
-│       ├── LICENSE               ← 플러그인 동봉 MIT 라이선스 사본
-│       ├── plugin.json           ← Antigravity CLI 플러그인 매니페스트
-│       └── README.md             ← 플러그인 폴더 단독 안내
-├── tests/                        ← 자동 검증 테스트 스위트
-│   ├── test_contracts.py         ← 실제 앱 검증 항목과 필수 지침 검사
-│   ├── runtime.test.mjs          ← 화면 전환, 저장소, 워커 검사
-│   ├── test_cache_*.py           ← 미리보기, 브라우저 결과, 배포 파일 검사
-│   ├── test_plugin.py            ← 매니페스트·설치 문서·링크·그림·ZIP 검사
-│   ├── test_release_policy.py    ← 독립 패키지 빌드 검사
-│   └── test_verify_hosts.py      ← CLI 실패 상황 모의 검사
-├── tools/                        ← Python 표준 라이브러리만 사용
-│   ├── templates/                ← README 배너와 핵심 지표 SVG 원본
-│   ├── build_cache_release.py    ← ZIP 두 개와 공통 체크섬 파일 생성
-│   ├── build_release_zip.py      ← 재현 가능한 플러그인 ZIP과 SHA256SUMS 생성
-│   ├── generate_art.py           ← README 그림 생성 및 비교
-│   └── verify_hosts.py           ← 로컬 CLI 등록 및 파일 대조
+평소처럼 웹앱을 부탁하면 됩니다. 웹앱을 만들거나 고치거나 검토하는 부탁이면 스킬이 스스로 시작합니다. 확실히
+쓰게 하려면 이름을 부릅니다.
 
-├── .gitattributes                ← LF 줄바꿈 강제 설정
-├── .gitignore                    ← 로컬 캐시·임시 산출물 제외 설정
-├── CHANGELOG.md                  ← 버전별 변경 이력 (v0.1.0–v0.6.0)
-├── CODE_OF_CONDUCT.md            ← 커뮤니티 행동 강령
-├── CONTRIBUTING.md               ← 기여 절차 및 로컬 검증 명령
-├── LICENSE                       ← MIT 라이선스
-├── README.ko.md                  ← 한국어 README (영문과 구조 동등)
-├── README.md                     ← 영문 정본 README (md-viz 시각화 적용)
-└── SECURITY.md                   ← 보안 범위 및 검증 경계
+| 에이전트 | 예 |
+|---|---|
+| Claude Code | `/webapp7:webapp7 설비 점검 웹앱을 만들어 줘` |
+| Codex | `$webapp7:webapp7 이 앱의 라우팅을 검토만 하고 고치지는 마` |
+| Antigravity CLI | `/webapp7 열려 있는 탭이 새 판을 알아차리게 해 줘` |
+
+작은 수정에는 [한 쪽](plugins/webapp7/skills/webapp7/SKILL.md)만 읽습니다. 새 앱이면 에이전트가
+[돌아가는 코드](plugins/webapp7/skills/webapp7/references/starter.md)를 가져다 씁니다. 화면 3개짜리 앱의 주요
+파일입니다. [앱 전체](examples/starter/)는 패키지 없이 500줄 안쪽이고, `node build.mjs`에 이어 `node server.mjs`를
+실행하면 3000번 포트에서 돌아갑니다.
+
+## 일곱 가지 규칙
+
+| | 규칙 | 쓰는 사람에게 |
+|---|---|---|
+| 1 | JavaScript는 책임별 모듈로, HTML은 뼈대만 | 고칠 때 적게 바뀐다 |
+| 2 | 스타일은 토큰·기본·부품 층으로 | 어느 화면이나 모양이 같다 |
+| 3 | 화면마다 클래스 하나, 서버 API에 하나 | 새 화면이 옛 화면을 망가뜨리지 않는다 |
+| 4 | 불러오기마다 불러오는 중, 내용, 없음, ‘다시 시도’가 있는 오류 | 빈 화면도, 끝없는 대기 표시도 없다 |
+| 5 | 화면마다 주소 | 링크, 새로고침, 뒤로 가기가 된다 |
+| 6 | 배포가 이미 열려 있는 탭에도 닿는다 | 옛 판에서 일하는 사람도, 글을 잃는 사람도 없다 |
+| 7 | 선택: 아이폰과 안드로이드에 설치 | 홈 화면 아이콘이 새 판을 가리지 않는다 |
+
+규칙은 프로젝트를 따릅니다. 프레임워크가 있으면 에이전트는 그 라우터와 컴포넌트와 스타일을 그대로 두고,
+[프레임워크가 이미 해 주는 것](plugins/webapp7/skills/webapp7/references/frameworks.md)부터 씁니다.
+
+### 열려 있던 탭이 새 판을 받는 방법
+
+```mermaid
+flowchart TD
+    A[다른 화면을 연다] --> B[화면의 자료를 부르면서 서버의 판도 묻는다]
+    B -- 다른 판이고 저장 중이 아님 --> C[가려던 주소를 페이지로 연다]
+    B -- 같은 판, 0.3초 안에 답 없음, 또는 저장 중 --> D[화면을 보여 주고 다음 이동에서 다시 묻는다]
+    C --> E[쓰던 글을 제자리에 돌려놓는다]
 ```
-<!-- md-viz:end:repo-tree -->
 
-## 🧬 출처 및 라이선스
+옛 판도 다른 판이므로 되돌리기도 똑같이 닿습니다. 알림 띠도, 강제 새로고침도, ‘F5를 눌러 주세요’도 없습니다.
+[확인 목록](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks)에 자기 앱에서 손으로
+해 보는 방법이 있습니다.
 
-기본 6원칙(1–6)은 [Technoetic/agentic-vault](https://github.com/Technoetic/agentic-vault) (`v0.56.0`, MIT)의
-`docs/webapp-principles.md`를 독립 설치용으로 옮겼습니다. 제7원칙은 v0.3.0에 추가했고 v0.4.0에서 이름을
-`webapp7`으로 바꿨습니다. 시각 자산은 [md-viz](https://github.com/Technoetic/md-viz) (MIT)와 저장소 자체 Python 표준 라이브러리
+## 측정 결과
 
-스크립트로 생성했습니다. [MIT 라이선스](LICENSE)로 배포됩니다.
+심사자가 1점부터 5점까지 매긴 점수입니다.
+
+<!-- numbers: scores -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/art/scores-dark.ko.svg">
+  <img src="docs/art/scores-light.ko.svg" width="560" alt="심사자 12명의 점수, webapp7 있음 / 없음: 문제 상황에 강함 4.48 / 3.88; 고치고 더하기 쉬움 4.45 / 3.86; 요구를 지킴 4.66 / 4.65; 읽기 쉬움 4.19 / 4.23; 크기에 맞게 단순함 3.78 / 4.41; 종합 4.35 / 4.10.">
+</picture>
+
+종합은 webapp7 쪽이 0.12–0.36점 앞서고, ‘크기에 맞게 단순함’은 0.51–0.75점 뒤집니다.
+둘 다 심사자 12명의 95% 구간입니다.
+<!-- /numbers -->
+
+맨 위 표에 없는 측정값입니다.
+
+<!-- numbers: full -->
+| 앱 12개, 같은 에이전트 | webapp7 있음 | 없음 |
+|---|---:|---:|
+| 없는 주소는 상태 404로 답함 | **6/6** | 0/6 |
+| 페이지에 `ETag`가 있음 | **6/6** | 0/6 |
+| 배포한 뒤에도 이전 판의 파일이 남음 | **6/6** | 3/6 |
+| 5 MB짜리 요청을 413으로 거절함 | **6/6** | 5/6 |
+| 스스로 돌리는 검사가 딸려 있음 | **6/6** | 2/6 |
+| 버전 응답이 3초 걸릴 때 가장 느린 화면 이동 | 0.33초 | 묻지 않음 |
+| 작은 앱: 시간, 토큰값(정가) | 5.0–5.7분, $0.72–0.79 | 3.3–3.4분, $0.79–0.86 |
+| 작은 앱: 시험을 뺀 코드 줄 수 | 499–526 | 473–565 |
+| 큰 앱: 시간, 토큰값(정가) | 9.1–14.9분, $1.44–1.69 | 7.5–8.4분, $1.37–1.77 |
+| 큰 앱: 시험을 뺀 코드 줄 수 | 922–1,077 | 1,022–1,161 |
+<!-- /numbers -->
+
+스킬이 있든 없든 모든 앱이 화면마다 주소로 바로 열렸고, 늦게 온 답을 버렸고, 두 번 눌러도 한 번만 저장했고, 없는
+파일에 404로 답했고, 서버를 다시 띄워도 저장한 내용이 남았습니다.
+
+**이 수치로 알 수 없는 것.** 앱 12개, 모델 하나(Claude Opus 5.6), 언어 하나, 프레임워크 없음입니다. 심사자는 사람이
+아니라 같은 모델의 다른 세션이고, 12개 가운데 10개는 맡은 앱 넷 중 둘이 닮은 것을 알아보았습니다. 첫 시도는 우리가 정한
+단순함 기준에 못 미쳐 안내서를 줄였습니다. [두 번의 시도와 알고 있는 약점 전부(영문)](evals/README.md).
+
+## 배포하기 전에 확인하기
+
+[`cachekit`](cachekit/README.md)은 배포 절차에 넣는 별도 프로그램입니다(설명서는 영문). 지금 쓰는 판과 다음 판을 시험
+서버에서 비교한 뒤, 실제 브라우저에서 탭을 열어 둔 채 배포와 되돌리기를 그대로 해 봅니다. 열린 탭이 바뀌는지, 쓰던
+글이 남는지, 진행 중인 저장이 끝나는지 봅니다. 답은 종료 코드 0 또는 막힌 까닭입니다.
+
+```yaml
+- uses: Technoetic/webapp7@v0.7.0
+  with:
+    before: before.json
+    after: after.json
+    rollback: http://127.0.0.1:4103
+```
+
+Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하나가 필요합니다. GitHub Actions의 실행기에는
+모두 들어 있습니다. 예제 앱으로 만든 앱은 고치지 않고 통과합니다.
+
+## 다른 것이 나은 때
+
+| 하려는 일 | 더 나은 것 |
+|---|---|
+| SvelteKit, Nuxt, Next.js의 갱신 | 이미 있는 기능을 켭니다. [정리한 글](plugins/webapp7/skills/webapp7/references/frameworks.md)에 설정 이름과 남는 빈틈이 있습니다 |
+| Vercel·Netlify에서 열린 탭이 쓰는 옛 파일 보존 | 그곳의 skew protection(Vercel은 유료 요금제). 규칙 6과 함께 씁니다 |
+| 네트워크 없이 쓰는 앱 | [Workbox](https://developer.chrome.com/docs/workbox)나 번들러의 PWA 플러그인. 규칙 7로 확인합니다 |
+| 보기 좋은 디자인 | 디자인 스킬. webapp7은 취향을 다루지 않습니다 |
+| 브라우저에서 하는 일반 시험 | [Playwright](https://playwright.dev/). `cachekit`은 배포만 압니다 |
+
+## 한계와 안전
+
+- 스킬은 조언입니다. 에이전트가 규칙을 빠뜨릴 수 있으니 확인 목록을 돌리게 하고 보고를 읽으세요.
+- 예제 앱으로 만든 앱은 Chrome·Edge 123, Firefox 124, Safari 17.5부터 제대로 돌아갑니다.
+- 프레임워크와 호스팅에 관한 글은 2026-12-23에 확인한 것이고, 시간이 지나면 낡습니다.
+- `cachekit`은 다른 지역의 CDN, 휴대전화, 로그인한 세션을 보지 못합니다. 앱의 코드를 실행하므로 믿는 코드에만
+  쓰세요. [자세히(영문)](SECURITY.md)
+
+## 개발
+
+```sh
+python -m unittest discover -s tests       # 안내서, 플러그인, cachekit, 문서
+node --test tests/*.test.mjs               # 예제 앱, 이동, 저장소, 서비스 워커
+python tools/planted_faults.py             # 일부러 망가뜨려 본다. 시험이 알아차리는가?
+python evals/summarize.py --check          # evals/results.json은 원자료에서 나온다
+python tools/show_results.py --check       # 이 쪽의 수치는 evals/results.json에서 나온다
+```
+
+CI가 시험을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로, 일부러 망가뜨려 보는 시험을 Linux에서, 배포
+시험을 Chrome·Edge·Firefox·Safari에서 돌립니다. [기여 방법(영문)](CONTRIBUTING.md) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
+
+| 폴더 | 내용 |
+|---|---|
+| [`plugins/webapp7`](plugins/webapp7/) | 플러그인. 세 에이전트가 같은 폴더를 씁니다 |
+| [`examples/starter`](examples/starter/) | 안내서에 나오는 예제 앱 |
+| [`cachekit`](cachekit/) | 배포 확인 프로그램 |
+| [`evals`](evals/) | 비교 자료: 요구서, 프로그램, 원자료 |
+
+`tools/build_cache_release.py`로 만든 배포 파일은 어느 컴퓨터에서나 바이트까지 같습니다. 내려받은 파일은
+`gh release verify-asset v0.7.0 파일 --repo Technoetic/webapp7`과
+`gh attestation verify 파일 --repo Technoetic/webapp7`로 확인합니다.
+
+## 출처와 라이선스
+
+규칙 1–6은 [Technoetic/agentic-vault](https://github.com/Technoetic/agentic-vault) v0.56.0(MIT)에서 왔습니다. 규칙 7은
+v0.3.0에서 더했고, webapp7이라는 이름은 v0.4.0부터입니다. [MIT](LICENSE).
