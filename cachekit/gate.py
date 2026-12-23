@@ -27,6 +27,14 @@ def verify(before, after, rollback, *, browser="auto", http_only=False, sample=F
     return {**report, **rehearse(before, after, back, snapshots, browser, sample), "status": "passed"}
 
 
+def line(report, out):
+    """The report as JSON. A program gets ASCII, a terminal gets every letter that it can show."""
+    if not out.isatty():
+        return json.dumps(report, ensure_ascii=True)
+    return "".join(char if char.isprintable() and char.encode(out.encoding, "ignore") else json.dumps(char)[1:-1]
+                   for char in json.dumps(report, ensure_ascii=False))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="mode", required=True)
@@ -71,7 +79,7 @@ def main(argv=None):
         result.update({key: value for key, value in (("side", error.side), ("path", error.path)) if value}, **error.details)
     except (OSError, ValueError, RecursionError) as error:
         result.update(status="blocked", reason="invalid_input_or_environment", message=str(error)[:300])
-    print(json.dumps(result, ensure_ascii=True))
+    print(line(result, sys.stdout))
     return 1 if result["status"] == "blocked" else 0
 
 

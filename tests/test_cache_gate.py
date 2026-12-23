@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from cachekit import demo, gate, rehearsal
 from cachekit.policy import Blocked, Response
@@ -447,6 +447,35 @@ class CommandLine(Fixture):
             self.assertNotIn("never-print-this", json.dumps(report))
             code, report = cli("audit", before.with_name("missing.json"))
             self.assertEqual((code, report["reason"], report["releaseAllowed"]), (1, "invalid_plan_file", False))
+
+    def test_a_wrong_field_is_named(self):
+        with self.deployed() as (before, after, back):
+            plan = json.loads(after.read_text(encoding="utf-8"))
+            for change, reason, side, fields in [({"api": ["never-print-this"]}, "invalid_plan_fields", "after", ["api"]),
+                                                 ({"live": []}, "incompatible_plans", None, ["live"])]:
+                after.write_text(json.dumps({**plan, **change}), encoding="utf-8")
+                code, report = cli("verify", before, after, "--rollback", back)
+                self.assertEqual((code, report["reason"], report.get("side"), report["fields"]), (1, reason, side, fields))
+                self.assertNotIn("never-print-this", json.dumps(report))
+
+    def test_a_terminal_shows_letters_and_a_program_gets_ascii(self):
+        class Terminal(io.StringIO):
+            encoding = "utf-8"
+            isatty = Mock(return_value=True)
+
+        printed = []
+        for out in (io.StringIO(), Terminal()):
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(gate.main(["pin", "없는 파일.json", "--root", ".", "--out", "out.json"]), 1)
+            printed.append(out.getvalue())
+        self.assertEqual(json.loads(printed[0]), json.loads(printed[1]))
+        self.assertEqual([text.isascii() for text in printed], [True, False])
+        self.assertIn("없는 파일.json", printed[1])
+        odd = {"fields": ["한\x9b\u202e\ud800é\n\"\\"]}  # Control characters would change the terminal.
+        for encoding, last in (("utf-8", "é"), ("cp949", r"\u00e9")):  # A Korean Windows may use cp949, which has no é.
+            with patch.object(Terminal, "encoding", encoding):
+                self.assertEqual(gate.line(odd, Terminal()), r'{"fields": ["한\u009b\u202e\ud800' + last + r'\n\"\\"]}')
+                self.assertEqual(json.loads(gate.line(odd, Terminal())), odd)
 
     def test_wrong_use_is_not_a_result(self):
         for arguments in [("verify", "a.json", "b.json"), ("verify", "--http-only", "a.json", "b.json", "--rollback", "http://localhost"),
