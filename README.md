@@ -130,9 +130,9 @@ What the program and the clock said, beside the table at the top:
 Every app, with or without the skill, opened each screen by its address, dropped late answers, saved once on
 a double click, answered 404 for missing files, and kept saved data over a restart.
 
-**What this does not show.** Twelve apps, one model (Claude Opus 5.6), one language, no framework. The
-reviewers were sessions of the same model, not people. The first try of this version failed our own limit for
-simplicity and led to a shorter guide. [Both tries, the version before, and every weakness we know](evals/README.md).
+**What this does not show.** Twelve apps, one model (Claude Opus 5.6), one language, no framework. The reviewers
+were sessions of the same model, not people. Ten of the twelve saw that two of their four apps were alike. The first
+try missed our own limit for simplicity, so the guide became shorter. [Both tries and every weakness we know](evals/README.md).
 
 ## Check a deployment before it goes live
 
@@ -165,7 +165,7 @@ Apps made with the starter pass without changes.
 ## Limits and safety
 
 - A skill is advice. The agent can still overlook a rule, so let it run the acceptance checks and read its report.
-- Apps made from the starter need Chrome or Edge 116, Firefox 124 or Safari 17.4, or newer.
+- Apps made from the starter need Chrome or Edge 123, Firefox 124 or Safari 17.5, or newer.
 - Notes on frameworks and hosts were checked on 2026-12-23 and will age.
 - `cachekit` cannot see a CDN in other places, phones, or a signed-in session. It starts code of your app, so
   run it only with code you trust. [More](SECURITY.md)

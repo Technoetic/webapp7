@@ -23,7 +23,7 @@ You need Python 3.11 and Node.js 22 or newer, and no packages.
 ```sh
 python -m unittest discover -s tests
 node --test tests/*.test.mjs
-python tools/planted_faults.py             # about five minutes: 150 small faults, one at a time
+python tools/planted_faults.py             # about five minutes: small faults, one at a time
 ```
 
 If you fix a mistake that the tests did not notice, add it to `tests/planted_faults.json`: the file, the text in it,

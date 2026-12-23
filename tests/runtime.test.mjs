@@ -126,6 +126,14 @@ test('failed migrations and account changes never overwrite the prior value', as
   assert.equal(base.storage.data.size, 2);
 });
 
+test('the first value can come from `change` alone', async () => {
+  const { initial, ...base } = records();
+  await assert.rejects(localRecord(base), /Lossless/);
+  assert.equal(base.storage.data.size, 0);
+  assert.deepEqual(await localRecord({ ...base, change: (old = {}) => ({ ...old, theme: 'dark' }) }), { theme: 'dark' });
+  assert.deepEqual(await localRecord(base), { theme: 'dark' });
+});
+
 test('the first value is a copy, so one account never finds what another one added', async () => {
   const base = { ...records(), initial: { recent: [] } };
   const add = row => { row.recent.push('an order of A'); return row; };

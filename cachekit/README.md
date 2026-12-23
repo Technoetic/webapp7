@@ -78,7 +78,7 @@ no browser) and `demo` never say that.
 | Field | Meaning |
 |---|---|
 | `origin` | Address of the test server: HTTPS, or HTTP on this computer |
-| `entry`, `target` | Two screens with different text. Each needs a link to the other |
+| `entry`, `target` | Two screens that each show some text of their own, in both builds. Each needs a link to the other |
 | `version` | Default `/version.json` with the key `buildId`. Elsewhere: `{ "path": "/_app/version.json", "key": "version" }`. The build has to write this file even if the app never asks for it |
 | `build` | Default: read from the version file in the build folder |
 | `assets` | Default: every `.js`, `.mjs` and `.css` file in the build folder, at most 1,000 |
@@ -148,8 +148,9 @@ The report names the reason, the server (`side`) and the address (`path`).
 | Reason | Look at |
 |---|---|
 | `revalidation_required`, `positive_cache_lifetime`, `stale_policy` | The `Cache-Control` of the page or the version file, also the headers of your CDN |
+| `invalid_cache_directives` | Two values in `Cache-Control` that contradict each other, often one from the app and one from the web server |
 | `missing_asset_policy` | A script or style sheet whose `Cache-Control` has neither `no-cache`, `no-store` nor `max-age` |
-| `unversioned_asset` | A file that may be cached although its name stays the same. Add a hash to the name. `no-cache` with an `ETag` is enough only for a file that never changes |
+| `unversioned_asset` | A file that may be cached although its name stays the same. Add a hash to the name. `no-cache` with an `ETag` is enough only for a file that never changes. If it is left over from an older build than these two, take it out of the folder that `pin` reads |
 | `reused_asset_url` | The same address has other bytes in the next build. Add a hash to the name |
 | `undeclared_asset` | The page names a script or style sheet that is not in the build folder, or not in `assets` |
 | `previous_asset_missing` | The deployment removes the files of the build before. Open tabs still need them |
@@ -166,13 +167,21 @@ The report names the reason, the server (`side`) and the address (`path`).
 Most other reasons name a field of the plan or something it does not support: a `<base>` element, a page that names
 no script file, scripts or style sheets from another address, compressed answers although none were asked for.
 
+`unlisted` in the report names addresses that got a 404 in the browser because the plan does not mention them, such as
+pictures, fonts or data outside of `live`. Most apps do well without them during the check.
+
 ## What it cannot see
 
 - Caches of a CDN in other places, phones, installed apps, other browsers than the one you ran.
 - Anything behind a sign-in. It sends no cookies and no passwords, and it leaves out `Set-Cookie`.
-- Streams: live data over WebSocket or server-sent events is not passed on.
+- Streams: live data over WebSocket or server-sent events is not passed on. The browser gets an error instead, also if
+  an answer from `live` takes more than ten seconds or is larger than 8 MiB.
 - More than two screens and one form per run. Run it again with other plans.
 - What comes later: it looks for typed text after one change of the screen, not after the second.
+- Whether a question comes in time: an app that asks before the page is left passes, even if its own screen has
+  dropped the typed text by then.
+- A save that the app gives up, if its code took its own reference to `fetch` when it was loaded.
+- What a text says. An error message counts as a text of its own.
 - Compressed answers. It asks for plain ones, so an old `.gz` file beside a new script goes unnoticed.
 - Links inside a web component with a shadow root. The two screens need a link outside of it.
 

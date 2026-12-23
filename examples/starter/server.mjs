@@ -42,7 +42,7 @@ async function api(request, response, url) {
   if (name !== 'tickets' || !ticket) return sendJson(response, 404, { error: 'Not found' });
   if (request.method === 'GET' && !field) return sendJson(response, 200, ticket);
   if (request.method === 'PUT' && field === 'note') {
-    const { note } = await readJson(request);
+    const { note } = (await readJson(request)) ?? {}; // null is JSON as well
     if (typeof note !== 'string') return sendJson(response, 400, { error: 'A note is required' });
     ticket.note = note;
     fs.writeFileSync(DATA + '.new', JSON.stringify(tickets, null, 2) + '\n');

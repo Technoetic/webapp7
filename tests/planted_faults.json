@@ -304,8 +304,43 @@
   "id": "p44",
   "file": "cachekit/policy.py",
   "what": "Three of a hundred builds of Next.js are refused",
-  "old": "re.compile(r\"(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\")",
-  "new": "re.compile(r\"(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\")"
+  "old": "or re.search(\"/_next/static/[A-Za-z0-9_-]{21}/\", path)",
+  "new": "or False"
+ },
+ {
+  "id": "p45",
+  "file": "cachekit/policy.py",
+  "what": "The folder InventoryManagement counts as a hash",
+  "old": "r\"(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\"",
+  "new": "r\"(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}\""
+ },
+ {
+  "id": "p46",
+  "file": "cachekit/policy.py",
+  "what": "A folder [id] of Next.js is not asked for as browsers do",
+  "old": "path.replace(\"[\", \"%5B\").replace(\"]\", \"%5D\"), headers",
+  "new": "path, headers"
+ },
+ {
+  "id": "p47",
+  "file": "cachekit/policy.py",
+  "what": "In an app without a build ID an old ETag may bring the old page back",
+  "old": "            require(references(checked, path) == references(right, path), \"old_validator_response\", path)\n",
+  "new": ""
+ },
+ {
+  "id": "p48",
+  "file": "cachekit/policy.py",
+  "what": "A server that looks at Accept finds none",
+  "old": "\"Accept\": \"*/*\", ",
+  "new": ""
+ },
+ {
+  "id": "p49",
+  "file": "cachekit/policy.py",
+  "what": "A plan that also names the files of the old build is refused",
+  "old": "plan[\"build\"], other or plan[\"build\"])",
+  "new": "plan[\"build\"])"
  },
  {
   "id": "n01",
@@ -602,6 +637,34 @@
   "new": "self.rfile.read(min(int(length), 1024 * 1024))"
  },
  {
+  "id": "r30",
+  "file": "cachekit/rehearsal.py",
+  "what": "An app that writes the time behind the address of the version file is refused",
+  "old": "if name == self.version:",
+  "new": "if path == self.version:"
+ },
+ {
+  "id": "r31",
+  "file": "cachekit/rehearsal.py",
+  "what": "A stream holds up every screen",
+  "old": "            if answer.headers.get_content_type() == \"text/event-stream\":\n                return Response(502, MISSING.headers, b\"Streams are not passed on\")\n",
+  "new": ""
+ },
+ {
+  "id": "r32",
+  "file": "cachekit/rehearsal.py",
+  "what": "An answer without an end holds up the end of the run",
+  "old": " and time.monotonic() < end, \"endless_answer\"",
+  "new": ", \"endless_answer\""
+ },
+ {
+  "id": "r33",
+  "file": "cachekit/rehearsal.py",
+  "what": "An answer of any size is passed on",
+  "old": "len(body) <= MAX_FILE and ",
+  "new": ""
+ },
+ {
   "id": "r29",
   "file": "cachekit/webdriver.mjs",
   "what": "A missing driver looks like a crash",
@@ -731,8 +794,15 @@
   "id": "s09",
   "file": "cachekit/runtime/storage.mjs",
   "what": "A first value that JSON cannot hold is changed silently",
-  "old": "    if (old === null) requireJSON(initial);\n",
+  "old": "    if (old === null && initial !== undefined) requireJSON(initial); // `change` can make the first value on its own.\n",
   "new": ""
+ },
+ {
+  "id": "s10",
+  "file": "cachekit/runtime/storage.mjs",
+  "what": "A first value that comes from `change` alone is refused",
+  "old": "if (old === null && initial !== undefined) requireJSON",
+  "new": "if (old === null) requireJSON"
  },
  {
   "id": "w01",
@@ -936,6 +1006,34 @@
   "what": "A step that went wrong is not named",
   "old": "if isinstance(value, dict) and \"error\" in value:",
   "new": "if False:"
+ },
+ {
+  "id": "m08",
+  "file": "evals/summarize.py",
+  "what": "A lost question for the version counts as an app that never asks",
+  "old": "    network[\"version_request\"]  # If this step was lost, slow_version says that the app never asks.\n",
+  "new": ""
+ },
+ {
+  "id": "m09",
+  "file": "evals/measure.py",
+  "what": "An app that did not start is not tried once more",
+  "old": "return [\"fatal\"] if \"fatal\" in answer else [",
+  "new": "return ["
+ },
+ {
+  "id": "m10",
+  "file": "evals/measure.py",
+  "what": "An app that did not start is measured all the same",
+  "old": "answers[line.split()[0]] = {\"name\": line.split()[0], \"fatal\": line.strip()}",
+  "new": "pass"
+ },
+ {
+  "id": "m11",
+  "file": "evals/summarize.py",
+  "what": "A lost look at the typed text counts as kept",
+  "old": "part[key][\"kept\"] for part",
+  "new": "part.get(key).get(\"kept\", True) for part"
  },
  {
   "id": "k01",
@@ -1162,11 +1260,25 @@
   "new": "await reload;"
  },
  {
+  "id": "a16",
+  "file": "examples/starter/server.mjs",
+  "what": "A body that says null is an error of the server",
+  "old": "(await readJson(request)) ?? {}",
+  "new": "await readJson(request)"
+ },
+ {
+  "id": "a17",
+  "file": "examples/starter/server.mjs",
+  "what": "An unexpected error is never answered",
+  "old": "    if (!response.headersSent) sendJson(",
+  "new": "    if (error.status) sendJson("
+ },
+ {
   "id": "i01",
   "file": "plugins/webapp7/.codex-plugin/plugin.json",
   "what": "Codex gets another version number",
   "old": "\"version\": \"0.7.0\"",
-  "new": "\"version\": \"0.7.1\""
+  "new": "\"version\": \"0.0.1\""
  },
  {
   "id": "i02",

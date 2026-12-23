@@ -9,6 +9,7 @@ const milliseconds = {};
 const tabs = [];
 const own = {}; // address: the lines of text that only this screen shows in the first build
 const later = {}; // address: all lines of this screen in the next build
+const usual = {}; // address: how long this screen takes to open
 let step = 'opens';
 let failed = null;
 let because = null;
@@ -115,7 +116,7 @@ async function go(tab, path, limit = 8000) {
 // Changes the screen while the version file does not answer as usual.
 async function goDuring(version, path, name, extra) {
   const before = (await stage(main, { version })).log.length;
-  milliseconds[name] = await go(main, path, milliseconds.usual + extra);
+  milliseconds[name] = await go(main, path, usual[path] + extra);
   const { log } = await stage(main);
   return log.slice(before).some(request => request.kind === 'version') || 'not covered';
 }
@@ -151,16 +152,17 @@ const asked = tab => tab.evaluate(() => sessionStorage.getItem('webapp7:asked') 
 // Remembers in the page that it gives up the save. The local server would not notice: the browser keeps the connection.
 const watchSave = tab => tab.evaluate(address => {
   const giveUp = (url, from) => { if (new URL(url?.url ?? url, from).href === address) window.webapp7GaveUp = true; };
+  const reads = method => /^(get|head)$/i.test(method); // The app may stop reading from the same address.
   const { fetch: send, XMLHttpRequest: { prototype: request } } = window;
   window.fetch = (...call) => {
     const [answer, from] = [send(...call), location.href];
-    answer.catch(() => giveUp(call[0], from));
+    if (!reads(call[1]?.method ?? call[0]?.method ?? 'GET')) answer.catch(() => giveUp(call[0], from));
     return answer;
   };
   const start = request.open;
   request.open = function (method, url, ...rest) {
     const from = location.href;
-    this.addEventListener('loadend', () => { if (!this.status) giveUp(url, from); });
+    if (!reads(method)) this.addEventListener('loadend', () => { if (!this.status) giveUp(url, from); });
     return start.call(this, method, url, ...rest);
   };
 }, cfg.base + cfg.save.request);
@@ -235,8 +237,8 @@ try {
     for (const path of [entry, target]) own[path] = own[path].filter(line => !both.includes(line));
     ensure(own[entry].length + own[target].length, 'the screens at ' + entry + ' and ' + target + ' show the same text');
     await go(main, entry);
-    milliseconds.usual = await go(main, target);
-    await go(main, entry);
+    for (const path of [target, entry]) usual[path] = await go(main, path);
+    milliseconds.usual = Math.max(usual[target], usual[entry]);
   });
   await check('version_fails', () => goDuring('fail', target, 'versionFails', 2000));
   await check('version_late', async () => {

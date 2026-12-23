@@ -250,7 +250,7 @@ class Behaviour(unittest.TestCase):
         before = self.ask("GET", "/api/tickets/T-1")[2]
         for method, path, body, status in [
             ("PUT", "/api/tickets/T-1/note", json.dumps({"note": "x" * 200_000}), 413), ("PUT", "/api/tickets/T-1/note", "{", 400),
-            ("PUT", "/api/tickets/T-1/note", '{"note": 5}', 400), ("PUT", "/api/tickets/T-1/note", "{}", 400),
+            ("PUT", "/api/tickets/T-1/note", '{"note": 5}', 400), ("PUT", "/api/tickets/T-1/note", "{}", 400), ("PUT", "/api/tickets/T-1/note", "null", 400),
             ("PUT", "/api/tickets/none/note", '{"note": "x"}', 404), ("DELETE", "/api/tickets/T-1", None, 405), ("POST", "/api/tickets/T-1/note", "{}", 405),
         ]:
             with self.subTest(f"{method} {path} {(body or '')[:20]}"):
@@ -260,6 +260,16 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(self.ask("PUT", "/api/tickets/T-1/note", '{"note": "a line"}')[0], 200)
         self.assertEqual(json.loads(self.ask("GET", "/api/tickets/T-1")[2])["note"], "a line")
         self.assertEqual(json.loads((self.app / "data/tickets.json").read_text(encoding="utf-8"))[0]["note"], "a line")
+
+    def test_an_error_of_the_server_is_an_answer_too(self):
+        folder = self.app / "data"
+        away = folder.rename(self.app / "away")
+        try:
+            status, headers, _ = self.ask("PUT", "/api/tickets/T-2/note", '{"note": "a line"}')
+            self.assertEqual((status, headers["Content-Type"]), (500, "application/json"))
+        finally:
+            away.rename(folder)
+        self.assertEqual(self.ask("GET", "/summary")[0], 200)
 
     def test_every_change_is_a_new_build(self):
         style = self.app / "src/css/base.css"

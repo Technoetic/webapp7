@@ -27,6 +27,14 @@ PLAN = {
     "draft": {"page": "/tickets/T-1", "field": "textarea"},
     "save": {"button": "form button", "request": "/api/tickets/T-1/note", "answer": {"id": "T-1"}},
 }
+# A healthy app that is harder to judge: a slow start page, the time behind the address of the version file, and a
+# question to the address of the save that is given up when the screen is left. (file, text in it, text that replaces it)
+HARDER = [
+    ("server.mjs", "name === 'tickets' && !id) {\n", "name === 'tickets' && !id) {\n    await new Promise(done => setTimeout(done, 1500));\n"),
+    ("src/js/update.js", "fetch('/version.json',", "fetch('/version.json?t=' + Date.now(),"),
+    ("src/js/screens/ticket.js", "  load(signal) {\n",
+     "  load(signal) {\n    signal.addEventListener('abort', () => fetch('/api/tickets/' + this.id + '/note', { signal }).catch(() => {}));\n"),
+]
 # name: (reason in the report, server that it belongs to, file, text in it, text that replaces it)
 FAULTS = {
     "the page may be used without asking": ("positive_cache_lifetime", "before", "static.mjs", ": 'no-cache'", ": 'max-age=600'"),
@@ -48,14 +56,13 @@ def free_ports(count):
 
 
 @contextmanager
-def deployments(fault=None, drop=()):
+def deployments(changes=(), drop=()):
     """Folders and addresses of three servers: the live build, the next one, and the old one after a rollback."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         folder = Path(folder)
         app = folder / "app"
         shutil.copytree(STARTER, app, ignore=shutil.ignore_patterns("dist"))
-        if fault:
-            file, old, new = fault
+        for file, old, new in changes:
             text = (app / file).read_text(encoding="utf-8")
             assert text.count(old) == 1, (file, old)
             (app / file).write_text(text.replace(old, new), encoding="utf-8")
@@ -90,9 +97,9 @@ def gate(*arguments):
     return done.returncode, json.loads(done.stdout)
 
 
-def verify(fault=None, drop=(), plan=PLAN):
+def verify(changes=(), drop=(), plan=PLAN):
     """Pin both builds from their folders and run the gate as a user would."""
-    with deployments(fault, drop) as (folder, addresses):
+    with deployments(changes, drop) as (folder, addresses):
         for name, address in zip(("before", "after"), addresses):
             (folder / f"{name}.source.json").write_text(json.dumps({**plan, "origin": address}), encoding="utf-8")
             code, report = gate("pin", folder / f"{name}.source.json", "--root", folder / name / "dist", "--out", folder / f"{name}.json")
@@ -112,11 +119,16 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(report["notCovered"], [])
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 
+    def test_a_healthy_app_that_is_harder_to_judge_passes_too(self):
+        code, report = verify(HARDER)
+        self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), report)
+        self.assertGreater(report["milliseconds"]["usual"], 1500)
+
     def test_planted_faults_are_stopped(self):
         with ThreadPoolExecutor(JOBS) as pool:
-            runs = {name: pool.submit(verify, fault[2:]) for name, fault in FAULTS.items()}
-            runs["the next build lacks the old files"] = pool.submit(verify, None, ("after",))
-            runs["the way back lacks the files of the next build"] = pool.submit(verify, None, ("rollback",))
+            runs = {name: pool.submit(verify, [fault[2:]]) for name, fault in FAULTS.items()}
+            runs["the next build lacks the old files"] = pool.submit(verify, (), ("after",))
+            runs["the way back lacks the files of the next build"] = pool.submit(verify, (), ("rollback",))
             wanted = {name: fault[:2] for name, fault in FAULTS.items()}
             wanted["the next build lacks the old files"] = ("previous_asset_missing", "after")
             wanted["the way back lacks the files of the next build"] = ("previous_asset_missing", "rollback")

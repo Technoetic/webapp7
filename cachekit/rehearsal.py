@@ -12,14 +12,18 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 from urllib.parse import unquote, urlsplit
 
-from .policy import MIMES, Blocked, Response, documents, json_object, read_page, references, require, valid_path, version_of
+from .policy import (
+    MAX_FILE, MIMES, Blocked, Response, documents, json_object, read_page, references, require, valid_path, version_of,
+)
 
 HERE = Path(__file__).resolve().parent
 BROWSERS = ("auto", "aside", "chrome", "edge", "firefox", "safari")
 MISSING = Response(404, {"cache-control": "no-store", "content-type": "text/plain"}, b"Missing")
 SLOW = 3.0  # seconds that a late version answer takes
+PATIENCE = 10.0  # seconds that a test server may be silent, and that one of its answers may take
 # A page may do with its own code what it likes, as frameworks and template engines do. Nothing may leave this computer.
 CSP = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"
 HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-security-policy",
@@ -77,13 +81,13 @@ class Stage:
             return Response(200, {"content-type": "application/json", "cache-control": "no-store"},
                             json.dumps(self.save["answer"]).encode("utf-8"))
         files = self.files[state["build"]]
-        if path == self.version:
+        if name == self.version:  # Many apps ask for /version.json?t=<time>.
             entry["kind"] = "version"
             if state["version"] == "fail":
                 return Response(503, MISSING.headers, b"")
             if state["version"] == "late":
                 self.over.wait(SLOW)
-            return files[path]
+            return files[name]
         if path in self.pages:
             # Only this is a visit: not a question for the ETag, and not a page that is fetched in advance.
             if method == "GET" and not headers.get("Sec-Purpose", "").startswith("prefetch"):
@@ -107,13 +111,18 @@ class Stage:
         """Ask the test server of the current build, without cookies."""
         parts = urlsplit(origin)
         kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-        connection = kind(parts.hostname, parts.port, timeout=10)
+        connection = kind(parts.hostname, parts.port, timeout=PATIENCE)
         try:
             passed = {k: headers[k] for k in ("Accept", "If-None-Match", "RSC", "Next-Url", "X-Requested-With") if k in headers}
             connection.request("GET", path, headers={**passed, "Accept-Encoding": "identity"})
             answer = connection.getresponse()
-            body = answer.read(8 * 1024 * 1024)
-            return Response(answer.status, {k.lower(): v for k, v in answer.getheaders()}, body)
+            if answer.headers.get_content_type() == "text/event-stream":
+                return Response(502, MISSING.headers, b"Streams are not passed on")
+            body, end = bytearray(), time.monotonic() + PATIENCE
+            while part := answer.read1(1024 * 1024):  # Closing the local server waits for this thread: no answer may be endless.
+                body += part
+                require(len(body) <= MAX_FILE and time.monotonic() < end, "endless_answer")
+            return Response(answer.status, {k.lower(): v for k, v in answer.getheaders()}, bytes(body))
         except (OSError, http.client.HTTPException, ValueError):
             return Response(502, MISSING.headers, b"The test server does not answer")
         finally:

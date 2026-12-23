@@ -67,6 +67,7 @@ def measured(parts):
     typed = [part[key]["kept"] for part in (basics, deployments) for key in part if key.startswith(("leave_", "deploy_"))]
     update = deployments["update"]["moves"]
     save = deployments["save_and_leave"]
+    network["version_request"]  # If this step was lost, slow_version says that the app never asks.
     return {
         "movesToTheNewBuild": update,
         # A tab that never took the new build cannot return to the old one.

@@ -48,7 +48,7 @@ export async function localRecord({
   return locks.request(name, () => {
     if (active() !== account) throw new Error('Inactive account');
     const old = storage.getItem(name);
-    if (old === null) requireJSON(initial);
+    if (old === null && initial !== undefined) requireJSON(initial); // `change` can make the first value on its own.
     // A copy: the next account must not find in `initial` what this one adds to its record.
     const row = old === null ? { version, value: structuredClone(initial) } : JSON.parse(old);
     requireVersion(row.version);

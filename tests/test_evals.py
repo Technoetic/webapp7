@@ -84,16 +84,21 @@ class EvaluationTests(unittest.TestCase):
             summarize.measured(parts)
         with self.assertRaisesRegex(ValueError, "^r1: the measurement is not complete: no driver$"):
             summarize.measured({**parts, "network": {"name": "r1", "fatal": "no driver"}})
+        with zipfile.ZipFile(ROOT / "evals/raw.zip") as archive:
+            whole = json.loads(archive.read(f"{AGAIN}/measures.json"))["r1"]
+        summarize.measured(whole)
+        for part, step in [("network", "version_request"), ("network", "slow_version"), ("basics", "leave_note"), ("deployments", "deploy_note")]:
+            with self.subTest(step), self.assertRaisesRegex(ValueError, f"^r1: the step {step} ended with an error: gone$"):
+                summarize.measured({**whole, part: {**whole[part], step: {"error": "gone"}}})
 
     def test_a_lost_step_is_tried_once_more(self):
-        """A driver can lose a step when the page changes at that moment. That says nothing about the app."""
+        """A driver can lose a step when the page changes at that moment, and an app can start too slowly. That says nothing about the app."""
         tries = []
 
         class Relay:
-            stdout = ["r1 ready 1\n", "all ready\n"]
-
             def __init__(self, command, **options):
                 tries.append((Path(command[3]).name, *command[4:]))
+                self.stdout = ["r1 failed to start\n" if tries[-1][0] == "network" else "r1 ready 1\n", "all ready\n"]
 
             def __enter__(self):
                 return self
@@ -111,9 +116,12 @@ class EvaluationTests(unittest.TestCase):
             out = Path(folder) / "measures"
             measure.main(["--settings", str(ROOT / "evals/specs/small.json"), "--apps", folder, "--out", str(out), "--names", "r1,r5"])
             found = json.loads((out / "measures.json").read_text(encoding="utf-8"))
-        self.assertEqual(tries, [("basics", "4500", "r1,r5"), ("deployments", "4700", "r1,r5"), ("deployments-2", "5300", "r5"), ("network", "4900", "r1,r5")])
+        self.assertEqual(tries, [("basics", "4500", "r1,r5"), ("deployments", "4700", "r1,r5"), ("deployments-2", "5300", "r5"),
+                                 ("network", "4900", "r1,r5"), ("network-2", "5500", "r1")])
         self.assertEqual(found["r5"]["deployments"], {"name": "r5", "port": 5305, "step": {"ok": True}})
+        self.assertEqual(found["r1"]["network"], {"name": "r1", "port": 5501, "step": {"ok": True}})
         self.assertIn("once more: deployments r5 (step)", said.getvalue())
+        self.assertIn("once more: network r1 (fatal)", said.getvalue())
 
     def test_every_reviewer_read_two_apps_of_each_side(self):
         for name, part in self.results["comparisons"].items():

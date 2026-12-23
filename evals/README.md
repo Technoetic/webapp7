@@ -99,8 +99,11 @@ What the reviewers wrote as the worst point of each app is in `scores.json` of t
 
 - **With webapp7:** many small files and classes for an app of this size. Saving renames a file once and does not
   try again if Windows has it locked for a moment. Except for 404 the screen shows a general text and not the reason
-  that the server gave. In one app the old rows stay in the table when a search fails. Who sends a booking again
-  because the answer was lost can book it twice (r11 and r13, and all three larger apps without the skill).
+  that the server gave. In one app (r3) the old rows stay in the table when a search fails. That comes from the
+  starter app, which still does it. The other five had repaired it. Who sends a booking again because the answer was
+  lost can book it twice (r11 and r13, and all three larger apps without the skill). Three apps answer a wrong
+  method with 404 and not with 405 (r2, r12, r13), and only r12 brings a README. Of the apps without the skill all
+  answer 405, and five bring a README.
 - **Without:** no time limit for requests, so a silent server blocks the save button for good. If a save fails
   after the person has left the screen, nobody is told. The small apps have no tests.
 
@@ -110,6 +113,7 @@ We found three more in the starter app. They are in the text that was measured, 
 - If the browser refuses `sessionStorage`, a ticket cannot be opened or saved.
 - It needs `AbortSignal.any`: Chrome or Edge 116, Firefox 124, Safari 17.4. The guide says that a browser without the
   Navigation API loads each link as a page. One that is older than these shows “The server does not answer” instead.
+  Its colours also need `light-dark()`: Chrome or Edge 123, Safari 17.5.
 
 ## What this does not show
 
@@ -119,9 +123,10 @@ We found three more in the starter app. They are in the text that was measured, 
 - **We knew the requests.** The guide was improved between the tries with the results at hand. Other requests can
   come out differently.
 - **The browser sees what we thought of.** The questions of `probe.js` come from the rules of this skill, and that
-  favours it. What the apps without it do well in other ways would not be noticed, except by the reviewers.
-- **Reviewers can guess.** They did not know which apps had the skill, but some noticed that two of their four apps
-  were built alike.
+  favours it. What the apps without it do well in other ways would not be noticed, except by the reviewers. Their
+  question behind “Handles trouble” names slow answers, leaving during a save and new versions, which favours it too.
+- **Reviewers can guess.** They did not know which apps had the skill, but in each try ten of the twelve wrote that
+  the two apps with it were built alike.
 - **Scores move by themselves.** The apps without the skill got 3.90 to 4.13 points overall in the different rounds.
 - Four answers of reviewers had no scores in them, two in each try. We asked for those again in a new session. In
   the first try all six reviews of the small app had been started over before, for the same reason. Nobody had looked

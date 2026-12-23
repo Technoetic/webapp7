@@ -1,7 +1,9 @@
 """The local server of the rehearsal and the command line. Only a complete run of `verify` may allow a release."""
 import contextlib
 import http.client
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -111,15 +113,23 @@ class Server(Fixture):
         self.assertEqual(stage.state, {"build": "A", "version": "ok", "page": "ok", "save": "ok"})
 
     def test_the_version_file_fails_or_is_late(self):
-        stage = self.stage()
-        with rehearsal.serve(stage.answer, stage.switch) as (origin, _), patch.object(stage.over, "wait") as wait:
-            stage.switch({"version": "fail"})
-            self.assertEqual(ask(origin, "/version.json")[0], 503)
-            stage.switch({"version": "late"})
-            self.assertEqual(ask(origin, "/orders")[0], 200)
-            wait.assert_not_called()
-            self.assertEqual(ask(origin, "/version.json")[0], 200)
-            wait.assert_called_once_with(3.0)
+        """Many apps write the time behind its address, to get past caches."""
+        for address in ("/version.json", "/version.json?t=1798000000000"):
+            stage = self.stage()
+            with self.subTest(address), rehearsal.serve(stage.answer, stage.switch) as (origin, _), patch.object(stage.over, "wait") as wait:
+                for build in "ABR":
+                    stage.switch({"build": build})
+                    self.assertEqual(json.loads(ask(origin, address)[2]), {"buildId": "A" if build == "R" else build})
+                stage.switch({"version": "fail"})
+                self.assertEqual(ask(origin, address)[0], 503)
+                stage.switch({"version": "late"})
+                self.assertEqual(ask(origin, "/orders")[0], 200)
+                wait.assert_not_called()
+                self.assertEqual(ask(origin, address)[0], 200)
+                wait.assert_called_once_with(3.0)
+                self.assertEqual(ask(origin, address.replace(".json", ".jsonx"))[0], 404)
+                self.assertEqual([e["kind"] for e in stage.log], ["version"] * 4 + ["page", "version", "other"])
+                self.assertEqual(stage.unlisted, {"/version.jsonx"})
 
     def test_a_save_is_answered_from_the_plan_and_nothing_is_written(self):
         self.a["save"] = {"button": "button", "request": "/api/note", "answer": {"id": 7}}
@@ -198,6 +208,46 @@ class Server(Fixture):
             self.assertEqual(headers["Accept"], "application/json")
             self.assertNotIn("secret", str(headers))
         self.assertEqual(self.stage().answer(type("Request", (), {"headers": {}}), "GET", "/api/orders?q=1").status, 502)
+
+    def test_no_answer_of_a_test_server_is_endless(self):
+        """The end of a run waits for all answers. So a stream is refused, and everything else has to end in time."""
+        def chunk(part):
+            return b"%x\r\n%s\r\n" % (len(part), part)
+
+        large, silent = b"x" * 3_000_000, (502, b"The test server does not answer")
+        answers = {  # address: headers, parts, what the browser gets
+            "/api/events": ("Content-Type: text/event-stream; charset=utf-8\r\nConnection: close", itertools.repeat(b"data: 1\n\n", 100), (502, b"Streams are not passed on")),
+            "/api/lines": ("Content-Type: application/x-ndjson\r\nConnection: close", itertools.repeat(b"{}\n", 100), silent),
+            "/api/too-large": ("Content-Length: 8400000", [b"x" * 8_400_000], silent),
+            "/api/cut": ("Transfer-Encoding: chunked\r\nConnection: close", [chunk(b"one"), b"9\r\ntwo"], silent),
+            "/api/parts": ("Transfer-Encoding: chunked", [chunk(b"one"), chunk(b"two"), b"0\r\n\r\n"], (200, b"onetwo")),
+            "/api/large": ("Content-Length: 3000000", [large], (200, large)),
+            "/api/old": ("Connection: close", [b"one", b"two"], (200, b"onetwo")),
+        }
+
+        class Live(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"  # The connection stays open, also after a complete answer.
+
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                headers, parts, _ = answers[self.path]
+                self.close_connection = "close" in headers
+                with contextlib.suppress(OSError):  # The other side has seen enough.
+                    self.wfile.write(f"HTTP/1.1 200 OK\r\n{headers}\r\n\r\n".encode())
+                    for part in parts:
+                        self.wfile.write(part)
+                        time.sleep(0.05)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Live) as live, patch.object(rehearsal, "PATIENCE", 1.5):
+            threading.Thread(target=live.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+            stage = self.stage(A=f"http://127.0.0.1:{live.server_port}")
+            with rehearsal.serve(stage.answer, stage.switch) as (origin, _):
+                for address, (_, _, wanted) in answers.items():
+                    with self.subTest(address):
+                        self.assertEqual(ask(origin, address)[::2], wanted)
+            live.shutdown()
 
     def test_nothing_leaves_this_computer_and_strangers_get_no_answer(self):
         stage = self.stage()

@@ -178,11 +178,12 @@ def fetch(origin, path, validator=None, page=False, limit=MAX_FILE):
     else:
         connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=8)
     try:
-        headers = {"Accept-Encoding": "identity", "User-Agent": "webapp7-cachekit/2", **(VISIT if page else {})}
+        headers = {"Accept": "*/*", "Accept-Encoding": "identity", "User-Agent": "webapp7-cachekit/2", **(VISIT if page else {})}
         if validator is not None:
             require(valid_etag(validator), "invalid_validator", path)
             headers["If-None-Match"] = validator
-        connection.request("GET", path, headers=headers)
+        # As a browser asks for it: the pages of Next.js name the folder [id] as %5Bid%5D.
+        connection.request("GET", path.replace("[", "%5B").replace("]", "%5D"), headers=headers)
         answer = connection.getresponse()
         kept = {}
         for key, value in answer.getheaders():
@@ -301,15 +302,15 @@ def check_document(response, path, plan):
         require((kind == "style") == target.endswith(".css"), "asset_type_mismatch", target)
 
 
-def versioned(paths, build):
+def versioned(paths, *builds):
     """The addresses that change whenever the bytes change, as far as a name can tell.
 
-    Accepted are the build ID or at least eight hex digits as a part of the address, a folder with a hash as its
+    Accepted are the ID of a build or at least eight hex digits as a part of the address, a folder with a hash as its
     name, and what bundlers write at the end of a file name: index-BRBmoGS9.js, chunk-DEFJT7KY.js. A hash of
     letters only looks like a word. It counts if at least half of the names in its folder have a clear hash.
     """
-    part = re.compile(r"(?:^|[./_-])(?:" + re.escape(build) + r"|[0-9a-f]{8,64})(?:$|[./_-])")
-    folder = re.compile(r"(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}")  # /_next/static/bXa9Q2LkZpW8vTnR4sYuE/
+    part = re.compile("(?:^|[./_-])(?:" + "|".join(map(re.escape, builds)) + "|[0-9a-f]{8,64})(?:$|[./_-])")
+    folder = re.compile(r"(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{16,64}")  # not /InventoryManagement/
     clear, likely, neighbours = set(), set(), {}
     for path in paths:
         stem = path.rpartition(".")[0]
@@ -317,6 +318,7 @@ def versioned(paths, build):
         neighbours.setdefault(place, set()).add(path)
         end = re.search(r"(?:^|[-._])([A-Za-z0-9_-]{8})$", name)
         if (part.search(stem) or any(map(folder.fullmatch, place.split("/")))
+                or re.search("/_next/static/[A-Za-z0-9_-]{21}/", path)  # The build ID of Next.js may have no digit.
                 or (end and re.search("[0-9]|[a-z][A-Z]|[A-Z]{2}", end[1]))
                 or re.fullmatch("(?=.*[0-9])[A-Za-z0-9_-]{10,64}", name)):
             clear.add(path)
@@ -351,8 +353,8 @@ def named(path, check, *args, **options):
         raise
 
 
-def audit(plan, get=fetch):
-    """Check one test server. This alone never allows a deployment."""
+def audit(plan, get=fetch, other=None):
+    """Check one test server. This alone never allows a deployment. `other`: the build whose files are still there."""
     data = {}
     size = 0
 
@@ -367,7 +369,7 @@ def audit(plan, get=fetch):
 
     for path in documents(plan):
         named(path, check_document, load(path, page=True), path, plan)
-    names = versioned(plan["assets"], plan["build"])
+    names = versioned(plan["assets"], plan["build"], other or plan["build"])
     for path, digest in plan["assets"].items():
         named(path, check_asset, load(path), path, digest, path in names, precache=bool(plan["worker"]))
     if plan["worker"]:
@@ -404,7 +406,9 @@ def compare(before, after, origin, get=fetch):
         require(all(before["worker"][k] == after["worker"][k] for k in ("path", "cachePrefix")), "incompatible_plans")
         require(before["worker"]["sha256"] != after["worker"]["sha256"], "worker_unchanged", before["worker"]["path"])
     rollback = {**before, "origin": origin}
-    a, b, r = on("before", audit, before, get), on("after", audit, after, get), on("rollback", audit, rollback, get)
+    a = on("before", audit, before, get, after["build"])
+    b = on("after", audit, after, get, before["build"])
+    r = on("rollback", audit, rollback, get, after["build"])
     on("after", carry_over, before, after, a, b, get)
     on("rollback", carry_over, after, rollback, b, r, get)
     return rollback, (a, b, r)
@@ -428,10 +432,11 @@ def carry_over(before, after, a, b, get):
         if page:  # It may hold a value for this one answer, such as a token. But it has to be a page of this build.
             require(checked.body != left.body, "old_validator_response", path)
             named(path, check_document, checked, path, after)
+            require(references(checked, path) == references(right, path), "old_validator_response", path)
         else:
             require(checked.body == right.body, "old_validator_response", path)
             named(path, fresh, checked.headers)
-    names = versioned(before["assets"], before["build"])
+    names = versioned(before["assets"], before["build"], after["build"])
     for path, digest in before["assets"].items():
         if path in after["assets"]:
             require(digest == after["assets"][path], "reused_asset_url", path)

@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import itertools
 import json
 from pathlib import Path
+import re
 import tempfile
 import threading
 import unittest
@@ -183,14 +184,16 @@ class Headers(Case):
             "/chunk-DEFJT7KY.js", "/main-5CPAKBJA.js",  # esbuild, Angular
             "/index.8e3f1a2b.js",  # Parcel
             "/_next/static/chunks/pages/index-0a1b2c3d4e5f6071.js", "/_next/static/bXa9Q2LkZpW8vTnR4sYuE/_buildManifest.js",  # Next.js
-            "/_next/static/HqWZkRfTqmQd-LrBvUXyN/_buildManifest.js",  # about 3 of 100 IDs have no digit
+            "/_next/static/HqWZkRfTqmQd-LrBvUXyN/_buildManifest.js", "/shop/_next/static/HqWZkRfTqmQd-LrBvUXyN/_buildManifest.js",  # about 3 of 100 IDs have no digit
+            "/files/bXa9Q2LkZpW8vTnR4sYuE/app.js",
             "/_next/static/immutable/chunks/0m8-uuq4tihvy.js", "/assets/8c46d116bc79/main.js",  # the starter app
             "/r17/app.js", "/app.r17.js", "/r17-app.js",
         ]:
             with self.subTest(path=path):
                 self.assertEqual(versioned([path], "r17"), {path})
         for path in ["/app.js", "/main.js", "/index.mjs", "/js/jquery-3.7.1.min.js", "/js/vendor-prefixed.js", "/service-worker.js", "/css/theme.dark.css",
-                     "/r171/app.js", "/a/bootstrap.bundle.js", "/cardComponent.js", "/js/polyfills.js", "/internationalization.js", "/Ab3/app.js"]:
+                     "/r171/app.js", "/a/bootstrap.bundle.js", "/cardComponent.js", "/js/polyfills.js", "/internationalization.js", "/Ab3/app.js",
+                     "/InventoryManagement/vendor.js", "/EnterpriseApplication/vendor.js", "/_content/MyRazorClassLibrary/app.js", "/_next/static/InventoryManagement/app.js"]:
             with self.subTest(path=path):
                 self.assertEqual(versioned([path], "r17"), set())
 
@@ -299,6 +302,15 @@ class Preview(Case):
                 self.blocked(code, self.compare, lambda origin, name, validator=None, page=False: table.get(name, MISSING) if origin == B
                              else self.get(origin, name, validator), at=path, side="after")
 
+    def test_the_plan_of_the_next_build_may_name_the_old_files_too(self):
+        """As `pin` writes it from a folder that still has them. Their names hold the ID of the old build, which one plan alone does not tell."""
+        self.b["assets"] = {**self.a["assets"], **self.b["assets"]}
+        self.compare()
+        self.blocked("unversioned_asset", audit, self.b, self.get, at=next(iter(self.a["assets"])))
+        self.first["/vendor.js"] = self.second["/vendor.js"] = self.back["/vendor.js"] = demo.reply("1", "text/javascript", IMMUTABLE)
+        self.b["assets"]["/vendor.js"] = sha(b"1")
+        self.blocked("unversioned_asset", self.compare, at="/vendor.js", side="after")
+
     def test_the_way_back_keeps_the_new_files_and_the_old_build(self):
         path = next(iter(self.b["assets"]))
         del self.back[path]
@@ -339,6 +351,15 @@ class Preview(Case):
             return with_token(self.first[path] if validator and origin == B else self.get(origin, path))
 
         self.blocked("html_build_mismatch", self.compare, old_page, at="/", side="after")
+        # Without a build ID in the pages, and with the old files in the plan of the new build, only the named files tell them apart.
+        marked, named = dict(self.first), dict(self.b["assets"])
+        for files, path in itertools.product((self.first, self.second, self.back), ("/", "/orders")):
+            files[path] = replace(files[path], body=re.sub(b'<meta name="webapp-build"[^>]*>', b"", files[path].body))
+        self.assertNotEqual(self.first, marked)
+        for assets, code, place in ((named, "undeclared_asset", "/assets/A/app.css"), ({**self.a["assets"], **named}, "old_validator_response", "/")):
+            self.b["assets"] = assets
+            self.compare(lambda origin, path, validator=None, page=False: with_token(self.get(origin, path)))
+            self.blocked(code, self.compare, old_page, at=place, side="after")
 
         def wrong_version(origin, path, validator=None, page=False):  # Only a page may differ from answer to answer.
             answer = self.get(origin, path)
@@ -385,6 +406,7 @@ class Requests(Case):
         "/short": (200, {"Content-Length": "3"}, b"12345"),
         "/cut": (200, {"Content-Length": "9"}, b"12345"),
         "/big": (200, {}, b"x" * 101),
+        "/app/%5Bid%5D/page.js": (200, {}, b"1"),
     }
 
     def setUp(self):
@@ -425,8 +447,13 @@ class Requests(Case):
             self.assertEqual(call["Accept-Encoding"], "identity")
             self.assertNotIn("Cookie", call)
             self.assertNotIn("Authorization", call)
-            self.assertEqual((call.get("Sec-Fetch-Mode"), call.get("Sec-Fetch-Dest"), "text/html" in call.get("Accept", "")),
-                             ("navigate", "document", True) if visit else (None, None, False))
+            self.assertEqual((call.get("Sec-Fetch-Mode"), call.get("Sec-Fetch-Dest"), call["Accept"]),
+                             ("navigate", "document", "text/html,*/*;q=0.8") if visit else (None, None, "*/*"))
+
+    def test_a_folder_in_brackets_is_asked_for_as_browsers_do(self):
+        """Next.js writes [id] as %5Bid%5D into its pages. Some servers know only this form, some refuse the other one."""
+        self.assertEqual(fetch(self.origin, "/app/[id]/page.js").body, b"1")
+        self.assertEqual(fetch(self.origin, "/app/%5Bid%5D/page.js").body, b"1")
 
     def test_answers_that_cannot_be_compared(self):
         self.blocked("unexpected_encoding", fetch, self.origin, "/packed", at="/packed")
