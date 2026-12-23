@@ -36,8 +36,18 @@ const driver = spawn(command, name === 'safari' ? ['-p', String(port)] : ['--por
 let missing = false;
 driver.on('error', () => { missing = true; });
 
-// Every command has its own connection: a driver may close an idle one at any time.
+// Every command has its own connection: a driver may close an idle one at any time. Windows keeps the port of a closed
+// connection for two minutes. If none is free, nothing was sent yet, so the command can wait for one.
 async function send(method, address, body) {
+  for (let tries = 100; ; tries--) {
+    try { return await sendOnce(method, address, body); } catch (error) {
+      if (error.code !== 'EADDRINUSE' || !tries) throw error;
+      await new Promise(done => setTimeout(done, 200));
+    }
+  }
+}
+
+async function sendOnce(method, address, body) {
   const [status, text] = await new Promise((done, fail) => {
     const request = http.request({ host: '127.0.0.1', port, method, path: address, agent: false, headers: { 'Content-Type': 'application/json' } }, response => {
       const parts = [];
@@ -61,10 +71,12 @@ async function ready() {
 }
 
 let session = '';
+let current = '';
 let queue = Promise.resolve();
 // A session has one current window, so the calls run one after the other.
 const inWindow = (handle, run) => queue = queue.catch(() => {}).then(async () => {
-  await send('POST', session + '/window', { handle });
+  if (handle !== current) await send('POST', session + '/window', { handle });
+  current = handle;
   return run();
 });
 
@@ -92,7 +104,10 @@ async function openTab(url) {
   if (url !== 'about:blank') await tab.goto(url);
   return tab;
 }
-const closeTab = tab => inWindow(tab.handle, () => send('DELETE', session + '/window'));
+const closeTab = tab => inWindow(tab.handle, () => {
+  current = '';
+  return send('DELETE', session + '/window');
+});
 
 try {
   await ready();

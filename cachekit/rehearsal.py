@@ -234,7 +234,8 @@ def consume(output, nonce, expected):
     report = answer(output, nonce)
     if report.get("failed") in expected:
         because = str(report.get("because"))
-        hung = re.match("(script )?timeout: ", because)  # The driver says so when the browser does not answer it for 30 seconds.
+        # The driver says "timeout" when the browser does not answer it for 30 seconds. That is no answer about the app.
+        hung = re.match("(script )?timeout: |connect E|read E|socket hang up", because)
         error = Blocked("browser_timeout" if hung else "browser_" + report["failed"])
         error.details.update({"because": because}, **({"during": report["failed"]} if hung else {}))
         raise error
