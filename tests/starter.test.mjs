@@ -162,6 +162,10 @@ test('a text that did arrive is no draft any more', async () => {
   (await request('/note')).answer({});
   await saving;
   assert.deepEqual([status.textContent, stored.size], ['Ticket T-1 is saved.', 0]);
+  type('newest');
+  await visit('newer'); // The server has what was saved here, not a text of somebody else.
+  assert.equal(status.textContent, 'This text is not saved yet.');
+  stored.clear();
 });
 
 test('text that is typed while a save is on its way stays', async () => {
