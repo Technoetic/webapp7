@@ -18,7 +18,7 @@ import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-PARTS = ("basics", "deployments", "network")
+PARTS = ("basics", "deployments", "network", "others")
 
 
 def run(browser, program):

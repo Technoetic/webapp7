@@ -41,6 +41,10 @@ class Relayed extends App {
       for await (const part of request) parts.push(part);
       const body = Buffer.concat(parts);
       if (request.url === '/__relay') return this.control(JSON.parse(body.toString('utf8')), response);
+      if (request.url.startsWith('/__relay/')) { // addresses of this site that are no screens: a file, and what a form sends
+        response.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+        return response.end(request.method === 'POST' ? body : 'a file');
+      }
       const url = decodeURIComponent(request.url);
       const entry = { method: request.method, url, page: request.headers['sec-fetch-dest'] === 'document' };
       this.log.push(entry);
