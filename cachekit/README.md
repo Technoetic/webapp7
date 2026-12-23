@@ -16,7 +16,7 @@ Python 3.11 or newer, Node.js 22 or newer and one browser. No packages.
 
 | `--browser` | Needs |
 |---|---|
-| `chrome`, `edge`, `firefox` | The browser and its driver on PATH: `chromedriver`, `msedgedriver` or `geckodriver`. The runners of GitHub Actions have all of them. Each run gets an empty profile. |
+| `chrome`, `edge`, `firefox` | The browser and its driver on PATH: `chromedriver`, `msedgedriver` or `geckodriver`. You get them from the makers of [Chrome](https://googlechromelabs.github.io/chrome-for-testing/), [Edge](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) and [Firefox](https://github.com/mozilla/geckodriver/releases). The driver of Chrome and Edge needs the version of the browser: the first three of its four numbers have to be the same. The runners of GitHub Actions have all of them. Each run gets an empty profile. |
 | `safari` | macOS. Allow it once with `safaridriver --enable`. Each run gets a window of its own that starts empty, and only one can run at a time. |
 | `aside` | [Aside](https://aside.com/), a desktop browser that a command line can drive. The tabs open in your own window. Leave them alone until the run is over, for about a minute. |
 
@@ -36,6 +36,8 @@ python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed
 Edge, Firefox and Safari.
 
 ## Check your app
+
+To try these steps first, use [the starter app](#all-steps-with-the-starter-app).
 
 **1. Start three test servers.**
 
@@ -72,6 +74,36 @@ python -I -B cachekit/gate.py verify before.json after.json --rollback http://12
 
 Deploy only if the exit code is 0 and the report says `"releaseAllowed": true`. `pin`, `audit` (one server,
 no browser) and `demo` never say that.
+
+### All steps with the starter app
+
+In a clone of this repository, from its root, in `sh` (on Windows: Git Bash). It needs `npm`, which comes with Node.js,
+and the ports 4101 to 4103.
+
+```sh
+# Version 1.0.0, then 1.1.0, then 1.0.0 again. Each build keeps the files of those before it.
+mkdir preview && cp -r examples/starter preview/app && cd preview/app
+node build.mjs && cp -r . ../before
+npm version 1.1.0 --no-git-tag-version && node build.mjs && cp -r . ../after
+npm version 1.0.0 --no-git-tag-version && node build.mjs && cp -r . ../rollback
+cd ..
+
+# Three servers. They go on running in the background.
+(cd before && PORT=4101 exec node server.mjs) &
+(cd after && PORT=4102 exec node server.mjs) &
+(cd rollback && PORT=4103 exec node server.mjs) &
+
+# The description of both builds, their plans, and the check
+cp ../examples/starter.source.json before.source.json
+sed 's/:4101/:4102/' before.source.json > after.source.json
+python -I -B ../cachekit/gate.py pin before.source.json --root before/dist --out before.json
+python -I -B ../cachekit/gate.py pin after.source.json --root after/dist --out after.json
+python -I -B ../cachekit/gate.py verify before.json after.json --rollback http://127.0.0.1:4103
+echo "Exit code $?"
+```
+
+Exit code 0 means go. The servers do not stop by themselves. Stop them in the same terminal with `kill %1 %2 %3`,
+then delete the folder `preview`.
 
 ### Fields of a plan
 
@@ -147,7 +179,7 @@ The report names the reason, the server (`side`) and the address (`path`).
 
 | Reason | Look at |
 |---|---|
-| `revalidation_required`, `positive_cache_lifetime`, `stale_policy` | The `Cache-Control` of the page or the version file, also the headers of your CDN |
+| `revalidation_required`, `positive_cache_lifetime`, `stale_policy` | The `Cache-Control` of the page or the version file, also the headers of your CDN. Next.js [sends](https://nextjs.org/docs/app/guides/cdn-caching) `s-maxage` for pages that it makes ahead of time, and also `stale-while-revalidate` for pages that it makes again from time to time: the check stops there, because a shared cache may then keep the old page |
 | `invalid_cache_directives` | Two values in `Cache-Control` that contradict each other, often one from the app and one from the web server |
 | `missing_asset_policy` | A script or style sheet whose `Cache-Control` has neither `no-cache`, `no-store` nor `max-age` |
 | `unversioned_asset` | A file that may be cached although its name stays the same. Add a hash to the name. `no-cache` with an `ETag` is enough only for a file that never changes. If it is left over from an older build than these two, take it out of the folder that `pin` reads |
@@ -157,12 +189,13 @@ The report names the reason, the server (`side`) and the address (`path`).
 | `asset_digest_mismatch` | The server delivers something else than your build folder |
 | `reused_validator`, `old_validator_response` | An `ETag` that does not change with the page |
 | `version_mismatch`, `html_build_mismatch` | The wrong build on this server |
-| `unexpected_status`, `request_failed` | The address does not answer with 200, or the server does not answer |
+| `unexpected_status`, `request_failed` | The address does not answer with 200, or the server does not answer. It may be silent for 8 seconds at most, and a whole answer may take 30 |
+| `invalid_plan_fields`, `incompatible_plans` | `fields` names them, ten at most: fields that are missing or unknown in a plan, or that differ between the two plans |
 | `invalid_input_or_environment` | A file or a folder. `message` names it. It also comes if `pin` finds a plan with that name |
 | `browser_<check>` | The check of this name. `because` says what was wrong. Do it by hand with the two builds |
 | `build_not_recognisable` | The pages name no build. Add `<meta name="webapp-build" content="…">` |
 | `browser_unavailable` | The browser or its driver. `message` says what, `during` names the running check |
-| `browser_timeout` | The browser did not finish in time, and the report cannot say where. Try again, or take another `--browser` |
+| `browser_timeout` | The browser did not finish in time. `during` names the check if the driver gave up waiting. Try again. If it stops at the same check again, look at the app. Without `during` the report cannot say where: try again, or take another `--browser` |
 
 Most other reasons name a field of the plan or something it does not support: a `<base>` element, a page that names
 no script file, scripts or style sheets from another address, compressed answers although none were asked for.
@@ -181,6 +214,8 @@ pictures, fonts or data outside of `live`. Most apps do well without them during
 - Whether a question comes in time: an app that asks before the page is left passes, even if its own screen has
   dropped the typed text by then.
 - A save that the app gives up, if its code took its own reference to `fetch` when it was loaded.
+- Whether a file name really changes with the content. `dashboard-v2.js`, `bootstrap5min.js` and `checkout2026.js` look
+  like names with a hash. If their content changes in the next build, `reused_asset_url` says so.
 - What a text says. An error message counts as a text of its own.
 - Compressed answers. It asks for plain ones, so an old `.gz` file beside a new script goes unnoticed.
 - Links inside a web component with a shadow root. The two screens need a link outside of it.
