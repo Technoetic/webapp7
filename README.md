@@ -25,9 +25,9 @@ know which was which.
 <!-- /numbers -->
 
 The apps hold up better. The price is time, and code that reviewers find less simple. These twelve were made with
-0.7.0. The six with webapp7 had a fault that nobody had asked about: links to files and forms that the browser sends
-ended in “no screen at this address”. The guide of 0.7.1 repairs that. Six more apps made with it do both, and the
-first five rows, every time. [All results](#measured) · [How it was measured, with the raw files](evals/README.md)
+0.7.0, and the six with webapp7 share a fault that no question had asked about: links to files, and forms that the
+browser sends, end in “no screen at this address”. 0.7.1 repairs the guide. Six more apps made with it get both right,
+and the first five rows too. [All results](#measured) · [How it was measured, with the raw files](evals/README.md)
 
 ## Install
 

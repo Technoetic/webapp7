@@ -35,6 +35,12 @@ python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed
 `demo --help` lists the faults: every browser check has one that it must notice. CI tries them all in Chrome,
 Edge, Firefox and Safari.
 
+**Does it also stop healthy apps?** 0.7.0 did now and then, in 3 of 120 runs in Edge, because it looked before everything
+was on the screen. We let the browser part of 0.7.1 check the healthy demo again and again on the runners of GitHub: 120
+times in Chrome, 120 in Firefox, 240 in Edge and 24 in Safari. It passed every time. That many runs can still miss a
+fault that comes less than once in a hundred, and your app is not the demo. If a no does not come again in a second
+run, please [report it](https://github.com/Technoetic/webapp7/issues).
+
 ## Check your app
 
 To try these steps first, use [the starter app](#all-steps-with-the-starter-app).
@@ -170,7 +176,8 @@ Start your three servers as in step 1. Then these steps do the rest:
 `browser: edge` or `firefox` picks another one. Safari needs a macOS runner and `sudo safaridriver --enable`, as in
 [macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.1/.github/workflows/macos.yml). The job `action` in
 [ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.1/.github/workflows/ci.yml) does the same with the
-starter app, servers included. Let your deployment job need this one. A released tag of this repository cannot
+starter app, servers included. Let your deployment job need this one. In a pull request of somebody you do not know,
+plans and builds come from that person: [what to do then](https://github.com/Technoetic/webapp7/blob/v0.7.1/SECURITY.md#the-deployment-check-cachekit). A released tag of this repository cannot
 be moved. If your rules ask for more, name the full commit.
 
 ## When it says no
