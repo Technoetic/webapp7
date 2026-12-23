@@ -90,10 +90,6 @@ def numbers(span, language):
     return ("{:,}–{:,}" if language == "en" else "{:,}~{:,}").format(*span)
 
 
-def signed(value):
-    return f"{value:+.2f}".replace("-", "−")
-
-
 def table(rows, language):
     words = WORDS[language]
     lines = [f"| {words['head']} | {words['with']} | {words['without']} |", "|---|---:|---:|"]
@@ -112,8 +108,8 @@ def short(facts, language):
     en = language == "en"
     score = facts.scores
     rows = counted(facts, NOTICED, language)
-    for name, label in (("overall", "Blind reviewers, overall, 1 to 5" if en else "누가 만들었는지 모르고 매긴 종합 점수(1~5)"),
-                        ("simple", "Blind reviewers, “no bigger than needed”" if en else "같은 심사의 ‘크기에 맞게 단순함’")):
+    for name, label in (("overall", "Reviewers: overall, 1 to 5 points" if en else "심사 점수: 종합(1~5점)"),
+                        ("simple", "Reviewers: no bigger than needed" if en else "심사 점수: 크기에 맞게 단순함")):
         first, second = score[name]["with"], score[name]["without"]
         rows.append((label, f"**{first:.2f}**" if first > second else f"{first:.2f}", f"**{second:.2f}**" if second > first else f"{second:.2f}"))
     times = [minutes((min(a[0], b[0]), max(a[1], b[1])), language) for a, b in zip(*(facts.span(size, lambda app: app["seconds"]) for size in SIZES))]
@@ -137,13 +133,16 @@ def full(facts, language):
 
 def scores(facts, language):
     en = language == "en"
-    overall = facts.scores["overall"]
-    low, high = (signed(value) for value in overall["interval95"])
+    low, high = facts.scores["overall"]["interval95"]
+    least, most = (-value for value in reversed(facts.scores["simple"]["interval95"]))
+    assert 0 < low < high and 0 < least < most  # Otherwise the sentence below is wrong.
     said = "; ".join(f"{english if en else korean} {facts.scores[name]['with']:.2f} / {facts.scores[name]['without']:.2f}" for name, english, korean in JUDGED)
-    alt = (f"Scores of {facts.reviewers} blind reviewers, with webapp7 / without: {said}." if en
-           else f"누가 만들었는지 모르는 심사자 {facts.reviewers}명의 점수, webapp7 있음 / 없음: {said}.")
-    text = (f"Overall {signed(overall['difference'])} in favour of webapp7 (95% interval of the {facts.reviewers} reviewers: {low} to {high})." if en
-            else f"종합은 webapp7 쪽이 {signed(overall['difference'])}점 높습니다(심사자 {facts.reviewers}명의 95% 구간: {low}~{high}).")
+    alt = (f"Scores of {facts.reviewers} reviewers, with webapp7 / without: {said}." if en
+           else f"심사자 {facts.reviewers}명의 점수, webapp7 있음 / 없음: {said}.")
+    text = (f"Overall, webapp7 is ahead by {low:.2f} to {high:.2f} points. In “no bigger than needed” it is behind by {least:.2f} to {most:.2f}.\n"
+            f"Both are 95% intervals over the {facts.reviewers} reviewers." if en
+            else f"종합은 webapp7 쪽이 {low:.2f}~{high:.2f}점 앞서고, ‘크기에 맞게 단순함’은 {least:.2f}~{most:.2f}점 뒤집니다.\n"
+                 f"둘 다 심사자 {facts.reviewers}명의 95% 구간입니다.")
     return (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="docs/art/scores-dark.{language}.svg">\n'
             f'  <img src="docs/art/scores-light.{language}.svg" width="560" alt="{alt}">\n</picture>\n\n{text}')
 
@@ -177,7 +176,8 @@ def draw(facts, language, theme):
         dot = f'<circle cx="{at(first)}" cy="{y}" r="{7 if high - low > 0.1 else 4}" fill="{color["with"]}"/>'  # inside the ring if they meet
         parts += [ring, dot]
         for value, x, anchor in ((low, at(low) - 13, "end"), (high, at(high) + 13, "start")):
-            parts.append(f'<text x="{round(x, 1)}" y="{y + 5}" font-size="14" text-anchor="{anchor}"{weight}>{value:.2f}</text>')
+            halo = f'stroke="{color["page"]}" stroke-width="4" paint-order="stroke"'  # keeps the numbers clear of the grid
+            parts.append(f'<text x="{round(x, 1)}" y="{y + 5}" font-size="14" text-anchor="{anchor}"{weight} {halo}>{value:.2f}</text>')
     return "\n".join(parts) + "\n</svg>\n"
 
 

@@ -3322,7 +3322,7 @@
    },
    "maintain": {
     "with": 4.29,
-    "without": 3.83,
+    "without": 3.82,
     "difference": 0.47,
     "interval95": [
      0.16,
@@ -3395,7 +3395,7 @@
     ]
    },
    "overall": {
-    "with": 4.39,
+    "with": 4.4,
     "without": 3.99,
     "difference": 0.4,
     "interval95": [
@@ -3434,7 +3434,7 @@
    },
    "maintain": {
     "with": 4.45,
-    "without": 3.87,
+    "without": 3.86,
     "difference": 0.59,
     "interval95": [
      0.42,
@@ -3451,8 +3451,8 @@
     ]
    },
    "overall": {
-    "with": 4.34,
-    "without": 4.11,
+    "with": 4.35,
+    "without": 4.1,
     "difference": 0.24,
     "interval95": [
      0.12,

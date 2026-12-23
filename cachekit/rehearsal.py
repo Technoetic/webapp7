@@ -203,11 +203,17 @@ def scenarios(plan):
 NEVER_ASKED = {"version_fails", "version_late"}  # An app may learn of a new build in another way.
 
 
-def consume(output, nonce, expected):
+def answer(output, nonce):
+    """What the browser program said about this run."""
     rows = [line for line in output.splitlines() if line.startswith('{"webapp7":')]
     require(len(rows) == 1, "missing_browser_result")
     report = json_object(rows[0].encode("utf-8"))
     require(report.get("webapp7") == nonce, "unexpected_run")
+    return report
+
+
+def consume(output, nonce, expected):
+    report = answer(output, nonce)
     if report.get("failed") in expected:
         raise Blocked("browser_" + report["failed"])
     require(set(report) == {"webapp7", "passed", "skipped", "failed", "milliseconds"} and report["failed"] is None,
@@ -246,11 +252,14 @@ def run_browser(browser, config, expected):
             done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=limit, check=False)
         except subprocess.TimeoutExpired as error:
             raise Blocked("browser_timeout") from error
+    output = done.stdout.decode("utf-8", "replace")
     if done.returncode:
         error = Blocked("browser_unavailable")
         error.details["message"] = " ".join(done.stderr.decode("utf-8", "replace").split())[-300:]
+        with suppress(Blocked):  # A page that reloads without an end can also bring the driver down.
+            error.details["during"] = answer(output, config["nonce"]).get("failed")
         raise error
-    return consume(done.stdout.decode("utf-8", "replace"), config["nonce"], expected)
+    return consume(output, config["nonce"], expected)
 
 
 def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):

@@ -138,7 +138,11 @@ class BrowserTests(unittest.TestCase):
             for name, run in bad.items():
                 with self.subTest(name):
                     code, report = run.result()
-                    self.assertEqual((code, report["reason"]), (1, demo_faults[name][0]), report)
+                    self.assertEqual(code, 1, report)
+                    if report["reason"] == "browser_unavailable":  # The driver of Edge stops when a page reloads without an end.
+                        self.assertEqual("browser_" + report["during"], demo_faults[name][0], report)
+                    else:
+                        self.assertEqual(report["reason"], demo_faults[name][0], report)
 
 
 if __name__ == "__main__":

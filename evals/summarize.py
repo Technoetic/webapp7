@@ -96,12 +96,17 @@ def comparison(folder):
 
 
 def together(parts):
-    """The scores of several comparisons with one interval over all reviewers."""
+    """The scores of several comparisons with one interval over all reviewers. Every reviewer read two apps of each side."""
     result = {}
     for field in FIELDS:
-        rows = [part["scores"][field] for part in parts]
-        mean, low, high = interval([value for row in rows for value in row["perReviewer"]])
-        result[field] = {"with": round(statistics.mean(row["with"] for row in rows), 2), "without": round(statistics.mean(row["without"] for row in rows), 2),
+        sides = {True: [], False: []}
+        for part in parts:
+            skill = {app["app"]: app["skill"] for app in part["apps"]}
+            for review in part["reviews"]:
+                for side, means in sides.items():
+                    means.append(statistics.mean(review["scores"][letter][field] for letter, app in review["apps"].items() if skill[app] is side))
+        mean, low, high = interval([a - b for a, b in zip(sides[True], sides[False])])
+        result[field] = {"with": round(statistics.mean(sides[True]), 2), "without": round(statistics.mean(sides[False]), 2),
                          "difference": round(mean, 2), "interval95": [round(low, 2), round(high, 2)]}
     return result
 

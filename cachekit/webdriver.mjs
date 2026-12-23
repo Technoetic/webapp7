@@ -106,7 +106,7 @@ try {
     await send('DELETE', session);
   }
 } catch (error) {
-  console.error(error.message);
+  console.error(driver.exitCode === null ? error.message : `${program} stopped with exit code ${driver.exitCode}`);
   process.exitCode = 1;
 } finally {
   driver.kill();
