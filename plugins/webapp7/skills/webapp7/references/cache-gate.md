@@ -1,6 +1,6 @@
 # Checking two builds before a deployment
 
-[cachekit](https://github.com/Technoetic/webapp7/blob/v0.7.0/cachekit/README.md) is a separate download
+[cachekit](https://github.com/Technoetic/webapp7/blob/v0.7.1/cachekit/README.md) is a separate download
 of the same release. It compares two test servers, the build that is live now and the build that comes
 next, and then acts out the deployment in a real browser with tabs that stay open. It changes no
 server and deploys nothing. It is optional: the [acceptance checks](webapp-principles.md#acceptance-checks)

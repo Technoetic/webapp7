@@ -2113,7 +2113,11 @@
       "msNoVersion": [
        23,
        25
-      ]
+      ],
+      "opensAFile": false,
+      "sendsAForm": false,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
      },
      "http": {
       "pageHasAnEtag": true,
@@ -2163,7 +2167,11 @@
       "msNoVersion": [
        33,
        24
-      ]
+      ],
+      "opensAFile": false,
+      "sendsAForm": false,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
      },
      "http": {
       "pageHasAnEtag": true,
@@ -2213,7 +2221,11 @@
       "msNoVersion": [
        27,
        26
-      ]
+      ],
+      "opensAFile": false,
+      "sendsAForm": false,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
      },
      "http": {
       "pageHasAnEtag": true,
@@ -2256,7 +2268,11 @@
        22
       ],
       "msSlowVersion": [],
-      "msNoVersion": []
+      "msNoVersion": [],
+      "opensAFile": false,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": false
      },
      "http": {
       "pageHasAnEtag": false,
@@ -2299,7 +2315,11 @@
        11
       ],
       "msSlowVersion": [],
-      "msNoVersion": []
+      "msNoVersion": [],
+      "opensAFile": false,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": false
      },
      "http": {
       "pageHasAnEtag": false,
@@ -2342,7 +2362,11 @@
        11
       ],
       "msSlowVersion": [],
-      "msNoVersion": []
+      "msNoVersion": [],
+      "opensAFile": false,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": false,
+      "offersToSearchAgain": false
      },
      "http": {
       "pageHasAnEtag": false,
@@ -2754,7 +2778,11 @@
       "msNoVersion": [
        24,
        25
-      ]
+      ],
+      "opensAFile": false,
+      "sendsAForm": false,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
      },
      "http": {
       "pageHasAnEtag": true,
@@ -2804,7 +2832,11 @@
       "msNoVersion": [
        22,
        24
-      ]
+      ],
+      "opensAFile": false,
+      "sendsAForm": false,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
      },
      "http": {
       "pageHasAnEtag": true,
@@ -2854,7 +2886,11 @@
       "msNoVersion": [
        37,
        26
-      ]
+      ],
+      "opensAFile": false,
+      "sendsAForm": false,
+      "clearsTheRowsOfAFailedSearch": false,
+      "offersToSearchAgain": true
      },
      "http": {
       "pageHasAnEtag": true,
@@ -2897,7 +2933,11 @@
        23
       ],
       "msSlowVersion": [],
-      "msNoVersion": []
+      "msNoVersion": [],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": false
      },
      "http": {
       "pageHasAnEtag": false,
@@ -2940,7 +2980,11 @@
        23
       ],
       "msSlowVersion": [],
-      "msNoVersion": []
+      "msNoVersion": [],
+      "opensAFile": false,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": false
      },
      "http": {
       "pageHasAnEtag": false,
@@ -2983,7 +3027,11 @@
        23
       ],
       "msSlowVersion": [],
-      "msNoVersion": []
+      "msNoVersion": [],
+      "opensAFile": false,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": false
      },
      "http": {
       "pageHasAnEtag": false,
@@ -3352,6 +3400,338 @@
        "simple": 3.8,
        "overall": 4.3
       }
+     }
+    }
+   ]
+  },
+  "0.7.1/round-1/large": {
+   "apps": [
+    {
+     "app": "r11",
+     "skill": true,
+     "called": "by name",
+     "seconds": 502,
+     "usd": 1.67,
+     "lines": {
+      "browser": 796,
+      "server": 358,
+      "tests": 123,
+      "files": 27
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       22,
+       13,
+       23
+      ],
+      "msSlowVersion": [
+       323,
+       313,
+       322
+      ],
+      "msNoVersion": [
+       23,
+       13
+      ],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r12",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 505,
+     "usd": 1.57,
+     "lines": {
+      "browser": 795,
+      "server": 293,
+      "tests": 118,
+      "files": 26
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       55,
+       12,
+       13,
+       13
+      ],
+      "msSlowVersion": [
+       320,
+       311,
+       314
+      ],
+      "msNoVersion": [
+       11,
+       24
+      ],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r13",
+     "skill": true,
+     "called": "by name",
+     "seconds": 553,
+     "usd": 1.85,
+     "lines": {
+      "browser": 932,
+      "server": 387,
+      "tests": 121,
+      "files": 31
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       22,
+       13,
+       22
+      ],
+      "msSlowVersion": [
+       319,
+       316,
+       315
+      ],
+      "msNoVersion": [
+       12,
+       24
+      ],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    }
+   ]
+  },
+  "0.7.1/round-1/small": {
+   "apps": [
+    {
+     "app": "r1",
+     "skill": true,
+     "called": "by name",
+     "seconds": 346,
+     "usd": 0.8,
+     "lines": {
+      "browser": 460,
+      "server": 145,
+      "tests": 69,
+      "files": 19
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       12,
+       23,
+       25,
+       23
+      ],
+      "msSlowVersion": [
+       312,
+       313,
+       322
+      ],
+      "msNoVersion": [
+       12,
+       12
+      ],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r2",
+     "skill": true,
+     "called": "found by itself",
+     "seconds": 287,
+     "usd": 0.78,
+     "lines": {
+      "browser": 449,
+      "server": 156,
+      "tests": 73,
+      "files": 19
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       12,
+       12,
+       13,
+       13
+      ],
+      "msSlowVersion": [
+       321,
+       313,
+       317
+      ],
+      "msNoVersion": [
+       22,
+       13
+      ],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
+     }
+    },
+    {
+     "app": "r3",
+     "skill": true,
+     "called": "by name",
+     "seconds": 291,
+     "usd": 0.8,
+     "lines": {
+      "browser": 450,
+      "server": 149,
+      "tests": 76,
+      "files": 20
+     },
+     "browser": {
+      "movesToTheNewBuild": 1,
+      "movesBackToTheOldBuild": 1,
+      "reloadsByItself": false,
+      "keepsTypedText": true,
+      "staysOnTheScreenInstead": false,
+      "waitsForARunningSave": true,
+      "offersTryAgain": true,
+      "dropsTheOlderAnswer": true,
+      "savesOnceOnADoubleClick": true,
+      "opensEveryAddress": true,
+      "msUsual": [
+       24,
+       24,
+       23,
+       12
+      ],
+      "msSlowVersion": [
+       315,
+       320,
+       316
+      ],
+      "msNoVersion": [
+       12,
+       13
+      ],
+      "opensAFile": true,
+      "sendsAForm": true,
+      "clearsTheRowsOfAFailedSearch": true,
+      "offersToSearchAgain": true
+     },
+     "http": {
+      "pageHasAnEtag": true,
+      "missingFileIs404": true,
+      "missingApiIs404": true,
+      "unknownScreen": "404 text/html",
+      "keepsOldFiles": true,
+      "refusesFiveMegabytes": true,
+      "savedAfterRestart": true,
+      "leaked": []
      }
     }
    ]

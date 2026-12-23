@@ -314,6 +314,33 @@ const parts = {
     });
   },
 
+  // Asked since 0.7.1: what is no screen of the app, and a search that fails.
+  async others() {
+    const tab = await open(app.screens.home.path);
+    await rules(tab, []);
+    const arrives = async (html, answer) => {
+      await go(tab, 'home');
+      await tab.evaluate(text => {
+        document.body.insertAdjacentHTML('beforeend', text);
+        document.querySelector('#relayed').click();
+      }, html);
+      const state = await until(tab, now => now.text === answer);
+      return { ok: state.ok, text: state.text };
+    };
+    await step('file', () => arrives('<a id="relayed" href="/__relay/file.txt">File</a>', 'a file'));
+    await step('form', () => arrives('<form method="post" action="/__relay/form"><input name="a" value="1"><button id="relayed">Send</button></form>', 'a=1'));
+    await step('failed_search', async () => {
+      await go(tab, 'home');
+      await rules(tab, [{ match: '[?&]q=[^&]', status: 500 }]);
+      await type(tab, [[app.search.field, 'a']]);
+      await pause(1200);
+      const state = await look(tab);
+      await rules(tab, []);
+      return { rows: state.rows, text: state.text, again: await tab.evaluate(() =>
+        [...document.querySelectorAll('button,a')].some(e => /다시|재시도|retry|again/i.test(e.innerText))) };
+    });
+  },
+
   async network() {
     const tab = await open(app.screens.home.path);
     await rules(tab, []);

@@ -15,7 +15,12 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPARISON = "0.7.0/round-2"  # The guide of this version is the one that was measured there.
+sys.path.insert(0, str(ROOT))
+
+from evals import summarize  # noqa: E402
+
+COMPARISON = "0.7.0/round-2"
+REPAIRED = "0.7.1/round-1"  # Six apps made with the guide of this version. Nobody scored them.
 SIZES = ("small", "large")
 READMES = {"en": "README.md", "ko": "README.ko.md"}
 ROUNDS = {"0.6.0/round-1": "v0.6.0", "0.7.0/round-1": "v0.7.0, first try", COMPARISON: "v0.7.0, second try"}
@@ -41,6 +46,13 @@ SERVED = [
     ("A body of 5 MB is refused with 413", "5 MB짜리 요청을 413으로 거절함", lambda app: app["http"]["refusesFiveMegabytes"]),
     ("Brings a check of its own", "스스로 돌리는 검사가 딸려 있음", lambda app: app["lines"]["tests"] > 0),
 ]
+# What nobody had asked before 0.7.0 was published.
+LATER = [
+    ("A link to a file of the site opens the file", lambda app: app["browser"]["opensAFile"]),
+    ("A form that the browser sends reaches the server", lambda app: app["browser"]["sendsAForm"]),
+    ("After a failed search no old rows stay in the table", lambda app: app["browser"]["clearsTheRowsOfAFailedSearch"]),
+    ("A failed search offers “Try again”", lambda app: app["browser"]["offersToSearchAgain"]),
+]
 # Both sides did these right every time. The tests hold that to be true.
 EQUAL = [
     lambda app: app["browser"]["opensEveryAddress"], lambda app: app["browser"]["dropsTheOlderAnswer"],
@@ -53,8 +65,8 @@ JUDGED = [
     ("readable", "Easy to read", "읽기 쉬움"), ("simple", "No bigger than needed", "크기에 맞게 단순함"), ("overall", "Overall", "종합"),
 ]
 WORDS = {
-    "en": {"with": "With webapp7", "without": "Without", "of": "{} of {}", "head": "Twelve apps, one agent"},
-    "ko": {"with": "webapp7 있음", "without": "없음", "of": "{}/{}", "head": "앱 12개, 같은 에이전트"},
+    "en": {"with": "With webapp7", "made": "With webapp7 {}", "without": "Without", "of": "{} of {}", "head": "Twelve apps, one agent"},
+    "ko": {"with": "webapp7 있음", "made": "webapp7 {} 있음", "without": "없음", "of": "{}/{}", "head": "앱 12개, 같은 에이전트"},
 }
 THEMES = {
     "light": {"text": "#1f2328", "quiet": "#59636e", "grid": "#d1d9e0", "with": "#257de0", "without": "#59636e", "page": "#ffffff"},
@@ -97,7 +109,8 @@ def numbers(span):
 
 def table(rows, language):
     words = WORDS[language]
-    lines = [f"| {words['head']} | {words['with']} | {words['without']} |", "|---|---:|---:|"]
+    made = words["made"].format(COMPARISON.partition("/")[0])  # the version of the plugin
+    lines = [f"| {words['head']} | {made} | {words['without']} |", "|---|---:|---:|"]
     return "\n".join(lines + [f"| {name} | {first} | {second} |" for name, first, second in rows])
 
 
@@ -183,6 +196,34 @@ def rounds(results):
     parts = [results["together"][name] for name in ROUNDS] + [results["comparisons"][f"{COMPARISON}/{size}"]["scores"] for size in SIZES]
     rows = [[english, *(gap(part[name]) for part in parts)] for name, english, _ in JUDGED]
     return grid(["With minus without", *ROUNDS.values(), "of it: small app", "of it: larger app"], rows)
+
+
+def by_app(results):
+    """The same difference with the app as the unit and not the reviewer."""
+    parts = [results["comparisons"][f"{COMPARISON}/{size}"] for size in SIZES]
+    both, small, large = ((signed(round(value, 2)) for value in summarize.by_app(some)) for some in (parts, parts[:1], parts[1:]))
+    said = lambda numbers: "{} ({} to {})".format(*numbers)
+    assert summarize.by_app(parts)[1] > 0 > summarize.by_app(parts[1:])[1]  # Otherwise the last sentence is wrong.
+    return (f"Overall {said(both)} for both requests together, {said(small)} for the small app and {said(large)}\n"
+            "for the larger one. So the larger app alone does not show a difference.")
+
+
+def repaired(results):
+    """The apps of the published comparison and the later ones from the same requests."""
+    whole = {name: {size: results["comparisons"][f"{name}/{size}"]["apps"] for size in SIZES} for name in (COMPARISON, REPAIRED)}
+    groups = [{size: [app for app in whole[name][size] if app["skill"] is skill] for size in SIZES} for name, skill in ((COMPARISON, True), (COMPARISON, False), (REPAIRED, True))]
+    every = [[app for apps in group.values() for app in apps] for group in groups]
+    right = lambda apps, questions: f"{sum(bool(question(app)) for app in apps for question in questions)} of {len(apps) * len(questions)}"
+    ten = [question for *_, question in NOTICED + SERVED]
+    if not all(question(app) for app in every[2] for question in [*ten, *EQUAL, *(question for _, question in LATER)]):
+        raise ValueError("the documents say that all apps made with this version did everything right")
+    span = lambda apps, value: (min(map(value, apps)), max(map(value, apps)))
+    rows = [[text, *(right(apps, [question]) for apps in every)] for text, question in LATER]
+    rows.append(["The ten questions of the README, over six apps", *(right(apps, ten) for apps in every)])
+    for size, label in zip(SIZES, ("Small app", "Larger app")):
+        rows.append([f"{label}: time, tokens at list price", *(f"{minutes(span(group[size], lambda app: app['seconds']), 'en')}, {dollars(span(group[size], lambda app: app['usd']))}" for group in groups)])
+        rows.append([f"{label}: lines of code without tests", *(numbers(span(group[size], lambda app: app["lines"]["browser"] + app["lines"]["server"])) for group in groups)])
+    return grid(["Six apps each", "With 0.7.0", "Without", "With 0.7.1"], rows)
 
 
 def limits(results):
@@ -279,7 +320,7 @@ def build(root=ROOT):
         for theme in THEMES:
             files[f"docs/art/scores-{theme}.{language}.svg"] = draw(facts, language, theme)
     name = "evals/README.md"
-    files[name] = filled((root / name).read_text(encoding="utf-8"), {"gist": gist(results), "limits": limits(results), "rounds": rounds(results), "apps": apps(results)})
+    files[name] = filled((root / name).read_text(encoding="utf-8"), {"gist": gist(results), "limits": limits(results), "rounds": rounds(results), "by-app": by_app(results), "apps": apps(results), "repaired": repaired(results)})
     return files
 
 

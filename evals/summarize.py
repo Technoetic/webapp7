@@ -7,12 +7,13 @@
 
 Every comparison in raw.zip is a folder such as 0.7.0/round-2/small with the finished apps (apps/r1, apps/r2, …)
 and what the other programs wrote about them: sessions.json (make_apps.py), measures.json (measure.py), http.json
-(http.mjs) and scores.json (judge_apps.py).
+(http.mjs) and, if somebody read the code, scores.json (judge_apps.py).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import statistics
 import sys
@@ -22,7 +23,7 @@ import zipfile
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from evals.judge_apps import FIELDS, interval
+from evals.judge_apps import FIELDS, T, interval
 
 RESULTS = Path(__file__).resolve().parent / "results.json"
 RAW = RESULTS.with_name("raw.zip")
@@ -60,14 +61,18 @@ class Steps(dict):
 
 def measured(parts):
     """What the browser saw. None means that the question does not arise, for example without a version file."""
-    basics, deployments, network = (Steps(parts[name]) for name in ("basics", "deployments", "network"))
-    for part in (basics, deployments, network):
+    basics, deployments, network, others = (Steps(parts.get(name, {})) for name in ("basics", "deployments", "network", "others"))
+    for part in (basics, deployments, network, others):
         if "fatal" in part:
             raise ValueError(f"{part.get('name')}: the measurement is not complete: {part['fatal']}")
     typed = [part[key]["kept"] for part in (basics, deployments) for key in part if key.startswith(("leave_", "deploy_"))]
     update = deployments["update"]["moves"]
     save = deployments["save_and_leave"]
     network["version_request"]  # If this step was lost, slow_version says that the app never asks.
+    later = {}
+    if others:  # The first apps were not asked these.
+        search = others["failed_search"]
+        later = {"opensAFile": others["file"]["ok"], "sendsAForm": others["form"]["ok"], "clearsTheRowsOfAFailedSearch": search["rows"] == 0, "offersToSearchAgain": search["again"]}
     return {
         "movesToTheNewBuild": update,
         # A tab that never took the new build cannot return to the old one.
@@ -81,6 +86,7 @@ def measured(parts):
         "savesOnceOnADoubleClick": basics["double_save"]["requests"] == 1,
         "opensEveryAddress": all(basics["direct"].values()),
         "msUsual": network["usual_time"]["ms"], "msSlowVersion": network["slow_version"]["ms"], "msNoVersion": network["no_version"]["ms"],
+        **later,
     }
 
 
@@ -94,12 +100,15 @@ def asked(answers):
 
 
 def comparison(folder):
-    measures, http, scores = (load(folder / name) for name in ("measures.json", "http.json", "scores.json"))
+    measures, http = (load(folder / name) for name in ("measures.json", "http.json"))
     apps = []
     for session in load(folder / "sessions.json"):
         name = session["app"]
         apps.append({"app": name, "skill": session["skill"], "called": session.get("called"), "seconds": session["seconds"], "usd": session["usd"], "lines": lines(folder / "apps" / name),
                      "browser": measured(measures[name]), "http": asked(http[name])})
+    if not (folder / "scores.json").is_file():
+        return {"apps": apps}
+    scores = load(folder / "scores.json")
     reviews = [{"apps": {letter: app["app"] for letter, app in review["apps"].items()},
                 "scores": {letter: {field: score[field] for field in FIELDS} for letter, score in review["answer"]["scores"].items()}}
                for review in scores["reviews"]]
@@ -122,12 +131,35 @@ def together(parts):
     return result
 
 
+def by_app(parts, field="overall"):
+    """Difference and 95% interval with the app as the unit: one number per app, the mean over its reviewers.
+
+    Student's t for two groups with a common variance. Several comparisons: the mean of their differences, with the
+    variance within all groups together. This is not in results.json.
+    """
+    differences, squares, freedom, shares = [], 0, 0, 0
+    for part in parts:
+        given = {app["app"]: [] for app in part["apps"]}
+        for review in part["reviews"]:
+            for letter, app in review["apps"].items():
+                given[app].append(review["scores"][letter][field])
+        sides = [[statistics.mean(given[app["app"]]) for app in part["apps"] if app["skill"] is side] for side in (True, False)]
+        differences.append(statistics.mean(sides[0]) - statistics.mean(sides[1]))
+        for side in sides:
+            squares += sum((mean - statistics.mean(side)) ** 2 for mean in side)
+            freedom += len(side) - 1
+            shares += 1 / len(side)
+    mean = statistics.mean(differences)
+    half = T[min(freedom, 30) - 1] * math.sqrt(squares / freedom * shares) / len(parts)
+    return mean, mean - half, mean + half
+
+
 def summarize(raw):
     result = {"model": "claude-opus-5-6", "comparisons": {}, "together": {}}
     for file in sorted(raw.rglob("sessions.json")):
         name = file.parent.relative_to(raw).as_posix()
         result["comparisons"][name] = comparison(file.parent)
-    rounds = sorted({name.rpartition("/")[0] for name in result["comparisons"]})
+    rounds = sorted({name.rpartition("/")[0] for name, part in result["comparisons"].items() if "reviews" in part})
     for name in rounds:
         result["together"][name] = together([value for key, value in result["comparisons"].items() if key.rpartition("/")[0] == name])
     return result

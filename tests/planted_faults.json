@@ -343,6 +343,62 @@
   "new": "plan[\"build\"])"
  },
  {
+  "id": "p50",
+  "file": "cachekit/policy.py",
+  "what": "A wrong plan does not say which field is wrong",
+  "old": "        error.details[\"fields\"] = [name[:40] for name in fields[:10]]\n",
+  "new": ""
+ },
+ {
+  "id": "p51",
+  "file": "cachekit/policy.py",
+  "what": "The report repeats any number of names from a file",
+  "old": "[name[:40] for name in fields[:10]]",
+  "new": "[name[:40] for name in fields]"
+ },
+ {
+  "id": "p52",
+  "file": "cachekit/policy.py",
+  "what": "Two builds may name their caches differently",
+  "old": "for key in (\"path\", \"cachePrefix\") if",
+  "new": "for key in (\"path\",) if"
+ },
+ {
+  "id": "p53",
+  "file": "cachekit/policy.py",
+  "what": "An answer that reaches its time limit ends the program with a traceback",
+  "old": "        if left <= 0:\n",
+  "new": "        if False:\n"
+ },
+ {
+  "id": "p54",
+  "file": "cachekit/policy.py",
+  "what": "No answer has a time limit",
+  "old": "    connection.response_class = in_time\n",
+  "new": ""
+ },
+ {
+  "id": "p55",
+  "file": "cachekit/policy.py",
+  "what": "Six hexadecimal digits count as a hash",
+  "old": "|[0-9a-f]{8,64})(?:$",
+  "new": "|[0-9a-f]{6,64})(?:$"
+ },
+ {
+  "id": "p56",
+  "file": "cachekit/policy.py",
+  "what": "Six letters count as a hash",
+  "old": "([A-Za-z0-9_-]{8})$",
+  "new": "([A-Za-z0-9_-]{6,8})$"
+ },
+ {
+  "id": "p57",
+  "file": "cachekit/policy.py",
+  "what": "Folders of another length count as builds of Next.js",
+  "old": "_next/static/[A-Za-z0-9_-]{21}/",
+  "new": "_next/static/[A-Za-z0-9_-]{20,22}/"
+ },
+ {
   "id": "n01",
   "file": "cachekit/pin.py",
   "what": "A hard link to a file elsewhere is accepted",
@@ -389,6 +445,13 @@
   "file": "cachekit/pin.py",
   "what": "A wrong version field ends in a traceback",
   "old": "        require(valid_version(plan[\"version\"]), \"invalid_version\")\n",
+  "new": ""
+ },
+ {
+  "id": "n08",
+  "file": "cachekit/pin.py",
+  "what": "A field with a typing error is found only after all files were read",
+  "old": "    check_fields(plan, later=(\"build\", \"assets\"))\n",
   "new": ""
  },
  {
@@ -439,6 +502,27 @@
   "what": "An error of the computer is not explained",
   "old": ", message=str(error)[:300])",
   "new": ")"
+ },
+ {
+  "id": "g08",
+  "file": "cachekit/gate.py",
+  "what": "A terminal shows codes instead of letters",
+  "old": "    if not out.isatty():\n",
+  "new": "    if True:\n"
+ },
+ {
+  "id": "g09",
+  "file": "cachekit/gate.py",
+  "what": "A file name can change the colours of the terminal",
+  "old": "char.isprintable() and ",
+  "new": ""
+ },
+ {
+  "id": "g10",
+  "file": "cachekit/gate.py",
+  "what": "A letter that the terminal does not know ends the program",
+  "old": " and char.encode(out.encoding, \"ignore\")",
+  "new": ""
  },
  {
   "id": "r01",
@@ -577,8 +661,8 @@
   "id": "r21",
   "file": "cachekit/rehearsal.py",
   "what": "The report does not say what was wrong in the browser",
-  "old": "error.details[\"because\"] = str(report.get(\"because\"))",
-  "new": "pass"
+  "old": "error.details.update({\"because\": because}, **",
+  "new": "error.details.update({}, **"
  },
  {
   "id": "r19",
@@ -654,15 +738,106 @@
   "id": "r32",
   "file": "cachekit/rehearsal.py",
   "what": "An answer without an end holds up the end of the run",
-  "old": " and time.monotonic() < end, \"endless_answer\"",
-  "new": ", \"endless_answer\""
+  "old": "connect(origin, PATIENCE, PATIENCE)",
+  "new": "connect(origin, PATIENCE, 1000)"
  },
  {
   "id": "r33",
   "file": "cachekit/rehearsal.py",
   "what": "An answer of any size is passed on",
-  "old": "len(body) <= MAX_FILE and ",
+  "old": "            require(len(body) <= MAX_FILE, \"response_too_large\")\n",
   "new": ""
+ },
+ {
+  "id": "r35",
+  "file": "cachekit/rehearsal.py",
+  "what": "The security policy of the app does not count, so a build that it blocks passes",
+  "old": "result.headers.get(\"content-security-policy\", \"\")",
+  "new": "\"\""
+ },
+ {
+  "id": "r36",
+  "file": "cachekit/rehearsal.py",
+  "what": "A policy that names the test server blocks a healthy app",
+  "old": "[*sources, *(control[:control.rindex(\"/\") + 1] + path if path else \"'self'\" for path in dict.fromkeys(paths))]",
+  "new": "sources"
+ },
+ {
+  "id": "r37",
+  "file": "cachekit/rehearsal.py",
+  "what": "The browser reports to the address in the policy of the app",
+  "old": "{\"report-uri\", \"report-to\", ",
+  "new": "{"
+ },
+ {
+  "id": "r38",
+  "file": "cachekit/rehearsal.py",
+  "what": "An app that asks for nothing cannot be checked",
+  "old": "            rules[\"connect-src\"] = [",
+  "new": "            rules[\"x\"] = ["
+ },
+ {
+  "id": "r39",
+  "file": "cachekit/rehearsal.py",
+  "what": "The browser reports to the addresses in the headers of the app",
+  "old": ",\n       \"report-to\", \"reporting-endpoints\", \"nel\"}",
+  "new": "}"
+ },
+ {
+  "id": "r40",
+  "file": "cachekit/rehearsal.py",
+  "what": "A policy that asks for HTTPS blocks a healthy app",
+  "old": "\"upgrade-insecure-requests\", ",
+  "new": ""
+ },
+ {
+  "id": "r41",
+  "file": "cachekit/rehearsal.py",
+  "what": "Two policies are read as one",
+  "old": "for policy in value.split(\",\"):",
+  "new": "for policy in [value]:"
+ },
+ {
+  "id": "r42",
+  "file": "cachekit/rehearsal.py",
+  "what": "A path in the policy of the app does not count",
+  "old": "control[:control.rindex(\"/\") + 1] + path if path else \"'self'\"",
+  "new": "\"'self'\""
+ },
+ {
+  "id": "r44",
+  "file": "cachekit/rehearsal.py",
+  "what": "The demo cleans an empty profile, and can disturb a worker that is being installed",
+  "old": "demo and browser == \"aside\"",
+  "new": "demo"
+ },
+ {
+  "id": "r43",
+  "file": "cachekit/rehearsal.py",
+  "what": "A run in Aside takes the scripts of an earlier run at the same port",
+  "old": "if path in self.assets and ",
+  "new": "if False and "
+ },
+ {
+  "id": "r45",
+  "file": "cachekit/rehearsal.py",
+  "what": "In Aside a worker does not learn how long its files may be kept",
+  "old": " and headers.get(\"Cache-Control\") != \"no-cache\"",
+  "new": ""
+ },
+ {
+  "id": "r46",
+  "file": "cachekit/rehearsal.py",
+  "what": "Browsers with an empty profile get other headers than the test server sends",
+  "old": "keeps_cache=browser == \"aside\"",
+  "new": "keeps_cache=True"
+ },
+ {
+  "id": "r34",
+  "file": "cachekit/rehearsal.py",
+  "what": "A browser that hangs is reported as a defect of the app",
+  "old": "Blocked(\"browser_timeout\" if hung else \"browser_\" + report[\"failed\"])",
+  "new": "Blocked(\"browser_\" + report[\"failed\"])"
  },
  {
   "id": "r29",
@@ -1036,6 +1211,55 @@
   "new": "part.get(key).get(\"kept\", True) for part"
  },
  {
+  "id": "m12",
+  "file": "evals/summarize.py",
+  "what": "A save that is sent twice counts as kept",
+  "old": " and save[\"requests\"] == 1",
+  "new": ""
+ },
+ {
+  "id": "m13",
+  "file": "evals/summarize.py",
+  "what": "A save that never arrives counts as kept",
+  "old": "save[\"saved\"] and ",
+  "new": ""
+ },
+ {
+  "id": "m14",
+  "file": "evals/judge_apps.py",
+  "what": "The same four apps meet in every review",
+  "old": "        chance.shuffle(apps)\n",
+  "new": ""
+ },
+ {
+  "id": "m15",
+  "file": "evals/judge_apps.py",
+  "what": "The skill is always behind the same letters",
+  "old": "        chance.shuffle(names)\n",
+  "new": "        pass\n"
+ },
+ {
+  "id": "m16",
+  "file": "evals/judge_apps.py",
+  "what": "A reviewer sees the folder of the skill",
+  "old": ", \".claude\"))",
+  "new": "))"
+ },
+ {
+  "id": "m17",
+  "file": "evals/summarize.py",
+  "what": "The intervals over apps are too narrow",
+  "old": "freedom += len(side) - 1",
+  "new": "freedom += len(side)"
+ },
+ {
+  "id": "m18",
+  "file": "evals/summarize.py",
+  "what": "Old rows after a failed search count as cleared",
+  "old": "search[\"rows\"] == 0",
+  "new": "True"
+ },
+ {
   "id": "k01",
   "file": "plugins/webapp7/skills/webapp7/SKILL.md",
   "what": "The guide allows a forced reload",
@@ -1155,6 +1379,83 @@
   "new": "Rule 6 is not needed then."
  },
  {
+  "id": "k18",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The skill keeps the page for ten minutes",
+  "old": "`Cache-Control: no-cache` with an `ETag`",
+  "new": "`Cache-Control: max-age=600` with an `ETag`"
+ },
+ {
+  "id": "k19",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The skill lets files with a hash end after an hour",
+  "old": "`public, max-age=31536000, immutable`",
+  "new": "`public, max-age=3600`"
+ },
+ {
+  "id": "k20",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The skill says nothing about private data",
+  "old": " Private data: `no-store`.",
+  "new": ""
+ },
+ {
+  "id": "k21",
+  "file": "plugins/webapp7/skills/webapp7/SKILL.md",
+  "what": "The skill checks another delay than everything else",
+  "old": "a version answer that takes three seconds",
+  "new": "a version answer that takes one second"
+ },
+ {
+  "id": "k22",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The table lets caches keep personal data",
+  "old": "| Personal data | `private, no-store` |",
+  "new": "| Personal data | `public` |"
+ },
+ {
+  "id": "k23",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The table keeps the page for a minute",
+  "old": "`max-age=0, must-revalidate` with an `ETag`",
+  "new": "`max-age=60, must-revalidate` with an `ETag`"
+ },
+ {
+  "id": "k24",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The table never asks again for files with a fixed address",
+  "old": "| Files under a fixed address | Like HTML",
+  "new": "| Files under a fixed address | `immutable`"
+ },
+ {
+  "id": "k25",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The guide names another wait than the code",
+  "old": "0.3 seconds at most",
+  "new": "0.5 seconds at most"
+ },
+ {
+  "id": "k26",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The guide names another limit for a request than the code",
+  "old": "AbortSignal.timeout(10000)",
+  "new": "AbortSignal.timeout(60000)"
+ },
+ {
+  "id": "k27",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The acceptance check delays the version less than the program",
+  "old": "Delay it by 3 seconds",
+  "new": "Delay it by 1 second"
+ },
+ {
+  "id": "k28",
+  "file": "plugins/webapp7/skills/webapp7/references/webapp-principles.md",
+  "what": "The acceptance check lets a screen wait for the version",
+  "old": "within half a second",
+  "new": "within five seconds"
+ },
+ {
   "id": "a01",
   "file": "examples/starter/static.mjs",
   "what": "The page may be used for ten minutes without asking",
@@ -1214,8 +1515,8 @@
   "id": "a09",
   "file": "examples/starter/server.mjs",
   "what": "Other computers reach the server",
-  "old": "|| 3000), '127.0.0.1');",
-  "new": "|| 3000));"
+  "old": "}).listen(PORT, '127.0.0.1', () =>",
+  "new": "}).listen(PORT, () =>"
  },
  {
   "id": "a10",
@@ -1233,10 +1534,10 @@
  },
  {
   "id": "a12",
-  "file": "examples/starter/src/js/screens/ticket.js",
+  "file": "examples/starter/src/js/draft.js",
   "what": "Text that is typed during a save is deleted",
-  "old": "if (unchanged) sessionStorage",
-  "new": "sessionStorage"
+  "old": "if (rest?.text === text) sessionStorage",
+  "new": "if (rest) sessionStorage"
  },
  {
   "id": "a13",
@@ -1274,10 +1575,108 @@
   "new": "    if (error.status) sendJson("
  },
  {
+  "id": "a18",
+  "file": "examples/starter/src/js/router.js",
+  "what": "A posted form never reaches the server",
+  "old": "downloadRequest !== null || formData ||",
+  "new": "downloadRequest !== null ||"
+ },
+ {
+  "id": "a19",
+  "file": "examples/starter/src/js/router.js",
+  "what": "A link to a file shows \"Not found\"",
+  "old": " && this.routes.some(([path]) => path.test(pathname))",
+  "new": ""
+ },
+ {
+  "id": "a20",
+  "file": "examples/starter/src/js/router.js",
+  "what": "Back leaves the old screen under another address",
+  "old": "    if (navigationType === 'traverse') return true;\n",
+  "new": ""
+ },
+ {
+  "id": "a21",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "Typed text is kept but never shown again",
+  "old": "note.value = this.typed?.text ?? ticket.note;",
+  "new": "note.value = ticket.note;"
+ },
+ {
+  "id": "a22",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "A saved text is called unsaved for ever",
+  "old": "    if (this.typed?.text === ticket.note) this.draft.saved(ticket.note); // It did arrive, only its answer was lost.\n",
+  "new": ""
+ },
+ {
+  "id": "a23",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "Nobody learns that the server has another text by now",
+  "old": "this.typed.seen !== ticket.note",
+  "new": "false"
+ },
+ {
+  "id": "a24",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "Two clicks send a save twice",
+  "old": "      button.disabled = true;\n",
+  "new": ""
+ },
+ {
+  "id": "a25",
+  "file": "examples/starter/src/js/screens/list.js",
+  "what": "A failed search leaves the old rows without a word",
+  "old": "      if (signal.aborted) return;\n",
+  "new": "      return;\n"
+ },
+ {
+  "id": "a26",
+  "file": "examples/starter/src/js/draft.js",
+  "what": "A browser that refuses storage cannot open a ticket",
+  "old": "try { return JSON.parse(sessionStorage.getItem(this.key)); } catch { return null; }",
+  "new": "return JSON.parse(sessionStorage.getItem(this.key));"
+ },
+ {
+  "id": "a27",
+  "file": "examples/starter/src/js/router.js",
+  "what": "The title of the tab never changes",
+  "old": "    document.title = screen.title;\n",
+  "new": ""
+ },
+ {
+  "id": "a28",
+  "file": "examples/starter/src/js/router.js",
+  "what": "A screen that was not loaded offers no way on",
+  "old": "h('a', { href: location.href }, 'Try again')",
+  "new": "''"
+ },
+ {
+  "id": "a29",
+  "file": "examples/starter/src/js/draft.js",
+  "what": "What was typed during a save is taken for a text against somebody else",
+  "old": "    else if (rest) this.write(rest.text, text);\n",
+  "new": ""
+ },
+ {
+  "id": "a30",
+  "file": "examples/starter/server.mjs",
+  "what": "Caches keep the data for a minute",
+  "old": "'Content-Type': 'application/json', 'Cache-Control': 'no-store'",
+  "new": "'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60'"
+ },
+ {
+  "id": "a31",
+  "file": "examples/starter/src/js/screens/ticket.js",
+  "what": "After a save the own text counts as that of somebody else",
+  "old": "    this.seen = text;\n",
+  "new": ""
+ },
+ {
   "id": "i01",
   "file": "plugins/webapp7/.codex-plugin/plugin.json",
   "what": "Codex gets another version number",
-  "old": "\"version\": \"0.7.0\"",
+  "old": "\"version\": \"0.7.1\"",
   "new": "\"version\": \"0.0.1\""
  },
  {
@@ -1333,8 +1732,8 @@
   "id": "d02",
   "file": "README.ko.md",
   "what": "The Korean README installs an old version",
-  "old": "/tree/v0.7.0/plugins/webapp7",
-  "new": "/tree/v0.6.0/plugins/webapp7"
+  "old": "/tree/v0.7.1/plugins/webapp7",
+  "new": "/tree/v0.7.0/plugins/webapp7"
  },
  {
   "id": "d03",
@@ -1393,7 +1792,7 @@
   "id": "b02",
   "file": "cachekit/browser.js",
   "what": "Lost text passes",
-  "old": "    await until(() => typed(writer), 'the typed text is gone', 5000);\n",
+  "old": "    await until(() => typed(writer), 'the typed text is gone');\n",
   "new": "",
   "demo": [
    "--fault",
@@ -1415,15 +1814,22 @@
   "id": "b04",
   "file": "cachekit/browser.js",
   "what": "A screen that waits for the version passes",
-  "old": "  ensure(took <= limit, problem);\n",
+  "old": "if (took <= limit && ",
+  "new": "if (",
+  "demo": [
+   "--fault",
+   "waits"
+  ]
+ },
+ {
+  "id": "b25",
+  "file": "cachekit/browser.js",
+  "what": "A screen that waits for the first late version only passes at the second try",
+  "old": " && took < cfg.late - 100",
   "new": "",
   "demo": [
    "--fault",
    "waits"
-  ],
-  "browsers": [
-   "chrome",
-   "edge"
   ]
  },
  {
@@ -1592,22 +1998,55 @@
   ]
  },
  {
+  "id": "b23",
+  "file": "cachekit/browser.js",
+  "what": "A tab that reloads by itself a little later passes",
+  "old": "await quiet(main);",
+  "new": "await pause(1500);",
+  "demo": [
+   "--fault",
+   "reloads-later"
+  ]
+ },
+ {
+  "id": "b24",
+  "file": "cachekit/browser.js",
+  "what": "An app behind another window does not learn that the person is back",
+  "old": "          Object.defineProperty(document, name, { configurable: true, get: () => value });\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "reloads-later"
+  ]
+ },
+ {
   "id": "b20",
   "file": "cachekit/browser.js",
   "what": "An empty next build passes",
-  "old": "      ensure(!own[path].length || later[path].some(line => !later[other].includes(line)), 'the next build shows no text of its own at ' + path);\n",
-  "new": "",
+  "old": "return lines.some(line => later.includes(line) && !other.lines.includes(line));",
+  "new": "return true;",
   "demo": [
    "--fault",
    "blank"
   ]
  },
  {
+  "id": "b22",
+  "file": "cachekit/browser.js",
+  "what": "A screen that shows only that it is loading passes",
+  "old": "      await settled(here, null, LONG);\n",
+  "new": "",
+  "demo": [
+   "--fault",
+   "stays-empty"
+  ]
+ },
+ {
   "id": "b21",
   "file": "cachekit/browser.js",
   "what": "An old build that stays empty after the way back passes",
-  "old": "    ensure(!own[entry].length || own[entry].some(line => lines.includes(line)), 'the old build does not show its text again at ' + entry);\n",
-  "new": "",
+  "old": "return !own[entry].length || own[entry].some(line => lines.includes(line));",
+  "new": "return true;",
   "demo": [
    "--fault",
    "blank-again"

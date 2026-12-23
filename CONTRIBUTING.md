@@ -24,6 +24,9 @@ You need Python 3.11 and Node.js 22 or newer, and no packages.
 python -m unittest discover -s tests
 node --test tests/*.test.mjs
 python tools/planted_faults.py             # about five minutes: small faults, one at a time
+python tools/sync_starter.py --check       # the code in the guide is the code of the starter app
+python evals/summarize.py --check          # evals/results.json follows from the raw files
+python tools/show_results.py --check       # the numbers in the READMEs follow from evals/results.json
 ```
 
 If you fix a mistake that the tests did not notice, add it to `tests/planted_faults.json`: the file, the text in it,
@@ -43,9 +46,10 @@ python tools/planted_faults.py --browser chrome
    `CHANGELOG.md`.
 2. Install it with all three agents in empty profiles: `python tools/verify_hosts.py`. CI does it for Claude Code and
    Codex. Antigravity needs a computer that has it.
-3. Merge when all jobs are green, tag the merge commit, and wait for the job `provenance` of the tag.
-4. Build the files from the tag with `python tools/build_cache_release.py --out dist`, and publish both ZIP files and
-   `SHA256SUMS.txt` together. A release cannot be changed later.
+3. Merge when all jobs are green, tag the merge commit, and wait until all runs of the tag are over, those on macOS too.
+4. Build the files from the tag with `python tools/build_cache_release.py --out dist`. Compare them with what the run of
+   the tag has signed: `gh attestation verify`. Then publish both ZIP files and `SHA256SUMS.txt` together. A release
+   cannot be changed later.
 5. Download them again and compare: `gh release verify`, `gh release verify-asset`, `gh attestation verify`.
 
 Be kind: [Code of conduct](CODE_OF_CONDUCT.md).

@@ -1,9 +1,12 @@
 # Starter for an app without a framework
 
-Working code from [examples/starter](https://github.com/Technoetic/webapp7/tree/v0.7.0/examples/starter),
+Working code from [examples/starter](https://github.com/Technoetic/webapp7/tree/v0.7.1/examples/starter),
 a ticket list with three screens. It meets rules 1–6 and is tried in a browser before every
 release: a deployment and the way back with an open tab, unsaved text, a slow version answer. Copy
 what the app needs, use the names of its domain, and leave out what it does not have.
+
+It needs Chrome or Edge 123, Firefox 124 or Safari 17.5, for `AbortSignal.any()` and `light-dark()`.
+There is no sign-in, and if two people save the same ticket the later one wins.
 
 ```text
 src/index.html                     skeleton of the page
@@ -133,11 +136,11 @@ export class Router {
     this.current = new AbortController(); // aborted when the current screen is left
   }
 
-  // The Navigation API reports links, Back and Forward, and looks after the scroll position. A browser
-  // from before 2026 does not have it. There every link loads the page, which is slower but correct.
+  // The Navigation API reports links, Back and Forward, and looks after the scroll position. Firefox before
+  // 147 and Safari before 26.2 do not have it. There every link loads the page, which is slower but correct.
   start() {
     window.navigation?.addEventListener('navigate', event => {
-      if (opensScreen(event)) event.intercept({ focusReset: 'manual', handler: () => this.change() });
+      if (this.opensScreen(event)) event.intercept({ focusReset: 'manual', handler: () => this.change() });
     });
     this.show();
   }
@@ -175,12 +178,14 @@ export class Router {
     }
     return { title: 'Not found', load() { throw new Missing('There is no screen at this address.'); } };
   }
-}
 
-// Links, Back and Forward inside the app. Everything else stays with the browser.
-function opensScreen({ canIntercept, hashChange, downloadRequest, navigationType, destination }) {
-  if (!canIntercept || hashChange || downloadRequest !== null || navigationType === 'reload') return false;
-  return navigationType === 'traverse' || !destination.sameDocument; // not for history.replaceState()
+  // Back, Forward and links to a screen of this app. Files, posted forms and other pages stay with the browser.
+  opensScreen({ canIntercept, hashChange, downloadRequest, formData, navigationType, destination }) {
+    if (!canIntercept || hashChange || downloadRequest !== null || formData || navigationType === 'reload') return false;
+    if (navigationType === 'traverse') return true;
+    const { pathname } = new URL(destination.url);
+    return !destination.sameDocument && this.routes.some(([path]) => path.test(pathname)); // not for history.replaceState()
+  }
 }
 ```
 
@@ -188,7 +193,7 @@ function opensScreen({ canIntercept, hashChange, downloadRequest, navigationType
 
 <!-- file: src/js/screens/list.js -->
 ```js
-import { h, say } from '../dom.js';
+import { h } from '../dom.js';
 
 export class ListScreen {
   constructor(api) {
@@ -217,9 +222,10 @@ export class ListScreen {
     try {
       const { items } = await this.api.tickets(query, signal);
       this.draw(items);
-      say('');
     } catch (error) {
-      if (!signal.aborted) say('The search failed. ' + error.message);
+      if (signal.aborted) return;
+      const again = h('button', { type: 'button', onclick: () => this.find(query, left) }, 'Try again');
+      this.rows.replaceChildren(h('tr', {}, h('td', {}, h('p', { role: 'alert' }, 'The search failed. ' + error.message), again)));
     }
   }
 
@@ -233,29 +239,68 @@ export class ListScreen {
 
 ## A screen with text to save
 
-The draft is stored with the first letter. Leaving, a reload and a deployment cannot lose it.
+The draft is stored with the first letter. Leaving, a reload and a deployment cannot lose it. If the
+server has another text when the ticket opens again, both are shown.
+
+<!-- file: src/js/draft.js -->
+```js
+// The typed text of one record. It outlives other screens and page loads, and ends with the tab.
+import { say } from './dom.js';
+
+export class Draft {
+  constructor(record) {
+    this.key = 'draft:' + record;
+  }
+
+  // Returns { text, seen } or null. `seen` is what the server had when the typing began.
+  read() {
+    try { return JSON.parse(sessionStorage.getItem(this.key)); } catch { return null; } // Some browsers refuse storage.
+  }
+
+  write(text, seen) {
+    try {
+      sessionStorage.setItem(this.key, JSON.stringify({ text, seen }));
+    } catch {
+      say('This browser does not keep your text. Save it before you leave this screen.');
+    }
+  }
+
+  // The server has `text` now. What was typed after it stays.
+  saved(text) {
+    const rest = this.read();
+    if (rest?.text === text) sessionStorage.removeItem(this.key);
+    else if (rest) this.write(rest.text, text);
+  }
+}
+```
 
 <!-- file: src/js/screens/ticket.js -->
 ```js
 import { h, say } from '../dom.js';
+import { Draft } from '../draft.js';
 
 export class TicketScreen {
   constructor(api, id) {
     this.api = api;
     this.id = id;
     this.title = 'Ticket ' + id;
-    this.key = 'draft:ticket:' + id; // typed text outlives other screens and page loads, and ends with the tab
+    this.draft = new Draft('ticket:' + id);
   }
 
   load(signal) {
-    this.draft = sessionStorage.getItem(this.key); // before the request, because a save may end meanwhile
+    this.typed = this.draft.read(); // before the request, because a save may end meanwhile
     return this.api.ticket(this.id, signal);
   }
 
   render(ticket) {
-    const note = h('textarea', { name: 'note', oninput: () => sessionStorage.setItem(this.key, note.value) });
-    note.value = this.draft ?? ticket.note;
-    if (sessionStorage.getItem(this.key) !== null) say('This text is not saved yet.');
+    this.seen = ticket.note;
+    if (this.typed?.text === ticket.note) this.draft.saved(ticket.note); // It did arrive, only its answer was lost.
+    const note = h('textarea', { name: 'note', oninput: () => this.draft.write(note.value, this.seen) });
+    note.value = this.typed?.text ?? ticket.note;
+    if (this.draft.read()) {
+      const newer = this.typed.seen !== ticket.note;
+      say('This text is not saved yet.' + (newer ? ' The server has another one by now: ' + ticket.note : ''));
+    }
     const button = h('button', {}, 'Save');
     const onsubmit = async event => {
       event.preventDefault();
@@ -268,16 +313,16 @@ export class TicketScreen {
   }
 
   async save(text) {
-    sessionStorage.setItem(this.key, text);
+    this.draft.write(text, this.seen);
     say('Saving…');
     try {
       await this.api.saveNote(this.id, text);
     } catch (error) {
-      return say(this.title + ' is not saved. ' + error.message + ' Your text is kept.');
+      return say(this.title + ' is not saved. ' + error.message + (this.draft.read() ? ' Your text is kept.' : ' Try again before you leave.'));
     }
-    const unchanged = sessionStorage.getItem(this.key) === text;
-    if (unchanged) sessionStorage.removeItem(this.key);
-    say(this.title + (unchanged ? ' is saved.' : ' is saved, without your latest changes.'));
+    this.seen = text;
+    this.draft.saved(text);
+    say(this.title + (this.draft.read() ? ' is saved, without your latest changes.' : ' is saved.'));
   }
 }
 ```
@@ -431,16 +476,18 @@ const get = (address, options) => fetch('http://127.0.0.1:' + PORT + address, op
 let server;
 
 async function stop() {
-  if (server) await new Promise(done => { server.once('exit', done).kill(); });
+  if (server?.exitCode === null) await new Promise(done => { server.once('exit', done).kill(); });
+  server = undefined;
 }
 async function deploy(version) {
   await stop();
   fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ type: 'module', version }));
   execFileSync(process.execPath, ['build.mjs'], { cwd: folder });
-  server = spawn(process.execPath, ['server.mjs'], { cwd: folder, env: { ...process.env, PORT, DATA: 'tickets.json' }, stdio: 'inherit' });
-  for (;;) {
+  server = spawn(process.execPath, ['server.mjs'], { cwd: folder, env: { ...process.env, PORT, DATA: 'tickets.json' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  for (let tries = 200; tries; tries--) {
     try { return (await (await get('/version.json')).json()).buildId; } catch { await new Promise(done => setTimeout(done, 50)); }
   }
+  throw new Error('The server does not answer on port ' + PORT + '.');
 }
 
 try {
@@ -466,9 +513,8 @@ try {
 
 ## Adapting it
 
-- **Several fields or several forms:** move the draft into one function that takes the form and the key.
-  On every `input` event it stores the fields that differ from what the server sent, as one JSON object.
-  It fills them in again when the screen opens, and removes the entry only if it still equals what was sent.
+- **Several fields or several forms:** let `Draft` take an object with the fields instead of a text, and
+  compare it with `JSON.stringify()`. Store only the fields that differ from what the server sent.
 - **Leaving a form after a save:** remove the draft, then call `location.replace(address)`. The router
   handles it like a link, and Back does not lead to the form again. Report the result with `say()` after
   that line, because a new screen clears the status line.

@@ -1,20 +1,24 @@
 """Read a plan and check over HTTP what a test server delivers. Only addresses named in the plan are asked."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 from html.parser import HTMLParser
 import http.client
+import io
 import json
 from pathlib import Path
 import re
 import ssl
+import time
 from urllib.parse import unquote, urljoin, urlsplit
 
 MAX_FILES = 1000
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
 MAX_PLAN = 512 * 1024
+SILENCE = 8.0  # seconds that a server may be silent
+WHOLE = 30.0  # seconds that one whole answer may take
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
 DIGEST = re.compile("[0-9a-f]{64}")
 MIMES = {".js": ("text/javascript", "application/javascript"),
@@ -40,6 +44,14 @@ class Blocked(ValueError):
 def require(ok, code, path=None):
     if not ok:
         raise Blocked(code, path)
+
+
+def require_none(fields, code):
+    """Stop and name these fields. Their names come from a file of the user, so only a few are shown, and not at any length."""
+    if fields:
+        error = Blocked(code)
+        error.details["fields"] = [name[:40] for name in fields[:10]]
+        raise error
 
 
 def sha(data):
@@ -113,11 +125,17 @@ def documents(plan):
     return pages
 
 
-def validate(plan):
-    """Check a plan and fill in what was left out."""
+def check_fields(plan, later=()):
+    """`later`: fields that `pin` fills in itself."""
     require(isinstance(plan, dict), "invalid_plan_fields")
     require(type(plan.get("schema")) is int and plan["schema"] == 2, "unsupported_plan")
-    require(REQUIRED <= set(plan) <= REQUIRED | set(DEFAULTS), "invalid_plan_fields")
+    names = set(plan)
+    require_none(sorted(REQUIRED - names - set(later)) + sorted(names - REQUIRED - set(DEFAULTS)), "invalid_plan_fields")
+
+
+def validate(plan):
+    """Check a plan and fill in what was left out."""
+    check_fields(plan)
     plan = {**DEFAULTS, **plan}
     check_origin(plan["origin"])
     require(valid_id(plan["build"]), "invalid_build")
@@ -161,22 +179,60 @@ class Response:
     status: int
     headers: dict[str, str]
     body: bytes
+    origin: str = field(default="", compare=False)  # the test server that sent it
 
     @property
     def mime(self):
         return self.headers.get("content-type", "").split(";")[0].strip().lower()
 
 
+class InTime(io.RawIOBase):
+    """What a server sends. Neither the header nor the body may go on for ever, one byte at a time."""
+
+    def __init__(self, sock, source, silence, end):
+        super().__init__()
+        self.sock, self.source, self.silence, self.end = sock, source, silence, end
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        left = self.end - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("the answer takes too long")
+        self.sock.settimeout(min(left, self.silence))
+        return self.source.readinto(buffer)
+
+    def close(self):
+        self.source.close()
+        super().close()
+
+
+def connect(origin, silence, whole):
+    """A connection to a test server. Its answer, header and body together, has `whole` seconds to arrive."""
+    parts = urlsplit(origin)
+    if parts.scheme == "https":
+        connection = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=silence,
+                                                 context=ssl.create_default_context())
+    else:
+        connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=silence)
+    end = time.monotonic() + whole
+
+    def in_time(sock, *args, **options):
+        answer = http.client.HTTPResponse(sock, *args, **options)
+        answer.fp = io.BufferedReader(InTime(sock, answer.fp.detach(), silence, end))
+        return answer
+
+    connection.response_class = in_time
+    return connection
+
+
 def fetch(origin, path, validator=None, page=False, limit=MAX_FILE):
     """One GET without cookies, credentials or redirects. `page`: as if somebody opens this address."""
     check_origin(origin)
     require(valid_path(path, True), "invalid_request_path")
-    parts = urlsplit(origin)
-    if parts.scheme == "https":
-        connection = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=8,
-                                                 context=ssl.create_default_context())
-    else:
-        connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=8)
+    connection = connect(origin, SILENCE, WHOLE)
+    answer = None
     try:
         headers = {"Accept": "*/*", "Accept-Encoding": "identity", "User-Agent": "webapp7-cachekit/2", **(VISIT if page else {})}
         if validator is not None:
@@ -197,10 +253,12 @@ def fetch(origin, path, validator=None, page=False, limit=MAX_FILE):
         require(len(data) <= limit, "response_too_large", path)
         length = answer.getheader("Content-Length")
         require(length is None or answer.status == 304 or length.strip() == str(len(data)), "length_mismatch", path)
-        return Response(answer.status, kept, data)
+        return Response(answer.status, kept, data, origin)
     except (OSError, http.client.HTTPException) as error:
         raise Blocked("request_failed", path) from error
     finally:
+        if answer:
+            answer.close()
         connection.close()
 
 
@@ -398,12 +456,14 @@ def compare(before, after, origin, get=fetch):
     """Check the three test servers: the live build, the next one, and the old one again after a rollback."""
     check_origin(origin)
     require(before["build"] != after["build"], "same_build")
-    for field in ("entry", "target", "version", "draft", "save", "live"):
-        require(before[field] == after[field], "incompatible_plans")
-    require(set(before["storage"]) == set(after["storage"]), "incompatible_plans")
-    require(bool(before["worker"]) == bool(after["worker"]), "incompatible_plans")
+    differ = [field for field in ("entry", "target", "version", "draft", "save", "live") if before[field] != after[field]]
+    differ += ["storage"] if set(before["storage"]) != set(after["storage"]) else []
+    if before["worker"] and after["worker"]:
+        differ += ["worker." + key for key in ("path", "cachePrefix") if before["worker"][key] != after["worker"][key]]
+    elif before["worker"] or after["worker"]:
+        differ += ["worker"]
+    require_none(differ, "incompatible_plans")
     if before["worker"]:
-        require(all(before["worker"][k] == after["worker"][k] for k in ("path", "cachePrefix")), "incompatible_plans")
         require(before["worker"]["sha256"] != after["worker"]["sha256"], "worker_unchanged", before["worker"]["path"])
     rollback = {**before, "origin": origin}
     a = on("before", audit, before, get, after["build"])

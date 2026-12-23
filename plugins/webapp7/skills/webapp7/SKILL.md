@@ -37,7 +37,7 @@ after a deployment, on a slow network, with text half typed.
   router, one API class, one class per screen and three short style sheets. Leave out base
   classes, event buses, stores, lazy loading and bookkeeping of history entries. One short script
   that checks the app over HTTP is enough, unless the project has a test suite.
-- As a measure: the starter serves three screens with 270 lines of browser code, 120 for build and
+- As a measure: the starter serves three screens with 305 lines of browser code, 120 for build and
   server and 45 for its check. Go far beyond that only for something the request asks for.
 - Give every function one job, so that a newcomer can read it from top to bottom.
 - Keep what people type instead of stopping them from leaving. Stopping needs dialogs and code
@@ -57,15 +57,17 @@ server and knows no screen. In a project with function components or hooks keep 
 boundaries in that style, and do not rewrite it into classes.
 
 **4. Every load has four faces.** Loading, content, nothing found, and an error with "Try again".
-Give every request a time limit. Drop an answer once a newer request has started or the screen is
-gone. Block the save button while saving. A failed save says so and keeps the text.
+A failed search shows the error in place of the old rows. Give every request a time limit. Drop an
+answer once a newer request has started or the screen is gone. Block the save button while saving.
+A failed save says so and keeps the text.
 
 **5. Every screen has an address.** Opening it directly, refresh, Back and Forward show that
 screen. An unknown address shows the app's own "not found" screen. A missing file or API route is
 a real `404` and never the HTML page. On each change set the title, move focus to the main area
 and start at the top. Without a router of its own a project can use the Navigation API: it reports
-links, Back and Forward and restores the scroll position. In browsers from before 2026 the links
-then simply load the page.
+links, Back and Forward and restores the scroll position. Take only the addresses of your own
+screens from it, so that files and posted forms stay with the browser. Firefox before 147 and
+Safari before 26.2 do not have it. There the links simply load the page.
 
 **6. A deployment reaches the tabs that are already open.**
 
@@ -77,8 +79,8 @@ then simply load the page.
 - Ask while the data of the new screen is loading, and wait for the answer 0.3 seconds at most. If
   it is late or fails, show the screen anyway. The next change catches up.
 - Write typed text to `sessionStorage` under the ID of its record from the first letter, restore
-  it when the screen opens again, and remove it when it is saved. If it cannot or must not be
-  stored (files, secrets), ask before leaving.
+  it when the screen opens again, and remove it when it is saved. If the server has another text by
+  then, show both. If it cannot or must not be stored (files, secrets), ask before leaving.
 - While a save is on its way, change the screen without loading the document. The next change
   catches up.
 - HTML and `/version.json`: `Cache-Control: no-cache` with an `ETag`. Files under an address with a

@@ -2,21 +2,22 @@
 from __future__ import annotations
 
 from contextlib import contextmanager, suppress
+from dataclasses import replace
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import select
 import shutil
 import subprocess
 import tempfile
 import threading
-import time
 from urllib.parse import unquote, urlsplit
 
 from .policy import (
-    MAX_FILE, MIMES, Blocked, Response, documents, json_object, read_page, references, require, valid_path, version_of,
+    MAX_FILE, MIMES, Blocked, Response, connect, documents, json_object, read_page, references, require, valid_path, version_of,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -26,8 +27,46 @@ SLOW = 3.0  # seconds that a late version answer takes
 PATIENCE = 10.0  # seconds that a test server may be silent, and that one of its answers may take
 # A page may do with its own code what it likes, as frameworks and template engines do. Nothing may leave this computer.
 CSP = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"
+# The policy of the app counts too, but not these parts: they send reports away or ask for HTTPS.
+LEFT_OUT = {"report-uri", "report-to", "upgrade-insecure-requests", "block-all-mixed-content"}
 HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-security-policy",
-       "content-security-policy-report-only", "strict-transport-security", "set-cookie", "date", "server", "alt-svc"}
+       "content-security-policy-report-only", "strict-transport-security", "set-cookie", "date", "server", "alt-svc",
+       "report-to", "reporting-endpoints", "nel"}
+
+
+def allows(source, server):
+    """Whether a source in a security policy means this test server. Its path does not matter here."""
+    source, parts = source.lower(), urlsplit(server)
+    if source in ("*", "http:", "https:"):
+        return True
+    scheme, _, rest = source.rpartition("://")
+    host, _, port = rest.partition("/")[0].partition(":")
+    usual = {"http": 80, "https": 443}.get(parts.scheme)
+    ports = ("*", str(parts.port)) if parts.port not in (None, usual) else ("*", str(usual), "")
+    return (scheme in ("", "http", parts.scheme) and port in ports
+            and (host == parts.hostname or (host[:1] == "*" and str(parts.hostname).endswith(host[1:]))))
+
+
+def own_policy(value, server, control):
+    """The security policy of a test server as it reads at the local address: what allows the server allows this address.
+
+    The program in the page asks `control`. It must be able to do that in an app that asks for nothing as well.
+    """
+    policies = []
+    for policy in value.split(","):
+        rules = {}
+        for rule in filter(None, map(str.split, policy.split(";"))):
+            rules.setdefault(rule[0].lower(), rule[1:])  # A browser takes the first of two as well.
+        rules = {name: sources for name, sources in rules.items() if name not in LEFT_OUT}
+        for name, sources in rules.items():
+            if name != "trusted-types":
+                paths = [source.rpartition("://")[2].partition("/")[2] for source in sources if allows(source, server)]
+                rules[name] = [*sources, *(control[:control.rindex("/") + 1] + path if path else "'self'" for path in dict.fromkeys(paths))]
+        asked = rules.get("connect-src", rules.get("default-src"))
+        if asked is not None:
+            rules["connect-src"] = [source for source in asked if source.lower() != "'none'"] + [control]
+        policies.append("; ".join(" ".join([name, *sources]) for name, sources in rules.items()))
+    return ", ".join(filter(None, policies))
 
 
 class Stage:
@@ -35,9 +74,10 @@ class Stage:
 
     CHOICES = {"build": ("A", "B", "R"), "version": ("ok", "fail", "late"), "page": ("ok", "stale"), "save": ("ok", "hold")}
 
-    def __init__(self, before, after, rollback, snapshots):
+    def __init__(self, before, after, rollback, snapshots, keeps_cache=False):
         self.origins = dict(zip("ABR", (before["origin"], after["origin"], rollback["origin"])))
         self.files = dict(zip("ABR", snapshots))
+        self.assets = {*before["assets"], *after["assets"]} if keeps_cache else ()
         # A page may write the folder [id] of a plan as %5Bid%5D.
         self.plain = {build: {unquote(path): path for path in files} for build, files in self.files.items()}
         self.version, _ = version_of(before)
@@ -69,6 +109,14 @@ class Stage:
             with self.lock:
                 self.open -= 1
 
+    def file(self, build, path, headers):
+        """A later run can get the same port, and its browser must not find a file of this run in its cache. A request that goes
+        past the cache gets the header of the test server: a worker looks there how long its files may be kept."""
+        answer = self.files[build][path]
+        if path in self.assets and headers.get("Cache-Control") != "no-cache":
+            return replace(answer, headers={**answer.headers, "cache-control": "no-cache"})
+        return answer
+
     def find(self, headers, method, path, entry, state):
         name = path.partition("?")[0]
         if method not in ("GET", "HEAD"):
@@ -96,10 +144,10 @@ class Stage:
             # A cache on the way may still hold the page of the build before.
             return (self.files["A"] if state["page"] == "stale" else files)[path]
         if path in files:
-            return files[path]
+            return self.file(state["build"], path, headers)
         same = self.plain[state["build"]].get(unquote(name))
         if same and Path(same).suffix in MIMES:  # /assets/app.js?dpl=…
-            return files[same]
+            return self.file(state["build"], same, headers)
         if self.live and path.startswith(self.live):
             return self.forward(self.origins[state["build"]], path, headers)
         if valid_path(name) and len(self.unlisted) < 20:
@@ -109,20 +157,16 @@ class Stage:
     @staticmethod
     def forward(origin, path, headers):
         """Ask the test server of the current build, without cookies."""
-        parts = urlsplit(origin)
-        kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
-        connection = kind(parts.hostname, parts.port, timeout=PATIENCE)
+        connection = connect(origin, PATIENCE, PATIENCE)
         try:
             passed = {k: headers[k] for k in ("Accept", "If-None-Match", "RSC", "Next-Url", "X-Requested-With") if k in headers}
             connection.request("GET", path, headers={**passed, "Accept-Encoding": "identity"})
             answer = connection.getresponse()
             if answer.headers.get_content_type() == "text/event-stream":
                 return Response(502, MISSING.headers, b"Streams are not passed on")
-            body, end = bytearray(), time.monotonic() + PATIENCE
-            while part := answer.read1(1024 * 1024):  # Closing the local server waits for this thread: no answer may be endless.
-                body += part
-                require(len(body) <= MAX_FILE and time.monotonic() < end, "endless_answer")
-            return Response(answer.status, {k.lower(): v for k, v in answer.getheaders()}, bytes(body))
+            body = answer.read(MAX_FILE + 1)
+            require(len(body) <= MAX_FILE, "response_too_large")
+            return Response(answer.status, {k.lower(): v for k, v in answer.getheaders()}, body, origin)
         except (OSError, http.client.HTTPException, ValueError):
             return Response(502, MISSING.headers, b"The test server does not answer")
         finally:
@@ -161,7 +205,9 @@ def serve(resolve, control=None):
                 if key not in HOP:
                     self.send_header(key, value)
             self.send_header("Content-Length", str(len(result.body)))
-            self.send_header("Content-Security-Policy", CSP)
+            own = own_policy(result.headers.get("content-security-policy", ""), result.origin, origin + token)
+            for policy in filter(None, (own, CSP)):  # A browser obeys both.
+                self.send_header("Content-Security-Policy", policy)
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             if self.command != "HEAD":
@@ -232,8 +278,11 @@ def answer(output, nonce):
 def consume(output, nonce, expected):
     report = answer(output, nonce)
     if report.get("failed") in expected:
-        error = Blocked("browser_" + report["failed"])
-        error.details["because"] = str(report.get("because"))
+        because = str(report.get("because"))
+        # The driver says "timeout" when the browser does not answer it for 30 seconds. That is no answer about the app.
+        hung = re.match("(script )?timeout: |connect E|read E|socket hang up", because)
+        error = Blocked("browser_timeout" if hung else "browser_" + report["failed"])
+        error.details.update({"because": because}, **({"during": report["failed"]} if hung else {}))
         raise error
     require(set(report) == {"webapp7", "passed", "skipped", "failed", "because", "milliseconds"} and report["failed"] is None,
             "incomplete_browser_checks")
@@ -282,8 +331,8 @@ def run_browser(browser, config, expected):
 
 
 def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
-    stage = Stage(before, after, rollback, snapshots)
     browser = choose(browser)
+    stage = Stage(before, after, rollback, snapshots, keeps_cache=browser == "aside")
     pages = documents(before)
     named = [set().union(*(references(files[path], path) for path in pages)) for files in snapshots[:2]]
     only = [sorted(named[0] - named[1])[:20], sorted(named[1] - named[0])[:20]]
@@ -296,7 +345,8 @@ def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
                       "entry": before["entry"], "target": before["target"], "a": before["build"], "b": after["build"],
                       "onlyA": only[0], "onlyB": only[1], "draft": before["draft"],
                       "save": before["save"] and {k: before["save"][k] for k in ("button", "request")}, "storage": before["storage"],
-                      "worker": worker["path"], "prefix": worker["cachePrefix"], "demo": demo}
+                      "worker": worker["path"], "prefix": worker["cachePrefix"],
+                      "demo": demo and browser == "aside"}  # The others begin with an empty profile, and cleaning can meet a worker that is being installed.
             try:
                 passed, skipped, times = run_browser(browser, config, scenarios(before))
             finally:

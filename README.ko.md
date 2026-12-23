@@ -3,7 +3,7 @@
 **코딩 에이전트가 만드는 웹앱이 쓰는 동안에도 제대로 움직이게 하는 스킬입니다.** 새 판을 배포한 뒤에도,
 네트워크가 느려도, 글을 쓰다 말았어도 그렇습니다. Claude Code, Codex, Antigravity CLI에서 씁니다.
 
-[English](README.md) · [바뀐 점](CHANGELOG.md) · [v0.7.0](https://github.com/Technoetic/webapp7/releases/tag/v0.7.0) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
+[English](README.md) · [바뀐 점](CHANGELOG.md) · [v0.7.1](https://github.com/Technoetic/webapp7/releases/tag/v0.7.1) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
 
 ## 무엇이 달라지나
 
@@ -12,7 +12,7 @@
 매겼습니다.
 
 <!-- numbers: short -->
-| 앱 12개, 같은 에이전트 | webapp7 있음 | 없음 |
+| 앱 12개, 같은 에이전트 | webapp7 0.7.0 있음 | 없음 |
 |---|---:|---:|
 | 열려 있던 탭이 다음 화면에서 새 판으로 바뀜 | **6/6** | 3/6 |
 | 되돌리면 다음 화면에서 옛 판으로 돌아감 | **6/6** | 2/6 |
@@ -24,8 +24,10 @@
 | 에이전트가 쓴 시간 | 5.0–14.9분 | **3.3–8.4분** |
 <!-- /numbers -->
 
-앱이 문제 상황을 더 잘 견딥니다. 대신 만드는 시간이 길고, 심사자는 코드가 덜 단순하다고 봅니다.
-[결과 전체](#측정-결과) · [잰 방법과 원자료(영문)](evals/README.md)
+앱이 문제 상황을 더 잘 견딥니다. 대신 만드는 시간이 길고, 심사자는 코드가 덜 단순하다고 봅니다. 0.7.0으로 만든 앱
+6개에는 어떤 질문도 묻지 않았던 결함이 똑같이 있습니다. 파일로 가는 링크와 브라우저가 보내는 폼이 ‘이 주소에는 화면이
+없습니다’로 끝납니다. 0.7.1에서 안내서를 고쳤습니다. 그것으로 만든 앱 6개는 이 둘도, 위의 다섯 줄도 모두 제대로 합니다.
+코드는 0.7.0의 앱보다 5분의 1쯤 길고, 심사 점수는 매기지 않았습니다. [결과 전체](#측정-결과) · [잰 방법과 원자료(영문)](evals/README.md)
 
 ## 설치
 
@@ -46,9 +48,10 @@ codex plugin add webapp7@technoetic-webapp7
 **Antigravity CLI**
 
 ```sh
-agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/webapp7
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.1/plugins/webapp7
 ```
 
+Claude Code와 Codex에서 이 판에 머물려면 첫 줄에 `Technoetic/webapp7@v0.7.1`이라고 적습니다.
 플러그인은 텍스트 파일 13개와 아이콘 1개입니다. 실행하는 프로그램이 없고, 패키지나 계정이 필요 없으며, 어디로도
 아무것도 보내지 않습니다.
 
@@ -65,8 +68,8 @@ agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/web
 
 작은 수정에는 [한 쪽](plugins/webapp7/skills/webapp7/SKILL.md)만 읽습니다. 새 앱이면 에이전트가
 [돌아가는 코드](plugins/webapp7/skills/webapp7/references/starter.md)를 가져다 씁니다. 화면 3개짜리 앱의 주요
-파일입니다. [앱 전체](examples/starter/)는 패키지 없이 500줄 안쪽이고, `node build.mjs`에 이어 `node server.mjs`를
-실행하면 3000번 포트에서 돌아갑니다.
+파일입니다. [앱 전체](examples/starter/)는 패키지 없이 500줄쯤입니다. `examples/starter`에서 `node build.mjs`에 이어
+`node server.mjs`를 실행하고 http://127.0.0.1:3000 을 엽니다.
 
 ## 일곱 가지 규칙
 
@@ -85,6 +88,8 @@ agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/web
 
 ### 열려 있던 탭이 새 판을 받는 방법
 
+<img src="docs/art/open-tab.ko.gif" width="440" alt="예제 앱의 네 장면. 1: 1.0.0 판에서 메모를 쓰는 중. 2: 1.1.0 판을 배포해도 열린 탭은 그대로이고, 새 판이 준비되었다는 글이 아래에 나옴. 3: 다음 화면인 Summary는 1.1.0 판. 4: 티켓으로 돌아오면 1.1.0 판이고, 저장하지 않은 글이 그대로 있음.">
+
 ```mermaid
 flowchart TD
     A[다른 화면을 연다] --> B[화면의 자료를 부르면서 서버의 판도 묻는다]
@@ -93,9 +98,9 @@ flowchart TD
     C --> E[쓰던 글을 제자리에 돌려놓는다]
 ```
 
-옛 판도 다른 판이므로 되돌리기도 똑같이 닿습니다. 알림 띠도, 강제 새로고침도, ‘F5를 눌러 주세요’도 없습니다.
-[확인 목록](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks)에 자기 앱에서 손으로
-해 보는 방법이 있습니다.
+옛 판도 다른 판이므로 되돌리기도 똑같이 닿습니다. 강제 새로고침도, ‘F5를 눌러 주세요’도 없습니다. 예제 앱은 맨 아래에
+한 줄을 적을 뿐입니다. [확인 목록](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks)에
+자기 앱에서 손으로 해 보는 방법이 있습니다.
 
 ## 측정 결과
 
@@ -114,7 +119,7 @@ flowchart TD
 맨 위 표에 없는 측정값입니다.
 
 <!-- numbers: full -->
-| 앱 12개, 같은 에이전트 | webapp7 있음 | 없음 |
+| 앱 12개, 같은 에이전트 | webapp7 0.7.0 있음 | 없음 |
 |---|---:|---:|
 | 없는 주소는 상태 404로 답함 | **6/6** | 0/6 |
 | 페이지에 `ETag`가 있음 | **6/6** | 0/6 |
@@ -131,9 +136,10 @@ flowchart TD
 스킬이 있든 없든 모든 앱이 화면마다 주소로 바로 열렸고, 늦게 온 답을 버렸고, 두 번 눌러도 한 번만 저장했고, 없는
 파일에 404로 답했고, 서버를 다시 띄워도 저장한 내용이 남았습니다.
 
-**이 수치로 알 수 없는 것.** 앱 12개, 모델 하나(Claude Opus 5.6), 언어 하나, 프레임워크 없음입니다. 심사자는 사람이
-아니라 같은 모델의 다른 세션이고, 12개 가운데 10개는 맡은 앱 넷 중 둘이 닮은 것을 알아보았습니다. 첫 시도는 우리가 정한
-단순함 기준에 못 미쳐 안내서를 줄였습니다. [두 번의 시도와 알고 있는 약점 전부(영문)](evals/README.md).
+**이 수치로 알 수 없는 것.** 앱 12개, 모델 하나(Claude Opus 5.6), 언어 하나, 프레임워크 없음입니다. 프로그램이 던진
+질문은 이 스킬의 규칙에서 나왔습니다. 심사자는 사람이 아니라 같은 모델의 다른 세션이고, 12개 가운데 10개는 맡은 앱 넷 중
+둘이 닮은 것을 알아보았습니다. 구간은 심사자끼리 얼마나 다른지를 말할 뿐, 앱을 더 만들면 어떨지는 말해 주지 않습니다.
+첫 시도는 우리가 정한 단순함 기준에 못 미쳤고, 이것은 두 번째입니다. [두 번의 시도와 알고 있는 약점 전부(영문)](evals/README.md).
 
 ## 배포하기 전에 확인하기
 
@@ -142,7 +148,7 @@ flowchart TD
 글이 남는지, 진행 중인 저장이 끝나는지 봅니다. 답은 종료 코드 0 또는 막힌 까닭입니다.
 
 ```yaml
-- uses: Technoetic/webapp7@v0.7.0
+- uses: Technoetic/webapp7@v0.7.1
   with:
     before: before.json
     after: after.json
@@ -150,7 +156,7 @@ flowchart TD
 ```
 
 Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하나가 필요합니다. GitHub Actions의 실행기에는
-모두 들어 있습니다. 예제 앱으로 만든 앱은 고치지 않고 통과합니다.
+모두 들어 있습니다. 예제 앱으로 만든 앱은 고치지 않고 통과합니다. [따라 해 보기(영문)](cachekit/README.md#all-steps-with-the-starter-app)
 
 ## 다른 것이 나은 때
 
@@ -165,23 +171,17 @@ Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하�
 ## 한계와 안전
 
 - 스킬은 조언입니다. 에이전트가 규칙을 빠뜨릴 수 있으니 확인 목록을 돌리게 하고 보고를 읽으세요.
-- 예제 앱으로 만든 앱은 Chrome·Edge 123, Firefox 124, Safari 17.5부터 제대로 돌아갑니다.
+- 예제 앱으로 만든 앱은 Chrome·Edge 123, Firefox 124, Safari 17.5부터 제대로 돌아갑니다. 로그인이 없고, 두 사람이 같은
+  기록을 고치면 나중에 저장한 글이 남습니다. 저장하기 전에 다른 글을 보여 줍니다.
 - 프레임워크와 호스팅에 관한 글은 2026-12-23에 확인한 것이고, 시간이 지나면 낡습니다.
 - `cachekit`은 다른 지역의 CDN, 휴대전화, 로그인한 세션을 보지 못합니다. 앱의 코드를 실행하므로 믿는 코드에만
   쓰세요. [자세히(영문)](SECURITY.md)
 
 ## 개발
 
-```sh
-python -m unittest discover -s tests       # 안내서, 플러그인, cachekit, 문서
-node --test tests/*.test.mjs               # 예제 앱, 이동, 저장소, 서비스 워커
-python tools/planted_faults.py             # 일부러 망가뜨려 본다. 시험이 알아차리는가?
-python evals/summarize.py --check          # evals/results.json은 원자료에서 나온다
-python tools/show_results.py --check       # 이 쪽의 수치는 evals/results.json에서 나온다
-```
-
-CI가 시험을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로, 일부러 망가뜨려 보는 시험을 Linux에서, 배포
-시험을 Chrome·Edge·Firefox·Safari에서 돌립니다. [기여 방법(영문)](CONTRIBUTING.md) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
+CI가 시험을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로, 배포 시험을 Chrome·Edge·Firefox·Safari에서
+돌립니다. Linux에서는 프로그램을 250번 넘게 일부러 망가뜨리고 시험이 알아차리는지도 봅니다.
+[명령(영문)](CONTRIBUTING.md#checks) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
 
 | 폴더 | 내용 |
 |---|---|
@@ -191,8 +191,8 @@ CI가 시험을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26�
 | [`evals`](evals/) | 비교 자료: 요구서, 프로그램, 원자료 |
 
 `tools/build_cache_release.py`로 만든 배포 파일은 어느 컴퓨터에서나 바이트까지 같습니다. 내려받은 파일은
-`gh release verify-asset v0.7.0 파일 --repo Technoetic/webapp7`과
-`gh attestation verify 파일 --repo Technoetic/webapp7`로 확인합니다.
+`gh release verify-asset v0.7.1 파일 --repo Technoetic/webapp7`과
+`gh attestation verify 파일 --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.1`로 확인합니다.
 
 ## 출처와 라이선스
 

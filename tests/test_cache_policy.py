@@ -1,4 +1,5 @@
 """Plans, headers and bytes: what the HTTP part of the gate accepts and what it stops, with the exact reason."""
+import contextlib
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import itertools
@@ -7,6 +8,7 @@ from pathlib import Path
 import re
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -23,7 +25,7 @@ IMMUTABLE = "public, max-age=31536000, immutable"
 
 
 class Case(unittest.TestCase):
-    def blocked(self, code, run, *args, at=None, side=None, **options):
+    def blocked(self, code, run, *args, at=None, side=None, fields=None, **options):
         with self.assertRaises(Blocked) as caught:
             run(*args, **options)
         self.assertEqual(caught.exception.code, code)
@@ -31,6 +33,8 @@ class Case(unittest.TestCase):
             self.assertEqual(caught.exception.path, at)
         if side:
             self.assertEqual(caught.exception.side, side)
+        if fields:
+            self.assertEqual(caught.exception.details, {"fields": fields})
 
 
 class Plans(Case):
@@ -73,6 +77,14 @@ class Plans(Case):
                 self.blocked("unsupported_plan" if field == "schema" else "invalid_plan_fields", validate,
                              {key: value for key, value in self.plan.items() if key != field})
         self.blocked("invalid_plan_fields", validate, [])
+
+    def test_wrong_fields_are_named(self):
+        """All at once, the missing ones first. The names come from a file of the user, so there is a limit."""
+        plan = {key: value for key, value in self.plan.items() if key not in ("target", "entry")}
+        self.blocked("invalid_plan_fields", validate, plan, fields=["entry", "target"])
+        self.blocked("invalid_plan_fields", validate, {**plan, "api": [], "Entry": "/"}, fields=["entry", "target", "Entry", "api"])
+        self.blocked("invalid_plan_fields", validate, {**plan, **{f"{i:02}" + "x" * 99: 1 for i in range(50)}},
+                     fields=["entry", "target"] + [f"{i:02}" + "x" * 38 for i in range(8)])
 
     def test_origins_hold_neither_credentials_nor_paths(self):
         for origin in ["https://a.example.invalid", "https://a.example.invalid:8443", "http://localhost:88", "http://127.0.0.1:5000"]:
@@ -204,6 +216,18 @@ class Headers(Case):
         self.assertEqual(versioned([clear[0], word, "/assets/main.js"], "r17"), {clear[0]})
         self.assertEqual(versioned([*clear, "/shared-abcdefgh.js"], "r17"), set(clear))
         self.assertEqual(versioned(["/c/0m8-uuq4tihvy.js", "/c/kwm_uuqatihvy.js"], "r17"), {"/c/0m8-uuq4tihvy.js", "/c/kwm_uuqatihvy.js"})
+
+    def test_a_hash_has_a_shortest_and_a_longest_length(self):
+        for name, letters, least, most in [
+            ("/app.{}.min.js", "0a", 8, 64), ("/{}/app.js", "aB3", 16, 64), ("/_next/static/{}/app.js", "aBc", 21, 21),
+            ("/app.{}.js", "aBc", 8, 8), ("/{}.js", "a1x", 10, 64),
+            ("/app.{}.js", "x", 8, 8), ("/{}.js", "x", 10, 64),  # These two look like words and need a neighbour.
+        ]:
+            neighbours = {"/index-BRBmoGS9.js"} if letters == "x" else set()
+            for length, counts in [(least - 1, False), (least, True), (most, True), (most + 1, False)]:
+                path = name.format((letters * 65)[:length])
+                with self.subTest(name=name, letters=letters, length=length):
+                    self.assertEqual(path in versioned({path} | neighbours, "r17"), counts)
 
 
 class Preview(Case):
@@ -378,9 +402,11 @@ class Preview(Case):
     def test_both_plans_cover_the_same_ground(self):
         worker = {**self.b["worker"], "cachePrefix": "other"}
         for change in [{"entry": "/app"}, {"target": "/app"}, {"version": "/v.json"}, {"draft": None, "save": None}, {"save": None}, {"live": []},
-                       {"storage": []}, {"worker": None}, {"worker": worker}, {"worker": {**self.b["worker"], "path": "/other.js"}}]:
+                       {"storage": []}, {"worker": None}, {"entry": "/app", "live": [], "storage": []}]:
             with self.subTest(change=change):
-                self.blocked("incompatible_plans", self.compare, **change)
+                self.blocked("incompatible_plans", self.compare, fields=list(change), **change)
+        self.blocked("incompatible_plans", self.compare, fields=["worker.cachePrefix"], worker=worker)
+        self.blocked("incompatible_plans", self.compare, fields=["worker.path", "worker.cachePrefix"], worker={**worker, "path": "/other.js"})
         self.blocked("same_build", self.compare, build="A")
         self.blocked("worker_unchanged", self.compare, worker=self.a["worker"])
         self.blocked("https_required", compare, self.a, self.b, "http://back.example.invalid", self.get)
@@ -408,6 +434,7 @@ class Requests(Case):
         "/big": (200, {}, b"x" * 101),
         "/app/%5Bid%5D/page.js": (200, {}, b"1"),
     }
+    SLOW = {"/slow-header": (b"HTTP/1.1 200 OK\r\nX-Slow: ", b"\r\n\r\n"), "/slow-body": (b"HTTP/1.1 200 OK\r\n\r\n", b"")}
 
     def setUp(self):
         asked = self.asked = []
@@ -416,8 +443,19 @@ class Requests(Case):
             def log_message(self, *args):
                 pass
 
+            def drip(self, start, end):
+                """A good answer that takes two seconds, but is never silent."""
+                with contextlib.suppress(OSError):
+                    self.wfile.write(start)
+                    for _ in range(40):
+                        self.wfile.write(b"x")
+                        time.sleep(0.05)
+                    self.wfile.write(end)
+
             def do_GET(self):
                 asked.append(dict(self.headers))
+                if self.path in Requests.SLOW:
+                    return self.drip(*Requests.SLOW[self.path])
                 status, headers, body = Requests.ANSWERS[self.path]
                 if self.headers.get("If-None-Match") == '"1"':
                     status, body = 304, b""
@@ -464,6 +502,14 @@ class Requests(Case):
         self.blocked("length_mismatch", fetch, self.origin, "/cut", at="/cut")
         with tempfile.TemporaryFile():  # nobody listens on this port any more
             self.blocked("request_failed", fetch, "http://127.0.0.1:1", "/ok", at="/ok")
+
+    def test_a_whole_answer_has_a_time_limit(self):
+        for path in self.SLOW:
+            with self.subTest(path), patch("cachekit.policy.WHOLE", 0.4):
+                self.blocked("request_failed", fetch, self.origin, path, at=path)
+        with patch("cachekit.policy.WHOLE", -1):  # The time was over before the next byte came.
+            self.blocked("request_failed", fetch, self.origin, "/ok", at="/ok")
+        self.assertEqual(fetch(self.origin, "/slow-body").body, b"x" * 40)  # Slow alone is no reason to stop.
 
 
 class Pinning(Case):
@@ -516,6 +562,11 @@ class Pinning(Case):
             with self.subTest(change=change):
                 self.blocked(code, self.pin, **change)
                 self.assertFalse(self.out.exists())
+        # A wrong name is found before a file is missed because of it.
+        self.blocked("invalid_plan_fields", self.pin, fields=["verison"], verison="/v.json", assets=["/missing.js"])
+        del self.template["entry"]
+        self.blocked("invalid_plan_fields", self.pin, fields=["entry"])
+        self.template["entry"] = "/"
         with self.assertRaises(FileNotFoundError):
             self.pin(assets=["/missing.js"])
         self.write("/empty.js", b"")

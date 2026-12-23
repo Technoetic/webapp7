@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import stat
 
-from .policy import (MAX_FILE, MAX_FILES, MAX_PLAN, MAX_TOTAL, MIMES, json_object, require, sha, valid_path,
+from .policy import (MAX_FILE, MAX_FILES, MAX_PLAN, MAX_TOTAL, MIMES, check_fields, json_object, require, sha, valid_path,
                      valid_version, validate, version_of)
 
 
@@ -41,6 +41,7 @@ def pin(template, root, output):
     require(check(source, False).st_size <= MAX_PLAN, "invalid_template")
     check(root, True)
     plan = {"version": "/version.json", **json_object(source.read_bytes())}
+    check_fields(plan, later=("build", "assets"))
     worker = plan.get("worker")
     if worker is not None:
         require(isinstance(worker, dict) and set(worker) == {"path", "cachePrefix"} and valid_path(worker["path"]), "invalid_worker")

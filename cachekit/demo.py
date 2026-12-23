@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import json
 from pathlib import Path
+import time
 
 from .policy import Response, sha
 from .rehearsal import MISSING, serve
@@ -16,14 +17,23 @@ FAULTS = {
     "stuck": ("browser_changes_screen", "demo/app.mjs", "    await show();\n", ""),
     "blocks": ("browser_version_fails", "demo/app.mjs", "    if (await update.due())",
                "    if (!(await fetch('/version.json')).ok) return;\n    if (await update.due())"),
-    "waits": ("browser_version_late", "runtime/update.mjs", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
+    "waits": ("browser_version_late", "runtime/update.mjs",  # only for the first late answer
+              "    await Promise.race([this.ask(), new Promise(done => setTimeout(done, 300))]);\n",
+              "    const start = Date.now();\n    await Promise.race([this.ask(), new Promise(done => setTimeout(done, this.waited ? 300 : 5000))]);\n"
+              "    this.waited ||= Date.now() - start > 300;\n"),
     "shows-no-data": ("browser_storage_seeded", "demo/app.mjs", "\ncheckStorage();\n", "\n"),
     "worker-fails": ("browser_worker_controls", "runtime/worker.mjs", "digest !== expected", "digest === expected"),
     "reloads": ("browser_no_forced_reload", "demo/app.mjs", "new Update(api, () => {", "new Update(api, () => { location.reload();"),
     "reloads-when-idle": ("browser_no_forced_reload", "demo/app.mjs", "new Update(api, () => {",
                           "new Update(api, () => { if (!sessionStorage.getItem('draft:note')) location.reload();"),
+    "reloads-later": ("browser_no_forced_reload", "demo/app.mjs", "const update = new Update(api, () => {",
+                      "Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });\n"  # behind another window
+                      "const update = new Update(api, async () => { await fetch('/api/orders?slow'); location.reload();"),
     "never-updates": ("browser_open_tab_updates", "runtime/update.mjs", "return this.latest !== build", "return false"),
     "blank": ("browser_new_tab_updates", "demo/app.mjs", "\nshow();\n", "\nif (build === 'B') throw new Error('broken');\nshow();\n"),
+    "stays-empty": ("browser_new_tab_updates", "demo/app.mjs", "\nshow();\n",
+                    "\nif (build === 'B' && location.pathname === '/') {\n  main.textContent = 'Loading…';\n"
+                    "  setTimeout(() => fetch('/api/orders?slow').then(() => main.replaceChildren()), 700);\n} else show();\n"),
     "loses-draft": ("browser_draft_kept", "demo/app.mjs", "sessionStorage.setItem('draft:note', field.value)", "{}"),
     "cuts-save": ("browser_save_finishes", "runtime/update.mjs", " && !this.api.saving", ""),
     "gives-up-save": ("browser_save_finishes", "demo/app.mjs", "    const answer = await fetch('/api/note', { method: 'PUT', body: field.value })",
@@ -103,6 +113,13 @@ def servers(worker=False, fault=None):
         second["/version.json"] = first["/version.json"]
     if fault == "missing":
         del second[next(iter(a["assets"]))]
-    with serve(lambda handler, method, path: first.get(path, MISSING)) as (one, _), \
-            serve(lambda handler, method, path: second.get(path, MISSING)) as (two, _):
+
+    def answers(files):
+        def answer(handler, method, path):
+            address, _, query = path.partition("?")
+            time.sleep(2.5 if query == "slow" else 0)
+            return files.get(address, MISSING)
+        return answer
+
+    with serve(answers(first)) as (one, _), serve(answers(second)) as (two, _):
         yield {**a, "origin": one}, {**b, "origin": two}, one

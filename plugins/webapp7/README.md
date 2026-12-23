@@ -4,8 +4,8 @@ Rules, working code and checks for web apps that survive deployments, slow netwo
 for Claude Code, Codex and Antigravity CLI: thirteen text files and an icon. It runs no program and connects to nothing.
 
 What it changes, measured with twelve apps, and when something else is better:
-[README](https://github.com/Technoetic/webapp7/blob/v0.7.0/README.md) ·
-[한국어](https://github.com/Technoetic/webapp7/blob/v0.7.0/README.ko.md)
+[README](https://github.com/Technoetic/webapp7/blob/v0.7.1/README.md) ·
+[한국어](https://github.com/Technoetic/webapp7/blob/v0.7.1/README.ko.md)
 
 ## Install
 
@@ -20,7 +20,7 @@ codex plugin add webapp7@technoetic-webapp7
 ```
 
 ```sh
-agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/webapp7
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.1/plugins/webapp7
 ```
 
 ## Use
@@ -38,7 +38,7 @@ Ask for a web app as usual, or call the skill by its name:
 | Page | Content |
 |---|---|
 | [SKILL.md](skills/webapp7/SKILL.md) | The seven rules, and which other page a task needs |
-| [starter.md](skills/webapp7/references/starter.md) | The main files of a small app, to copy. [The whole app](https://github.com/Technoetic/webapp7/tree/v0.7.0/examples/starter) |
+| [starter.md](skills/webapp7/references/starter.md) | The main files of a small app, to copy. [The whole app](https://github.com/Technoetic/webapp7/tree/v0.7.1/examples/starter) |
 | [frameworks.md](skills/webapp7/references/frameworks.md) | What frameworks and hosts already do |
 | [webapp-principles.md](skills/webapp7/references/webapp-principles.md) | Reasons, difficult cases, acceptance checks |
 | [pwa.md](skills/webapp7/references/pwa.md) | Rule 7: apps that people install |

@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import socket
@@ -18,6 +19,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from cachekit import rehearsal  # noqa: E402
 from tools import sync_starter  # noqa: E402
 
 FOLDER = ROOT / "plugins/webapp7/skills/webapp7"
@@ -57,7 +59,7 @@ class Rules(unittest.TestCase):
         self.assertIn("(optional)", rules[6][1])
         links = set(re.findall(r"\]\(references/([\w-]+)\.md", SKILL))
         self.assertEqual(links, set(PAGES))
-        self.assertLess(len(SKILL.split()), 1200, "SKILL.md is read for every small change")
+        self.assertLess(len(SKILL.split()), 1250, "SKILL.md is read for every small change")
         for name, text in {"SKILL": SKILL, **PAGES}.items():
             self.assertLessEqual(len(re.findall("[가-힣]", text.partition("\n# ")[2])), 5, f"{name}: the guide is English")
 
@@ -86,6 +88,25 @@ class Rules(unittest.TestCase):
                  "Read the draft before you request the record", "remove the draft only if it still equals what was sent", "Remove drafts on sign-out",
                  "Never clear the whole storage to fix an update")
 
+    def test_a_number_is_the_same_everywhere(self):
+        code = {name: source(f"src/js/{name}.js") for name in ("update", "api")}
+        documents = {name: (ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "cachekit/README.md", "evals/README.md", "evals/probe.js")}
+        wait = int(re.search(r"setTimeout\(done, (\d+)\)", code["update"])[1])
+        for name, text in {"SKILL": SKILL, "principles": PAGES["webapp-principles"], "update.js": code["update"], "README": documents["README.md"],
+                           "cachekit": documents["cachekit/README.md"]}.items():
+            with self.subTest(f"wait for the version: {name}"):
+                self.assertEqual([float(number) * 1000 for number in re.findall(r"(\d+\.\d+) seconds", flat(text))], [wait])
+        for name, text in {"principles": PAGES["webapp-principles"], "api.js": code["api"]}.items():
+            with self.subTest(f"limit of a request: {name}"):
+                self.assertEqual(re.findall(r"AbortSignal\.timeout\((\d+)\)", text), ["10000"])
+        row = next(line for line in PAGES["webapp-principles"].splitlines() if line.startswith("| Slow version answer |"))
+        self.has(row, "Delay it by 3 seconds", "within half a second")
+        self.has(section(SKILL, "## Check and report"), "a version answer that takes three seconds")
+        self.has(documents["cachekit/README.md"], "if that answer takes three seconds")
+        self.has(documents["evals/README.md"], "The version file takes 3 seconds: every app still changes the screen within 0.5")
+        self.has(documents["evals/probe.js"], "match: only, delay: 3000")
+        self.assertEqual((wait, rehearsal.SLOW), (300, 3))
+
     def test_installed_apps_keep_updates_and_accounts_apart(self):
         text = PAGES["pwa"]
         for term in ("beforeinstallprompt", "Add to Home Screen", "skipWaiting", "404", "offline"):
@@ -108,7 +129,7 @@ class Rules(unittest.TestCase):
         lines = [line for line in section(PAGES["webapp-principles"], "## Acceptance checks").splitlines() if line.startswith("|")]
         rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines]
         self.assertEqual(rows[0], ["Check", "What to do", "What must happen"])
-        self.assertEqual(len(rows) - 2, 19)
+        self.assertEqual(len(rows) - 2, 21)
         self.assertEqual(len({row[0] for row in rows}), len(rows))
         for row in rows:
             self.assertEqual((len(row), all(row)), (3, True), row)
@@ -127,7 +148,7 @@ class Starter(unittest.TestCase):
     def test_the_code_in_the_guide_is_the_code_of_the_app(self):
         done = subprocess.run([sys.executable, str(ROOT / "tools/sync_starter.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("12 blocks", done.stdout)
+        self.assertIn("13 blocks", done.stdout)
         self.assertEqual(source("src/js/update.js"), (ROOT / "cachekit/runtime/update.mjs").read_text(encoding="utf-8"))
 
     def test_a_difference_is_reported_and_repaired(self):
@@ -161,12 +182,10 @@ class Starter(unittest.TestCase):
         self.assertNotIn("<style", page)
         self.assertNotRegex(page, r"<script(?![^>]*\bsrc=)")
         self.assertIn("'public, max-age=31536000, immutable' : 'no-cache'", static)
-        self.assertIn("sessionStorage", source("src/js/screens/ticket.js"))
+        self.assertIn("sessionStorage", source("src/js/draft.js"))
         self.assertIn("AbortSignal.timeout(10000)", source("src/js/api.js"))
-        self.assertIn(".listen(Number(process.env.PORT || 3000), '127.0.0.1')", source("server.mjs"))  # for this computer only
-        table = section(PAGES["webapp-principles"], "### Headers")
-        self.assertIn("`public, max-age=31536000, immutable`", table)
-        self.assertIn("`no-cache` with an `ETag`", table)
+        self.assertIn("const PORT = Number(process.env.PORT || 3000);", source("server.mjs"))
+        self.assertIn(".listen(PORT, '127.0.0.1',", source("server.mjs"))  # for this computer only
 
     def test_file_names_are_plain(self):
         for file in STARTER.rglob("*"):
@@ -175,8 +194,11 @@ class Starter(unittest.TestCase):
 
 
 def free_port():
-    with socket.create_server(("127.0.0.1", 0)) as found:
-        return found.getsockname()[1]
+    """From below the ports that the systems hand out themselves: no other program gets this one by chance before the server starts."""
+    for port in random.sample(range(20000, 32000), 100):
+        with contextlib.suppress(OSError), socket.create_server(("127.0.0.1", port)):
+            return port
+    raise RuntimeError("no free port")
 
 
 class Behaviour(unittest.TestCase):
@@ -214,9 +236,18 @@ class Behaviour(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_its_own_check_passes(self):
-        done = subprocess.run(["node", "check.mjs"], cwd=STARTER, env={**os.environ, "PORT": str(free_port())}, capture_output=True, text=True, timeout=120)
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, "All checks passed."), done.stderr)
+    def test_its_own_check_passes_and_ends(self):
+        """Also with a server that stops at once: then it says so and does not wait for ever."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            broken = Path(folder) / "app"
+            shutil.copytree(STARTER, broken, ignore=shutil.ignore_patterns("dist"))
+            (broken / "server.mjs").write_text("process.exit(1);\n", encoding="utf-8")
+            runs = [subprocess.Popen(["node", "check.mjs"], cwd=app, env={**os.environ, "PORT": str(free_port())}, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, text=True, encoding="utf-8") for app in (STARTER, broken)]
+            (said, problem), (_, reason) = (run.communicate(timeout=120) for run in runs)
+        self.assertEqual((runs[0].returncode, said.strip()), (0, "All checks passed."), problem)
+        self.assertEqual(runs[1].returncode, 1)
+        self.assertIn("The server does not answer on port", reason)
 
     def test_pages_are_asked_for_and_not_loaded_twice(self):
         for path in ("/", "/tickets/T-1", "/summary", "/version.json"):
@@ -229,6 +260,28 @@ class Behaviour(unittest.TestCase):
                 self.assertEqual(self.ask("GET", path, If_None_Match='"another"')[0], 200)
         status, headers, _ = self.ask("GET", f"/assets/{self.first}/js/main.js")
         self.assertEqual((status, headers["Cache-Control"]), (200, "public, max-age=31536000, immutable"))
+
+    def test_the_skill_the_table_and_the_server_name_the_same_headers(self):
+        """What each group of files gets. "private" is only in the table: no-store alone already keeps every cache out."""
+        asked, kept, private = "no-cache", "public, max-age=31536000, immutable", "no-store"
+        rule = flat(SKILL).partition("- HTML and `/version.json`: ")[2].partition(" Never change the bytes")[0]
+        self.assertEqual(re.findall("`([^`]+)`", rule), [f"Cache-Control: {asked}", "ETag", kept, private])
+        rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in section(PAGES["webapp-principles"], "### Headers").splitlines() if line.startswith("|")]
+        self.assertEqual(rows[0], ["What", "`Cache-Control`"])
+        (page, revalidate), (hashed, immutable), (fixed, like), (personal, secret) = rows[2:]
+        self.assertEqual((page, hashed, fixed, personal), ("HTML, `/version.json`, service worker", "Files under an address with a hash or a build ID",
+                                                           "Files under a fixed address", "Personal data"))
+        self.assertEqual(re.findall("`([^`]+)`", revalidate), [asked, "ETag", "max-age=0, must-revalidate", "ETag"])  # The second pair does the same.
+        self.assertEqual(immutable, f"`{kept}`")
+        self.assertTrue(like.startswith("Like HTML"), like)
+        self.assertEqual(secret, f"`private, {private}`")
+        for path, value in {"/": asked, "/tickets/T-1": asked, "/no-such-screen": asked, "/index.html": asked, "/version.json": asked,
+                            f"/assets/{self.first}/js/main.js": kept, f"/assets/{self.first}/css/base.css": kept,
+                            "/api/tickets": private, "/api/tickets/T-1": private, "/api/summary": private, "/api/none": private}.items():
+            with self.subTest(path):
+                headers = self.ask("GET", path)[1]
+                self.assertEqual(headers["Cache-Control"], value)
+                self.assertEqual("ETag" in headers, value != private)
 
     def test_an_unknown_address_is_404_and_nothing_outside_is_served(self):
         status, headers, body = self.ask("GET", "/no-such-screen")

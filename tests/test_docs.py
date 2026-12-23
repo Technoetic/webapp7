@@ -119,7 +119,7 @@ class Readmes(unittest.TestCase):
         def parts(text):
             blocks = [re.sub(r"(?m) *#.*$", "", block) for block in re.findall(r"(?ms)^```(?:sh|yaml)\n(.*?)^```$", text)]
             tables = [len(table.splitlines()) for table in re.findall(r"(?m)(?:^\|.*\n)+", text)]
-            targets = sorted("page" if link in READMES or link.startswith("#") else link.replace(".ko.svg", ".en.svg") for link in links(text))
+            targets = sorted("page" if link in READMES or link.startswith("#") else link.replace(".ko.", ".en.") for link in links(text))
             levels = re.findall(r"(?m)^(#+) ", re.sub(r"(?ms)^```.*?^```$", "", text))
             return {"headings": levels, "tables": tables, "commands": blocks, "links": targets, "blocks": re.findall("<!-- numbers: .+ -->", text),
                     "diagram": [re.sub(r"\[[^]]*\]|\{[^}]*\}|-- .*? -->", "", d) for d in re.findall(r"(?ms)^```mermaid\n(.*?)^```$", text)]}
@@ -166,7 +166,7 @@ class Repository(unittest.TestCase):
     def test_text_files_are_plain(self):
         texts = 0
         for file in FILES:
-            if file.suffix in {".png", ".zip"}:
+            if file.suffix in {".png", ".gif", ".zip"}:
                 continue
             with self.subTest(file.relative_to(ROOT).as_posix()):
                 data = file.read_bytes()
@@ -184,6 +184,9 @@ class Repository(unittest.TestCase):
         there = {file for file in FILES if file.is_relative_to(ROOT / "docs")}
         self.assertEqual({file.relative_to(ROOT).as_posix() for file in there}, {file.relative_to(ROOT).as_posix() for file in used})
         for file in there:
+            if file.suffix == ".gif":
+                self.assertEqual(file.read_bytes()[:6], b"GIF89a")
+                continue
             text = file.read_text(encoding="utf-8")
             ET.fromstring(text)
             self.assertNotRegex(text, r"(?i)<script|\son[a-z]+\s*=|https?://(?!www\.w3\.org/)")
@@ -207,13 +210,21 @@ class Repository(unittest.TestCase):
         self.assertEqual(set(jobs) - set(needed), {"verify", "provenance"})
         self.assertIn('= "' + " ".join(["success"] * len(needed)) + '"', ci)
 
+    def test_safari_leaves_no_browser_test_out(self):
+        """Its two jobs name the tests one by one."""
+        flow = (ROOT / ".github/workflows/macos.yml").read_text(encoding="utf-8")
+        named = re.findall(r"\btest_\w+", flow.partition("  safari:\n")[2].partition("    steps:\n")[0].partition("include:")[2])
+        self.assertEqual(sorted(named), sorted(re.findall(r"(?m)^    def (test_\w+)", (ROOT / "tests/test_browser.py").read_text(encoding="utf-8"))))
+
     def test_every_planted_fault_still_fits(self):
         faults = planted_faults.load()
-        self.assertGreater(len(faults), 150)
+        self.assertGreater(len(faults), 250)
+        self.assertIn("more than 250 times", PAGES["README.md"])
+        self.assertIn("250번 넘게", PAGES["README.ko.md"])
         broken = {fault["file"] for fault in faults}
         programs = {file.relative_to(ROOT).as_posix() for folder in ("cachekit", "tools", "plugins/webapp7/skills/webapp7/references")
                     for file in (ROOT / folder).rglob("*") if file.suffix in {".py", ".mjs", ".js", ".md"} and file in FILES}
-        without = {"cachekit/__init__.py", "cachekit/demo.py", "cachekit/demo/app.mjs", "cachekit/webdriver.mjs", "tools/planted_faults.py"}
+        without = {"cachekit/__init__.py", "cachekit/demo.py", "cachekit/demo/app.mjs", "cachekit/webdriver.mjs", "tools/planted_faults.py", "tools/film_open_tab.py"}
         self.assertEqual(programs - broken - without, set())
 
 

@@ -21,9 +21,15 @@ It is a separate download and a GitHub Action. It runs only when you start it. T
   starts empty. In Aside it opens tabs in your own window, and what your app stores for that address stays in your
   profile.
 
-So run it only with builds and plans that you trust, with test data, and without a signed-in session. A policy keeps
-the pages from loading anything from other computers, but that is no sandbox. It passes on no cookies and no
-`Authorization`, sends nothing that writes, prints no content of your app, and never deploys.
+So run it only with builds and plans that you trust, with test data, and without a signed-in session. In a pull request
+of somebody you do not know, both come from that person: the plans say which addresses are asked, and the scripts run
+on your runner. Use the action there only with the event `pull_request`, without secrets, and not on a computer of your
+own.
+
+The security policy that your test servers send stays in force, without its addresses for reports and without
+`upgrade-insecure-requests`. A second one keeps the pages from loading anything from other computers, but that is no
+sandbox: a `preconnect` still opens a connection there, without asking for anything. The check passes on no cookies and
+no `Authorization`, sends nothing that writes, prints no content of your app, and never deploys.
 
 ## Release files
 
@@ -31,8 +37,8 @@ Since v0.2.0 releases of this repository cannot be changed later, and neither ca
 signed record of its tag and commit. Since v0.7.0 the files also have one of the build:
 
 ```sh
-gh release verify-asset v0.7.0 webapp7-plugin-0.7.0.zip --repo Technoetic/webapp7
-gh attestation verify webapp7-plugin-0.7.0.zip --repo Technoetic/webapp7
+gh release verify-asset v0.7.1 webapp7-plugin-0.7.1.zip --repo Technoetic/webapp7
+gh attestation verify webapp7-plugin-0.7.1.zip --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.1
 ```
 
 You can also build them yourself. The bytes are the same on every computer: `python tools/build_cache_release.py`.

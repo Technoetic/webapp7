@@ -18,5 +18,7 @@ experience for everyone, regardless of background or experience level.
 
 ## Reporting
 
-Report conduct concerns privately via GitHub security/maintainer channels or open a respectful
-issue when appropriate. Maintainers may remove content or restrict access for violations.
+Tell the maintainer with [private reporting](https://github.com/Technoetic/webapp7/security/advisories/new). Nobody
+else can read that. If it is about the maintainer, or if you get no answer,
+[report it to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
+The maintainer may remove content or restrict access for violations.

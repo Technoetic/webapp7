@@ -43,7 +43,9 @@ app page with status `404` for an address outside it. Many static hosts can only
 "not found" screen of the app matters more than the status.
 
 - Links are `<a href>`. Leave clicks with a modifier key, downloads, new windows and other origins
-  to the browser.
+  to the browser, and everything that is no screen of the app. A router that takes every address of
+  the site answers a link to `/files/prices.csv` with "not found", and throws away what a form with
+  `method="post"` sends (`event.formData` in the Navigation API).
 - The [Navigation API](https://developer.mozilla.org/docs/Web/API/Navigation_API) is in Chrome and
   Edge since 102, in Safari since 26.2 and in Firefox since 147 (January 2026). One listener covers
   links, Back and Forward, and the browser restores the scroll position after the screen is drawn.
@@ -101,6 +103,8 @@ open tab. Both parts are needed.
   the answer may still hold the old text.
 - After a successful save remove the draft only if it still equals what was sent. The person may
   have typed on.
+- Somebody else may have changed the record in the meantime. Store what the server had when the
+  typing began next to the draft. If it has another text when the screen opens again, show both.
 - Say that text was restored. In a longer form offer to discard it. Remove drafts on sign-out.
 - To warn before the tab is closed, handle `beforeunload`, but switch it off for your own document
   load. Otherwise the browser asks at every update.
@@ -108,13 +112,22 @@ open tab. Both parts are needed.
   It may have been typed while the version answer was under way.
 - Count running saves. While one is on its way, change the screen without loading a document.
 
+### Two people, or the same save twice
+
+- If two people may edit the same record, the later save wins and the other one is lost without a
+  word. Send along what the person saw, as a version number of the record or as `If-Match`. If the
+  server has something newer it answers `409` or `412`, and the screen shows both texts.
+- When the answer to a save is lost, nobody knows whether it arrived. Sending the same text again
+  does no harm. A new booking or order would be stored twice: give it an ID in the browser, send
+  that along, and let the server ignore an ID that it has already.
+
 ### Headers
 
 | What | `Cache-Control` |
 |---|---|
 | HTML, `/version.json`, service worker | `no-cache` with an `ETag`. `max-age=0, must-revalidate` with an `ETag`, the default of several hosts, does the same. |
 | Files under an address with a hash or a build ID | `public, max-age=31536000, immutable` |
-| Files under a fixed address | Like HTML |
+| Files under a fixed address | Like HTML. Only for files that hardly ever change, such as an icon. A changed script would also reach tabs of the old build. |
 | Personal data | `private, no-store` |
 
 Do not send `Last-Modified` alone: browsers derive a lifetime from it and keep old files. Keep the
@@ -160,12 +173,14 @@ what you did not run as `untested`.
 | Direct address | Open a screen in a new tab and refresh | The same screen with its data. |
 | Back, Forward, title, focus | Walk through three screens and back | Address, title and content belong together, focus is in the main area. |
 | Missing things | Open an unknown screen, a missing file and a missing API route | The app's "not found" screen, and a real `404` twice. |
+| Not a screen | Follow a link to a file, send a form with `method="post"` | The file opens. What the form holds reaches the server. |
 | Fresh tab | Open A, deploy B, open a new tab | B, without a hard refresh. |
 | Open tab | Keep A open, deploy B, change the screen once | The target opens as a document and runs B. |
 | Way back | Keep B open, return the server to A, change the screen once | A runs. |
 | Race at startup | Deploy B right after the page of A was sent | The tab knows that it is A. |
 | Return to the tab | Leave A, deploy B, come back, restore a page with Back | No reload by itself. The next screen change opens B. |
 | Unsaved text | Type in A, deploy B, change the screen, return to the record | The text is still there. It was not sent twice. |
+| Changed by somebody else | Type, save another text from a second tab, return to the record | Both texts are shown. |
 | Save under way | Save slowly, change the screen meanwhile, let a save fail | The save arrives once. A failure is reported and the text is kept. |
 | Slow version answer | Delay it by 3 seconds and change the screen | The screen changes within half a second. The next change opens B. |
 | No version answer | Answer with an error, or go offline | The app stays usable and does not reload in a loop. |

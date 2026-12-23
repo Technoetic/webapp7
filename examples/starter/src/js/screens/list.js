@@ -1,4 +1,4 @@
-import { h, say } from '../dom.js';
+import { h } from '../dom.js';
 
 export class ListScreen {
   constructor(api) {
@@ -27,9 +27,10 @@ export class ListScreen {
     try {
       const { items } = await this.api.tickets(query, signal);
       this.draw(items);
-      say('');
     } catch (error) {
-      if (!signal.aborted) say('The search failed. ' + error.message);
+      if (signal.aborted) return;
+      const again = h('button', { type: 'button', onclick: () => this.find(query, left) }, 'Try again');
+      this.rows.replaceChildren(h('tr', {}, h('td', {}, h('p', { role: 'alert' }, 'The search failed. ' + error.message), again)));
     }
   }
 

@@ -39,7 +39,7 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
@@ -49,9 +49,18 @@ jobs:
           python -m unittest discover -s tests -v
 
   safari:
-    name: Deployments in safari (macOS)
+    name: Deployments in safari (macOS, ${{ matrix.part }})
     runs-on: macos-15-intel  # On macos-26-intel Safari does not start.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:  # Two computers, because Safari takes one program at a time. tests/test_docs.py looks that no test is missing.
+        include:
+          - { part: demo, tests: test_the_demo_and_its_faults }
+          - part: worker and starter
+            tests: >-
+              test_the_demo_with_a_worker_and_its_faults test_the_starter_app_passes
+              test_healthy_apps_that_are_harder_to_judge_pass_too test_planted_faults_are_stopped
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,16 +73,17 @@ jobs:
           python-version: '3.12'
 
       - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
       - name: Allow programs to drive Safari
         run: sudo safaridriver --enable
 
-      # Safari takes one program at a time.
       - name: Deploy, roll back, and break it on purpose
         env:
           WEBAPP7_BROWSER: safari
           WEBAPP7_JOBS: '1'
-        run: python -m unittest -v tests.test_browser
+          TESTS: ${{ matrix.tests }}
+        run: |
+          for name in $TESTS; do echo "tests.test_browser.BrowserTests.$name"; done | xargs python -m unittest -v
