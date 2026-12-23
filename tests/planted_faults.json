@@ -805,11 +805,32 @@
   "new": "\"'self'\""
  },
  {
+  "id": "r44",
+  "file": "cachekit/rehearsal.py",
+  "what": "The demo cleans an empty profile, and can disturb a worker that is being installed",
+  "old": "demo and browser == \"aside\"",
+  "new": "demo"
+ },
+ {
   "id": "r43",
   "file": "cachekit/rehearsal.py",
   "what": "A run in Aside takes the scripts of an earlier run at the same port",
-  "old": "{**answer.headers, \"cache-control\": \"no-cache\"}",
-  "new": "answer.headers"
+  "old": "if path in self.assets and ",
+  "new": "if False and "
+ },
+ {
+  "id": "r45",
+  "file": "cachekit/rehearsal.py",
+  "what": "In Aside a worker does not learn how long its files may be kept",
+  "old": " and headers.get(\"Cache-Control\") != \"no-cache\"",
+  "new": ""
+ },
+ {
+  "id": "r46",
+  "file": "cachekit/rehearsal.py",
+  "what": "Browsers with an empty profile get other headers than the test server sends",
+  "old": "keeps_cache=browser == \"aside\"",
+  "new": "keeps_cache=True"
  },
  {
   "id": "r34",
@@ -1793,15 +1814,22 @@
   "id": "b04",
   "file": "cachekit/browser.js",
   "what": "A screen that waits for the version passes",
-  "old": "  ensure(took <= limit, problem);\n",
+  "old": "if (took <= limit && ",
+  "new": "if (",
+  "demo": [
+   "--fault",
+   "waits"
+  ]
+ },
+ {
+  "id": "b25",
+  "file": "cachekit/browser.js",
+  "what": "A screen that waits for the first late version only passes at the second try",
+  "old": " && took < cfg.late - 100",
   "new": "",
   "demo": [
    "--fault",
    "waits"
-  ],
-  "browsers": [
-   "chrome",
-   "edge"
   ]
  },
  {

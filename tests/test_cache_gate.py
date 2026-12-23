@@ -326,15 +326,20 @@ class Server(Fixture):
                              [f"script-src 'none'; connect-src http://127.0.0.1:7 'self' {origin}{token}", rehearsal.CSP])
             self.assertFalse(set(sent) - {"content-security-policy"} & {name.lower() for name in headers})
 
-    def test_the_browser_asks_for_every_file_of_a_run(self):
+    def test_a_browser_that_keeps_its_cache_asks_for_every_file_of_a_run(self):
         """Aside keeps its profile. At the same port a later run would get the scripts of this one from there."""
-        stage = self.stage()
-        for build, files in zip("ABR", (self.first, self.second, self.back)):
-            stage.switch({"build": build})
-            for path, sent in files.items():
-                answer = stage.answer(type("Request", (), {"headers": {}}), "GET", path)
-                wanted = "no-cache" if sent.headers["cache-control"] == demo.ASSET else sent.headers["cache-control"]
-                self.assertEqual((answer.headers["cache-control"], answer.body), (wanted, sent.body), (build, path))
+        snapshots = (self.first, self.second, self.back)
+        for keeps in (True, False):
+            stage = rehearsal.Stage(self.a, self.b, self.a, snapshots, keeps)
+            for build, files in zip("ABR", snapshots):
+                stage.switch({"build": build})
+                for path, sent in files.items():
+                    lifetime = sent.headers["cache-control"]
+                    for name in (path, path + "?dpl=1") if lifetime == demo.ASSET else (path,):
+                        for headers in ({}, {"Cache-Control": "no-cache"}):  # The second is how a worker asks: past the cache.
+                            answer = stage.answer(type("Request", (), {"headers": headers}), "GET", name)
+                            wanted = "no-cache" if keeps and not headers and lifetime == demo.ASSET else lifetime
+                            self.assertEqual((answer.headers["cache-control"], answer.body), (wanted, sent.body), (keeps, build, name, headers))
 
     def test_a_run_counts_only_if_the_browser_asked_for_the_pages(self):
         stage = self.stage()
@@ -461,6 +466,14 @@ class Browser(Fixture):
         for quote in ('"', "'", ""):  # A minifier may leave the quotes out.
             page = Response(200, same["/"].headers, same["/"].body.replace(b"<title>", f"<meta name={quote}webapp-build{quote} content={quote}A{quote}><title>".encode()))
             self.assertEqual(configuration({**same, "/": page, "/orders": page}, {**same, "/": page, "/orders": page})[0], "stop", quote)
+
+    def test_only_the_profile_that_stays_is_cleaned(self):
+        plans = [{**plan, "origin": "http://127.0.0.1:1"} for plan in (self.a, self.b, self.a)]
+        for browser, demo, cleaned in (("aside", True, True), ("aside", False, False), ("chrome", True, False), ("safari", True, False)):
+            with patch.object(rehearsal, "run_browser", side_effect=Blocked("stop")) as run, \
+                    patch.object(rehearsal, "Stage", wraps=rehearsal.Stage) as stage:
+                self.blocked("stop", rehearsal.rehearse, *plans, (self.first, self.second, self.first), browser, demo)
+            self.assertEqual((run.call_args.args[1]["demo"], stage.call_args.kwargs), (cleaned, {"keeps_cache": browser == "aside"}), (browser, demo))
 
     def blocked_code(self, run, *args):
         with self.assertRaises(Blocked) as caught:

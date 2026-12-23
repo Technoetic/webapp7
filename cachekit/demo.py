@@ -17,7 +17,10 @@ FAULTS = {
     "stuck": ("browser_changes_screen", "demo/app.mjs", "    await show();\n", ""),
     "blocks": ("browser_version_fails", "demo/app.mjs", "    if (await update.due())",
                "    if (!(await fetch('/version.json')).ok) return;\n    if (await update.due())"),
-    "waits": ("browser_version_late", "runtime/update.mjs", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
+    "waits": ("browser_version_late", "runtime/update.mjs",  # only for the first late answer
+              "    await Promise.race([this.ask(), new Promise(done => setTimeout(done, 300))]);\n",
+              "    const start = Date.now();\n    await Promise.race([this.ask(), new Promise(done => setTimeout(done, this.waited ? 300 : 5000))]);\n"
+              "    this.waited ||= Date.now() - start > 300;\n"),
     "shows-no-data": ("browser_storage_seeded", "demo/app.mjs", "\ncheckStorage();\n", "\n"),
     "worker-fails": ("browser_worker_controls", "runtime/worker.mjs", "digest !== expected", "digest === expected"),
     "reloads": ("browser_no_forced_reload", "demo/app.mjs", "new Update(api, () => {", "new Update(api, () => { location.reload();"),

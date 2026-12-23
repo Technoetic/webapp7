@@ -121,24 +121,35 @@ async function click(tab, ...paths) {
 
 // Clicks and waits until the screen is there: the address, and half of the lines that only this screen has.
 // Drivers of Chrome and Edge answer only after a change of the screen is complete, so the time is compared at the end.
-async function go(tab, path, limit = 8000) {
-  const problem = 'the screen at ' + path + ' does not appear within ' + limit + ' ms';
+async function go(tab, path) {
+  const problem = 'the screen at ' + path + ' does not appear within 8 seconds';
   const start = await click(tab, path);
   await until(async () => {
     const now = await look(tab);
     return now.address === path && own[path].filter(line => now.lines.includes(line)).length >= own[path].length / 2;
-  }, problem, limit);
+  }, problem, 8000);
   const took = Date.now() - start;
-  ensure(took <= limit, problem);
+  ensure(took <= 8000, problem);
   return took;
 }
 
-// Changes the screen while the version file does not answer as usual.
+// Changes the screen while the version file does not answer as usual. A computer can stop for a second, which is no fault of
+// the app. So a late screen gets two more tries, but not if it came only with the late answer: then the app waited for that.
 async function goDuring(version, path, name, extra) {
-  const before = (await stage(main, { version })).log.length;
-  milliseconds[name] = await go(main, path, usual[path] + extra);
-  const { log } = await stage(main);
-  return log.slice(before).some(request => request.kind === 'version') || 'not covered';
+  const limit = usual[path] + extra;
+  let slow = '';
+  for (let visit = 1, asked = false; ; visit++) {
+    const before = (await stage(main, { version })).log.length;
+    const took = milliseconds[name] = await go(main, path);
+    const asks = (await stage(main)).log.slice(before).some(request => request.kind === 'version');
+    if (took <= limit && (asks || !asked)) return asks || 'not covered';
+    if (took > limit) slow = 'the screen at ' + path + ' took ' + took + ' ms instead of ' + limit + ' at most';
+    ensure(visit < 3 && took < cfg.late - 100, slow);
+    asked ||= asks;
+    await pause(cfg.late);
+    await stage(main, { version: 'ok' });
+    await go(main, path === entry ? target : entry);
+  }
 }
 
 // Types like a person would, in a way that frameworks notice as well.
@@ -242,7 +253,7 @@ try {
   await check('opens', async () => {
     main = await open(entry);
     await shows(main, cfg.a, entry);
-    if (cfg.demo) { // A run that was stopped may have left its data at the same address.
+    if (cfg.demo) { // Aside keeps its profile. A run that was stopped may have left its data at the same address.
       await forget(main);
       await main.goto(cfg.base + entry);
       await shows(main, cfg.a, entry);
@@ -386,6 +397,7 @@ try {
     for (const path of [target, entry]) {
       const before = (await stage(main)).log.length;
       await click(main, path);
+      await until(async () => (await look(main)).address === path, 'the address does not change to ' + path);
       await pause(2 * milliseconds.usual + 1500); // A loop shows itself at the second load, and a slow app needs its time for both.
       const { log } = await stage(main);
       ensure(log.slice(before).filter(request => request.kind === 'page').length <= 1, 'the page is loaded again and again');

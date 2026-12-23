@@ -52,6 +52,10 @@ COLD = [
 CLOCK = ("src/js/main.js", "'), update).start();\n",
          "'), update).start();\nconst clock = document.body.appendChild(document.createElement('p'));\n"
          "setInterval(() => { clock.textContent = new Date().toLocaleTimeString(); }, 1000);\n")
+# Healthy as well: the computer stops for a second and a half while the first late answer about the version is on its way.
+WAIT = "    await Promise.race([this.ask(), new Promise(done => setTimeout(done, 300))]);\n"
+STOPS = ("src/js/update.js", WAIT, "    const start = Date.now();\n" + WAIT + "    if (!window.stopped && Date.now() - start > 290) {\n"
+         "      window.stopped = true;\n      while (Date.now() - start < 1800);\n    }\n")
 EMPTY = "if (document.querySelector('footer').textContent.includes('1.1.0')) return [];"
 ANSWER = "http.createServer(async (request, response) => {\n"
 # Healthy as well: a server with a security policy that allows no more than the app needs, and names its own address.
@@ -62,6 +66,9 @@ GUARDED = [("server.mjs", ANSWER, ANSWER + "  response.setHeader('Content-Securi
 FAULTS = {
     "the page may be used without asking": ("positive_cache_lifetime", "before", "static.mjs", ": 'no-cache'", ": 'max-age=600'"),
     "a screen waits for the version": ("browser_version_late", None, "src/js/update.js", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
+    "a screen waits for the first late version": ("browser_version_late", None, "src/js/update.js", WAIT, "    const start = Date.now();\n"
+                                                 + WAIT.replace("300", "this.waited ? 300 : 5000") + "    this.waited ||= Date.now() - start > 290;\n"),
+    "a screen waits two seconds for the version": ("browser_version_late", None, "src/js/update.js", "setTimeout(done, 300)", "setTimeout(done, 2000)"),
     "an open tab never updates": ("browser_open_tab_updates", None, "src/js/update.js", "return this.latest !== build", "return false"),
     "a tab reloads by itself": ("browser_no_forced_reload", None, "src/js/main.js", "new Update(api, () => {", "new Update(api, () => { location.reload();"),
     "typed text is lost": ("browser_draft_kept", None, "src/js/draft.js", "      sessionStorage.setItem(this.key, JSON.stringify({ text, seen }));\n", ""),
@@ -150,7 +157,7 @@ class BrowserTests(unittest.TestCase):
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 
     def test_healthy_apps_that_are_harder_to_judge_pass_too(self):
-        apps = (HARDER, [LATE], COLD, GUARDED, [CLOCK])
+        apps = (HARDER, [LATE], COLD, GUARDED, [CLOCK], [STOPS])
         with ThreadPoolExecutor(JOBS) as pool:
             for changes, (code, report) in zip(apps, pool.map(verify, apps)):
                 self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), (changes, report))

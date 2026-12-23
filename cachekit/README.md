@@ -142,7 +142,7 @@ test servers send counts there too, and what allows your test server allows the 
 |---|---|
 | `opens`, `changes_screen` | Does the app start, and do its links work? A screen may take 8 seconds |
 | `version_fails` | Does a screen still open if the version file answers with an error? |
-| `version_late` | Does it open within a second more than usual if that answer takes three seconds? |
+| `version_late` | Does it open within a second more than usual if that answer takes three seconds? A screen that was late, but not as late as the answer, gets two more tries: perhaps only the computer was slow |
 | `no_forced_reload` | Does a tab, with or without typed text, stay as it is when the person comes back to it after the deployment? |
 | `open_tab_updates` | Does the next screen in an open tab come from the new build? |
 | `new_tab_updates` | Does a new tab get the new build? Do both screens of that build show a text of their own? |

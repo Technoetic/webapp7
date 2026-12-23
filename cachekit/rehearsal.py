@@ -74,12 +74,10 @@ class Stage:
 
     CHOICES = {"build": ("A", "B", "R"), "version": ("ok", "fail", "late"), "page": ("ok", "stale"), "save": ("ok", "hold")}
 
-    def __init__(self, before, after, rollback, snapshots):
+    def __init__(self, before, after, rollback, snapshots, keeps_cache=False):
         self.origins = dict(zip("ABR", (before["origin"], after["origin"], rollback["origin"])))
-        # Aside keeps its profile, and a later run can get the same port. It must not take a file from there that belongs to this run.
-        assets = {*before["assets"], *after["assets"]}
-        self.files = {build: {path: replace(answer, headers={**answer.headers, "cache-control": "no-cache"}) if path in assets else answer
-                              for path, answer in files.items()} for build, files in zip("ABR", snapshots)}
+        self.files = dict(zip("ABR", snapshots))
+        self.assets = {*before["assets"], *after["assets"]} if keeps_cache else ()
         # A page may write the folder [id] of a plan as %5Bid%5D.
         self.plain = {build: {unquote(path): path for path in files} for build, files in self.files.items()}
         self.version, _ = version_of(before)
@@ -111,6 +109,14 @@ class Stage:
             with self.lock:
                 self.open -= 1
 
+    def file(self, build, path, headers):
+        """A later run can get the same port, and its browser must not find a file of this run in its cache. A request that goes
+        past the cache gets the header of the test server: a worker looks there how long its files may be kept."""
+        answer = self.files[build][path]
+        if path in self.assets and headers.get("Cache-Control") != "no-cache":
+            return replace(answer, headers={**answer.headers, "cache-control": "no-cache"})
+        return answer
+
     def find(self, headers, method, path, entry, state):
         name = path.partition("?")[0]
         if method not in ("GET", "HEAD"):
@@ -138,10 +144,10 @@ class Stage:
             # A cache on the way may still hold the page of the build before.
             return (self.files["A"] if state["page"] == "stale" else files)[path]
         if path in files:
-            return files[path]
+            return self.file(state["build"], path, headers)
         same = self.plain[state["build"]].get(unquote(name))
         if same and Path(same).suffix in MIMES:  # /assets/app.js?dpl=…
-            return files[same]
+            return self.file(state["build"], same, headers)
         if self.live and path.startswith(self.live):
             return self.forward(self.origins[state["build"]], path, headers)
         if valid_path(name) and len(self.unlisted) < 20:
@@ -325,8 +331,8 @@ def run_browser(browser, config, expected):
 
 
 def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
-    stage = Stage(before, after, rollback, snapshots)
     browser = choose(browser)
+    stage = Stage(before, after, rollback, snapshots, keeps_cache=browser == "aside")
     pages = documents(before)
     named = [set().union(*(references(files[path], path) for path in pages)) for files in snapshots[:2]]
     only = [sorted(named[0] - named[1])[:20], sorted(named[1] - named[0])[:20]]
@@ -339,7 +345,8 @@ def rehearse(before, after, rollback, snapshots, browser="auto", demo=False):
                       "entry": before["entry"], "target": before["target"], "a": before["build"], "b": after["build"],
                       "onlyA": only[0], "onlyB": only[1], "draft": before["draft"],
                       "save": before["save"] and {k: before["save"][k] for k in ("button", "request")}, "storage": before["storage"],
-                      "worker": worker["path"], "prefix": worker["cachePrefix"], "demo": demo}
+                      "worker": worker["path"], "prefix": worker["cachePrefix"],
+                      "demo": demo and browser == "aside"}  # The others begin with an empty profile, and cleaning can meet a worker that is being installed.
             try:
                 passed, skipped, times = run_browser(browser, config, scenarios(before))
             finally:

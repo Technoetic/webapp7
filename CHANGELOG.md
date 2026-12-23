@@ -20,7 +20,8 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 - **The security policy of your app counts.** 0.7.0 left the `Content-Security-Policy` of the test servers out and did not
   say so. If the policy of a build forbids its own scripts, people see an empty page, and the check still said yes.
 - It no longer stops healthy apps now and then. 0.7.0 did in 3 of 120 runs in Edge, because it looked before everything
-  was on the screen. Now it waits until the screen has its text. [How often we tried](cachekit/README.md#see-it-work)
+  was on the screen. Now it waits until the screen has its text, and a computer that stops for a second is not taken for
+  a slow app. [How often we tried](cachekit/README.md#see-it-work)
 - An app that draws its data up to a second and a half after the answer is recognised by the data and not by its
   “Loading…”. So a next build whose first screen stays empty is stopped there as well.
 - Aside keeps its cache from run to run. A run at the same port as an earlier one could take scripts from there, and a
@@ -35,7 +36,7 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 
 - Six more apps, made with the repaired guide, open files, send forms and do everything that the READMEs count. They are
   about a fifth longer than those made with 0.7.0. [Details](evals/README.md#what-the-questions-had-missed)
-- A film of an open tab during a deployment. The faults that CI plants are 275 instead of 218.
+- A film of an open tab during a deployment. The faults that CI plants are 279 instead of 218.
 
 ## 0.7.0 — 2026-12-23
 
