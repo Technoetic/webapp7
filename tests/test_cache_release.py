@@ -1,6 +1,7 @@
 """The executable companion must stay outside all three host payloads."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ class Distribution(unittest.TestCase):
     def test_release_bytes_match_sources_and_the_existing_slim_builder(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            os.environ.pop("SOURCE_DATE_EPOCH", None)
             plugin, _, _ = release.slim.build_zip(root / "slim")
             target = root / "all"
             results = release.build(target)
@@ -32,6 +34,10 @@ class Distribution(unittest.TestCase):
             with zipfile.ZipFile(kit) as archive:
                 payload = release.read_kit()
                 self.assertEqual(archive.namelist(), ["cachekit/" + name for name in payload])
+                self.assertIn("LICENSE", payload)
+                for info in archive.infolist():
+                    self.assertEqual((info.date_time, info.compress_type, info.create_system, info.external_attr >> 16),
+                                     ((2026, 12, 23, 0, 0, 0), zipfile.ZIP_STORED, 3, 0o100644), info.filename)
                 for name, body in payload.items():
                     self.assertEqual(archive.read("cachekit/" + name), body)
                 archive.extractall(root / "unpacked")

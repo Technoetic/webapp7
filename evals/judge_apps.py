@@ -121,7 +121,7 @@ def main(argv=None):
         folder = (options.out / f"reviewer-{index + 1}").resolve()
         for letter, app in zip("abcd", apps):
             shutil.copytree(options.apps / app["app"], folder / letter, ignore=shutil.ignore_patterns("dist", "node_modules", ".claude"))
-        jobs.append((folder, dict(zip("abcd", apps)), text.replace("__PORT__", str(options.port + index * 10)) + spec))
+        jobs.append((folder, dict(zip("abcd", apps)), text.replace("__PORT__", str(options.port + index * 10)) + "\n" + spec))
     with ThreadPoolExecutor(len(jobs)) as pool:
         answers = list(pool.map(lambda job: review(claude, options.model, job[0], job[2], options.minutes * 60 + 900), jobs))
     reviews = [{"apps": job[1], "seconds": seconds, "attempt": attempt, "answer": answer}

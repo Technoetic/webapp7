@@ -48,8 +48,7 @@ codex plugin add webapp7@technoetic-webapp7
 agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/webapp7
 ```
 
-The plugin is thirteen text files and an icon. It runs no program, needs no package and no account, and
-sends nothing anywhere.
+The plugin is thirteen text files and an icon: no program, no package, no account, nothing is sent anywhere.
 
 ## Use
 
@@ -124,9 +123,9 @@ What the program and the clock said, beside the table at the top:
 | A body of 5 MB is refused with 413 | **6 of 6** | 5 of 6 |
 | Brings a check of its own | **6 of 6** | 2 of 6 |
 | Slowest screen change while the version file takes 3 seconds | 0.33 s | never asks |
-| Small app: time | 5.0–5.7 min | 3.3–3.4 min |
+| Small app: time, tokens at list price | 5.0–5.7 min, $0.72–0.79 | 3.3–3.4 min, $0.79–0.86 |
 | Small app: lines of code without tests | 499–526 | 473–565 |
-| Larger app: time | 9.1–14.9 min | 7.5–8.4 min |
+| Larger app: time, tokens at list price | 9.1–14.9 min, $1.44–1.69 | 7.5–8.4 min, $1.37–1.77 |
 | Larger app: lines of code without tests | 922–1,077 | 1,022–1,161 |
 <!-- /numbers -->
 
@@ -191,7 +190,7 @@ Chrome, Edge and Firefox. [Contributing](CONTRIBUTING.md) · [Code of conduct](C
 | [`cachekit`](cachekit/) | The deployment check |
 | [`evals`](evals/) | The comparison: requests, programs, raw files |
 
-Release files are built twice in CI and compared byte by byte. To check a download:
+`tools/build_cache_release.py` makes the release files with the same bytes on every computer. To check a download:
 `gh release verify-asset v0.7.0 FILE --repo Technoetic/webapp7` and
 `gh attestation verify FILE --repo Technoetic/webapp7`.
 

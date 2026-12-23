@@ -21,6 +21,7 @@ class HostVerificationTests(unittest.TestCase):
         self.version = json.loads((verify_hosts.ROOT / "plugins/webapp7/plugin.json").read_bytes())["version"]
         self.fault = None
         self.homes = set()
+        self.checked = []
         for mock in (
             patch.object(tempfile, "tempdir", str(self.base)),
             patch.dict(os.environ, PRIVATE_TEST_VALUE="not inherited", CODEX_HOME="original"),
@@ -47,6 +48,7 @@ class HostVerificationTests(unittest.TestCase):
         target = home / "installed"
         response = {}
         if action == "validate":
+            self.checked.append((host, Path(cwd).name, *args[3:]))
             response = {"components": {"skills": 1}}
         elif action in ("install", "add"):
             if self.fault == "failure":
@@ -73,6 +75,7 @@ class HostVerificationTests(unittest.TestCase):
             self.assertEqual(verify_hosts.main([]), 0)
         results = json.loads(report.getvalue())
         self.assertEqual(set(results), {"claude", "codex", "agy"})
+        self.assertEqual(self.checked, [("claude", "webapp7", "."), ("claude", "repo", "."), ("agy", "webapp7", "--strict", "--json", ".")])
         self.assertEqual(len(self.homes), 3)
         self.assertFalse(any(home.exists() for home in self.homes))
         for result in results.values():

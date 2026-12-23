@@ -205,10 +205,10 @@ class Browser(Fixture):
     """What is accepted as the answer of the browser program."""
 
     def row(self, **change):
-        return json.dumps({"webapp7": "run", "passed": self.names, "skipped": [], "failed": None, "milliseconds": TIMES, **change})
+        return json.dumps({"webapp7": "run", "passed": self.names, "skipped": [], "failed": None, "because": None, "milliseconds": TIMES, **change})
 
     def test_the_checks_follow_the_plan(self):
-        for worker, draft, save, storage, count in [(1, 1, 1, 1, 17), (0, 1, 1, 1, 13), (0, 1, 1, 0, 11), (0, 1, 0, 0, 10), (0, 0, 0, 0, 9)]:
+        for worker, draft, save, storage, count in [(1, 1, 1, 1, 18), (0, 1, 1, 1, 14), (0, 1, 1, 0, 11), (0, 1, 0, 0, 10), (0, 0, 0, 0, 9)]:
             plan = {**self.a, "worker": worker and self.a["worker"], "draft": draft and self.a["draft"], "save": save and self.a["save"],
                     "storage": self.a["storage"] if storage else []}
             names = rehearsal.scenarios(plan)
@@ -241,6 +241,8 @@ class Browser(Fixture):
         ]:
             with self.subTest(code=code, output=output[-80:]):
                 self.blocked(code, check, output)
+        error = self.blocked("browser_opens", check, self.row(failed="opens", because="build A does not appear at /"))
+        self.assertEqual(error.details, {"because": "build A does not appear at /"})
 
     def test_programs_are_started_without_a_shell(self):
         config = {"nonce": "run"}
@@ -393,12 +395,12 @@ class Demo(unittest.TestCase):
                              (1, demo.FAULTS[fault][0], demo.FAULTS[fault][0], side, False))
 
     def test_every_fault_still_fits_the_source(self):
-        names = rehearsal.scenarios(demo.preview("A", True)[0])
-        for fault, (reason, file, _, _) in demo.FAULTS.items():
-            with self.subTest(fault):
-                plan, files = demo.preview("A", fault=fault)
-                self.assertEqual(files != demo.preview("A")[1], bool(file))
-                self.assertIn(reason.removeprefix("browser_"), names + ["version_mismatch", "previous_asset_missing"])
+        for fault, (_, file, _, _) in demo.FAULTS.items():
+            with self.subTest(fault), demo.servers(fault=fault) as (before, _, _):
+                self.assertEqual(demo.preview("A", True, fault)[1] != demo.preview("A", True)[1], bool(file))
+                self.assertEqual(bool(before["worker"]), file == "runtime/worker.mjs")
+        checks = {"browser_" + name for name in rehearsal.scenarios(demo.preview("A", True)[0])}
+        self.assertEqual({fault[0] for fault in demo.FAULTS.values()}, checks | {"version_mismatch", "previous_asset_missing"})
         with patch.dict(demo.FAULTS, {"waits": ("browser_version_late", "runtime/update.mjs", "not there", "")}):
             with self.assertRaisesRegex(ValueError, "does not fit"):
                 demo.preview("A", fault="waits")

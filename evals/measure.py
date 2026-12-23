@@ -58,9 +58,9 @@ def main(argv=None):
     # One part after the other: every part starts with its own copy of the apps.
     for index, part in enumerate(options.parts.split(",")):
         port = options.port + 200 * index
-        relay = subprocess.Popen(["node", str(HERE / "relay.mjs"), str(options.apps), str(options.out / part), str(port), ",".join(names)],
-                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
-        try:
+        # Leaving the block closes the input of relay.mjs, and with that it stops the apps and itself.
+        with subprocess.Popen(["node", str(HERE / "relay.mjs"), str(options.apps), str(options.out / part), str(port), ",".join(names)],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") as relay:
             for line in relay.stdout:
                 if " failed " in line:
                     print(line.strip())
@@ -75,9 +75,6 @@ def main(argv=None):
             with ThreadPoolExecutor(options.jobs) as pool:
                 for name, answer in pool.map(one, [n for n in names if "fatal" not in result[n]]):
                     result[name][part] = answer
-        finally:
-            relay.stdin.close()
-            relay.wait(20)
     (options.out / "measures.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("wrote", options.out / "measures.json")
 

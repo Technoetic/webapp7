@@ -8,17 +8,31 @@ from .rehearsal import MISSING, serve
 
 ROOT = Path(__file__).resolve().parent
 ASSET = "public, max-age=31536000, immutable"
-# name: (reason that the report must give, file, text in it, text that replaces it)
+# name: (reason that the report must give, file, text in it, text that replaces it). Every browser check has one.
 FAULTS = {
     "version": ("version_mismatch", None, "", ""),
     "missing": ("previous_asset_missing", None, "", ""),
+    "redirects": ("browser_opens", "demo/app.mjs", "\nshow();\n", "\nhistory.replaceState(null, '', '/orders');\nshow();\n"),
+    "stuck": ("browser_changes_screen", "demo/app.mjs", "    await show();\n", ""),
     "blocks": ("browser_version_fails", "demo/app.mjs", "    if (await update.due())",
                "    if (!(await fetch('/version.json')).ok) return;\n    if (await update.due())"),
     "waits": ("browser_version_late", "runtime/update.mjs", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
+    "shows-no-data": ("browser_storage_seeded", "demo/app.mjs", "\ncheckStorage();\n", "\n"),
+    "worker-fails": ("browser_worker_controls", "runtime/worker.mjs", "digest !== expected", "digest === expected"),
     "reloads": ("browser_no_forced_reload", "demo/app.mjs", "new Update(api, () => {", "new Update(api, () => { location.reload();"),
     "never-updates": ("browser_open_tab_updates", "runtime/update.mjs", "return this.latest !== build", "return false"),
     "loses-draft": ("browser_draft_kept", "demo/app.mjs", "sessionStorage.setItem('draft:note', field.value)", "{}"),
     "cuts-save": ("browser_save_finishes", "runtime/update.mjs", " && !this.api.saving", ""),
+    "loses-records": ("browser_storage_migrated", "demo/app.mjs", "({ ...value, upgraded: true })", "({ upgraded: true })"),
+    "stores-pages": ("browser_new_tab_updates", "runtime/worker.mjs", "event.respondWith(scope.fetch(r).catch(",
+                     "event.respondWith(scope.caches.open(name).then(async cache =>\n"
+                     "        (await cache.match(r)) || (await cache.add(r.url), cache.match(r))).catch("),
+    "takes-over": ("browser_worker_waits", "runtime/worker.mjs", "      await storePublicAssets();\n",
+                   "      await storePublicAssets();\n      await scope.skipWaiting();\n"),
+    "keeps-files": ("browser_worker_cleanup", "runtime/worker.mjs", "k.startsWith(base) && k !== name", "false"),
+    "one-way": ("browser_open_tab_rolls_back", "runtime/update.mjs", "return this.latest !== build", "return this.latest > build"),
+    "reads-newer": ("browser_storage_preserved", "runtime/storage.mjs", "row.version > version", "false"),
+    "keeps-newer-files": ("browser_worker_rollback", "runtime/worker.mjs", "k.startsWith(base) && k !== name", "k.startsWith(base) && k < name"),
     "loops": ("browser_no_reload_loop", "demo/app.mjs", "\nshow();\n", "\nif (await update.due()) location.reload();\nshow();\n"),
 }
 
@@ -72,6 +86,7 @@ def preview(build, worker=False, fault=None):
 @contextmanager
 def servers(worker=False, fault=None):
     """The test servers of both builds. The first one also has the files of the second, so it is the way back too."""
+    worker = worker or FAULTS.get(fault, (None, None))[1] == "runtime/worker.mjs"
     a, first = preview("A", worker, fault)
     b, second = preview("B", worker, fault)
     second.update({path: first[path] for path in a["assets"]})

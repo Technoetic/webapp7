@@ -104,6 +104,7 @@ jobs:
         shell: bash
 
   # The starter app is built twice, deployed and rolled back in front of open tabs. Then the same with one fault at a time.
+  # At the end two apps of the comparison in evals/ are measured once more.
   browsers:
     name: Deployments in ${{ matrix.browser }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -134,7 +135,7 @@ jobs:
       - name: Deploy, roll back, and break it on purpose
         env:
           WEBAPP7_BROWSER: ${{ matrix.browser }}
-        run: python -m unittest -v tests.test_browser
+        run: python -m unittest -v tests.test_browser tests.test_evals
 
   # What cachekit/README.md shows as an example, with the starter app.
   action:

@@ -1,11 +1,25 @@
 """The guide, the starter app and the deployment check have to say the same thing."""
+import contextlib
+import http.client
+import io
+import json
+import os
 from pathlib import Path
 import re
+import shutil
+import socket
 import subprocess
 import sys
+import tempfile
+import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools import sync_starter  # noqa: E402
+
 FOLDER = ROOT / "plugins/webapp7/skills/webapp7"
 STARTER = ROOT / "examples/starter"
 SKILL = (FOLDER / "SKILL.md").read_text(encoding="utf-8")
@@ -74,13 +88,21 @@ class Rules(unittest.TestCase):
 
     def test_installed_apps_keep_updates_and_accounts_apart(self):
         text = PAGES["pwa"]
-        for term in ("`id`", "beforeinstallprompt", "Add to Home Screen", "skipWaiting", "404", "offline"):
+        for term in ("beforeinstallprompt", "Add to Home Screen", "skipWaiting", "404", "offline"):
             self.assertIn(term, text)
+        self.has(text, "an `id` that never changes")
+
+    def test_what_frameworks_hosts_and_the_deployment_check_leave_open(self):
+        self.has(PAGES["frameworks"], "keep typed text, check that an open tab really changes, and try the way back", "Keep the old files",
+                 "Do not use a rewrite of `/*`: it also answers missing scripts with the page", "It does not move the tab to the new build",
+                 "Use it together with rule 6, not instead of it")
+        self.has(PAGES["cache-gate"], "--rollback", 'Only an output with `"releaseAllowed": true` and exit code 0 allows a deployment', "Say so in the report")
 
     def test_motion_keeps_values_and_access(self):
         text = PAGES["motion"]
         for term in ("prefers-reduced-motion", "@media print", "beforeprint", "pageshow", 'aria-hidden="true"', "aria-live", ":focus-within", "Intl.NumberFormat"):
             self.assertIn(term, text)
+        self.has(text, "Animate only `transform` and `opacity`. Never animate layout-triggering properties")
 
     def test_the_acceptance_checks_are_a_complete_table(self):
         lines = [line for line in section(PAGES["webapp-principles"], "## Acceptance checks").splitlines() if line.startswith("|")]
@@ -108,6 +130,19 @@ class Starter(unittest.TestCase):
         self.assertIn("12 blocks", done.stdout)
         self.assertEqual(source("src/js/update.js"), (ROOT / "cachekit/runtime/update.mjs").read_text(encoding="utf-8"))
 
+    def test_a_difference_is_reported_and_repaired(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as said:
+            page = Path(folder) / "starter.md"
+            changed = PAGES["starter"].replace("setTimeout(done, 300)", "setTimeout(done, 9000)")
+            self.assertNotEqual(changed, PAGES["starter"])
+            page.write_text(changed, encoding="utf-8", newline="\n")
+            with patch.object(sync_starter, "GUIDE", page):
+                self.assertEqual(sync_starter.main(["--check"]), 1)
+                self.assertIn("differs", said.getvalue())
+                self.assertEqual(page.read_text(encoding="utf-8"), changed)
+                self.assertEqual(sync_starter.main([]), 0)
+            self.assertEqual(page.read_text(encoding="utf-8"), PAGES["starter"])
+
     def test_the_sizes_are_right(self):
         def count(*names):
             return sum(len(source(name).splitlines()) for name in names)
@@ -132,14 +167,104 @@ class Starter(unittest.TestCase):
         self.assertIn("`public, max-age=31536000, immutable`", table)
         self.assertIn("`no-cache` with an `ETag`", table)
 
-    def test_its_own_check_passes(self):
-        done = subprocess.run(["node", "check.mjs"], cwd=STARTER, capture_output=True, text=True, timeout=120)
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, "All checks passed."), done.stderr)
-
     def test_file_names_are_plain(self):
         for file in STARTER.rglob("*"):
             if "dist" not in file.parts:
                 self.assertRegex(file.name, r"^[a-z0-9.-]+$")
+
+
+def free_port():
+    with socket.create_server(("127.0.0.1", 0)) as found:
+        return found.getsockname()[1]
+
+
+class Behaviour(unittest.TestCase):
+    """The starter app, built and served as the guide says."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.addClassCleanup(folder.cleanup)
+        cls.app = Path(folder.name) / "app"
+        shutil.copytree(STARTER, cls.app, ignore=shutil.ignore_patterns("dist"))
+        cls.first = cls.build()
+        cls.port = free_port()
+        server = subprocess.Popen(["node", "server.mjs"], cwd=cls.app, env={**os.environ, "PORT": str(cls.port)})
+        cls.addClassCleanup(server.wait)
+        cls.addClassCleanup(server.kill)
+        for _ in range(200):
+            with contextlib.suppress(OSError):
+                socket.create_connection(("127.0.0.1", cls.port), 1).close()
+                return
+            time.sleep(0.05)
+        raise RuntimeError("the starter server does not start")
+
+    @classmethod
+    def build(cls):
+        subprocess.run(["node", "build.mjs"], cwd=cls.app, check=True, capture_output=True)
+        return json.loads((cls.app / "dist/version.json").read_text(encoding="utf-8"))["buildId"]
+
+    def ask(self, method, path, body=None, **headers):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        try:
+            connection.request(method, path, body, {key.replace("_", "-"): value for key, value in headers.items()})
+            answer = connection.getresponse()
+            return answer.status, answer.headers, answer.read()
+        finally:
+            connection.close()
+
+    def test_its_own_check_passes(self):
+        done = subprocess.run(["node", "check.mjs"], cwd=STARTER, env={**os.environ, "PORT": str(free_port())}, capture_output=True, text=True, timeout=120)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, "All checks passed."), done.stderr)
+
+    def test_pages_are_asked_for_and_not_loaded_twice(self):
+        for path in ("/", "/tickets/T-1", "/summary", "/version.json"):
+            with self.subTest(path):
+                status, headers, body = self.ask("GET", path)
+                self.assertEqual((status, headers["Cache-Control"]), (200, "no-cache"))
+                self.assertTrue(body)
+                again, headers, body = self.ask("GET", path, If_None_Match=headers["ETag"])
+                self.assertEqual((again, body), (304, b""))
+                self.assertEqual(self.ask("GET", path, If_None_Match='"another"')[0], 200)
+        status, headers, _ = self.ask("GET", f"/assets/{self.first}/js/main.js")
+        self.assertEqual((status, headers["Cache-Control"]), (200, "public, max-age=31536000, immutable"))
+
+    def test_an_unknown_address_is_404_and_nothing_outside_is_served(self):
+        status, headers, body = self.ask("GET", "/no-such-screen")
+        self.assertEqual((status, headers["Content-Type"]), (404, "text/html; charset=utf-8"))
+        self.assertIn(b"webapp-build", body)  # The app then says that there is no such screen.
+        for path in ("/assets/none.js", "/server.mjs", "/../server.mjs", "/..%2fserver.mjs", "/assets/..%2f..%2fserver.mjs", "/assets/../../server.mjs"):
+            with self.subTest(path):
+                status, headers, body = self.ask("GET", path)
+                self.assertEqual((status, body), (404, b"Not found"))
+                self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_only_a_proper_note_is_saved(self):
+        before = self.ask("GET", "/api/tickets/T-1")[2]
+        for method, path, body, status in [
+            ("PUT", "/api/tickets/T-1/note", json.dumps({"note": "x" * 200_000}), 413), ("PUT", "/api/tickets/T-1/note", "{", 400),
+            ("PUT", "/api/tickets/T-1/note", '{"note": 5}', 400), ("PUT", "/api/tickets/T-1/note", "{}", 400),
+            ("PUT", "/api/tickets/none/note", '{"note": "x"}', 404), ("DELETE", "/api/tickets/T-1", None, 405), ("POST", "/api/tickets/T-1/note", "{}", 405),
+        ]:
+            with self.subTest(f"{method} {path} {(body or '')[:20]}"):
+                answer = self.ask(method, path, body)
+                self.assertEqual((answer[0], answer[1]["Content-Type"]), (status, "application/json"))
+        self.assertEqual(self.ask("GET", "/api/tickets/T-1")[2], before)
+        self.assertEqual(self.ask("PUT", "/api/tickets/T-1/note", '{"note": "a line"}')[0], 200)
+        self.assertEqual(json.loads(self.ask("GET", "/api/tickets/T-1")[2])["note"], "a line")
+        self.assertEqual(json.loads((self.app / "data/tickets.json").read_text(encoding="utf-8"))[0]["note"], "a line")
+
+    def test_every_change_is_a_new_build(self):
+        style = self.app / "src/css/base.css"
+        original = style.read_bytes()
+        try:
+            style.write_bytes(original + b"/* changed */\n")
+            second = self.build()  # The number in package.json is still the same.
+            self.assertNotEqual(second, self.first)
+            self.assertTrue((self.app / "dist/assets" / self.first).is_dir())
+        finally:
+            style.write_bytes(original)
+        self.assertEqual(self.build(), self.first)
 
 
 if __name__ == "__main__":

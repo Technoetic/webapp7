@@ -87,7 +87,7 @@ def comparison(folder):
     apps = []
     for session in load(folder / "sessions.json"):
         name = session["app"]
-        apps.append({"app": name, "skill": session["skill"], "seconds": session["seconds"], "lines": lines(folder / "apps" / name),
+        apps.append({"app": name, "skill": session["skill"], "called": session.get("called"), "seconds": session["seconds"], "usd": session["usd"], "lines": lines(folder / "apps" / name),
                      "browser": measured(measures[name]), "http": asked(http[name])})
     reviews = [{"apps": {letter: app["app"] for letter, app in review["apps"].items()},
                 "scores": {letter: {field: score[field] for field in FIELDS} for letter, score in review["answer"]["scores"].items()}}

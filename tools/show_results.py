@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write the numbers of evals/results.json into both READMEs and draw their chart.
+"""Write the numbers of evals/results.json into the READMEs and draw their chart.
 
-    python tools/show_results.py            writes README.md, README.ko.md and docs/art/scores-*.svg
+    python tools/show_results.py            writes README.md, README.ko.md, evals/README.md and docs/art/scores-*.svg
     python tools/show_results.py --check    compares only
 
 The parts between <!-- numbers: NAME --> and <!-- /numbers --> belong to this program. Do not edit them by hand.
@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPARISON = "0.7.0/round-2"  # The guide of this version is the one that was measured there.
 SIZES = ("small", "large")
 READMES = {"en": "README.md", "ko": "README.ko.md"}
+ROUNDS = {"0.6.0/round-1": "v0.6.0", "0.7.0/round-1": "v0.7.0, first try", COMPARISON: "v0.7.0, second try"}
 
 # What a person using the app notices. (English, Korean, question to one app)
 NOTICED = [
@@ -86,6 +87,10 @@ def minutes(span, language):
     return f"{low}–{high} min" if language == "en" else f"{low}~{high}분"
 
 
+def dollars(span):
+    return "${:.2f}–{:.2f}".format(*span)
+
+
 def numbers(span, language):
     return ("{:,}–{:,}" if language == "en" else "{:,}~{:,}").format(*span)
 
@@ -125,7 +130,9 @@ def full(facts, language):
     rows.append(("Slowest screen change while the version file takes 3 seconds", f"{late:.2f} s", "never asks") if en
                 else ("버전 응답이 3초 걸릴 때 가장 느린 화면 이동", f"{late:.2f}초", "묻지 않음"))
     for size, english, korean in (("small", "Small app", "작은 앱"), ("large", "Larger app", "큰 앱")):
-        rows.append((f"{english}: time" if en else f"{korean}: 시간", *(minutes(span, language) for span in facts.span(size, lambda app: app["seconds"]))))
+        times, prices = (facts.span(size, lambda app: app[key]) for key in ("seconds", "usd"))
+        rows.append((f"{english}: time, tokens at list price" if en else f"{korean}: 시간, 토큰값(정가)",
+                     *(f"{minutes(time, language)}, {dollars(price)}" for time, price in zip(times, prices))))
         rows.append((f"{english}: lines of code without tests" if en else f"{korean}: 시험을 뺀 코드 줄 수",
                      *(numbers(span, language) for span in facts.span(size, lambda app: app["lines"]["browser"] + app["lines"]["server"]))))
     return table(rows, language)
@@ -145,6 +152,75 @@ def scores(facts, language):
                  f"둘 다 심사자 {facts.reviewers}명의 95% 구간입니다.")
     return (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="docs/art/scores-dark.{language}.svg">\n'
             f'  <img src="docs/art/scores-light.{language}.svg" width="560" alt="{alt}">\n</picture>\n\n{text}')
+
+
+def signed(value):
+    return f"{value:+.2f}".replace("-", "−") if value else "0.00"
+
+
+def gap(score):
+    """Difference and interval of one question."""
+    low, high = (signed(value) for value in score["interval95"])
+    return f"{signed(score['difference'])} ({low} to {high})"
+
+
+def grid(head, rows):
+    return "\n".join(["| " + " | ".join(head) + " |", "|---" * len(head) + "|", *("| " + " | ".join(row) + " |" for row in rows)])
+
+
+def gist(results):
+    score = results["together"][COMPARISON]
+    better, plainer = score["overall"]["difference"], -score["simple"]["difference"]
+    price = {side: sum(app["usd"] for size in SIZES for app in results["comparisons"][f"{COMPARISON}/{size}"]["apps"] if app["skill"] is side) for side in (True, False)}
+    assert better > 0 and plainer > 0 and 0.95 < price[True] / price[False] < 1.05  # Otherwise the sentences below are wrong.
+    return ("**In short:** in our second try the apps with webapp7 did better while they were used: updates, typed text, failures.\n"
+            f"Reviewers preferred them overall by {better:.2f} points on a scale from 1 to 5, and found them {plainer:.2f} points less simple. The\n"
+            "agent needed more time. The tokens cost about the same.")
+
+
+def rounds(results):
+    """The scores of every comparison, and of the published one also for each request."""
+    parts = [results["together"][name] for name in ROUNDS] + [results["comparisons"][f"{COMPARISON}/{size}"]["scores"] for size in SIZES]
+    rows = [[english, *(gap(part[name]) for part in parts)] for name, english, _ in JUDGED]
+    return grid(["With minus without", *ROUNDS.values(), "of it: small app", "of it: larger app"], rows)
+
+
+def limits(results):
+    """The conditions from before the first try of v0.7.0, and what came out in every comparison."""
+    columns = []
+    for name in ROUNDS:
+        parts = {size: results["comparisons"].get(f"{name}/{size}") for size in SIZES}
+        parts = {size: part for size, part in parts.items() if part}
+        apps = [app for part in parts.values() for app in part["apps"] if app["skill"]]
+        simple = [part["scores"]["simple"]["difference"] for part in parts.values()]
+        late = [max(app["browser"]["msSlowVersion"]) for app in apps]
+        moves = sum(app["browser"]["movesToTheNewBuild"] == app["browser"]["movesBackToTheOldBuild"] == 1 for app in apps)
+        kept = sum(app["browser"]["keepsTypedText"] for app in apps)
+        low = results["together"][name]["overall"]["interval95"][0]
+        verdict = lambda good, text: f"{text}: {'yes' if good else '**no**'}"
+        columns.append([
+            verdict(min(simple) >= -0.8, " and ".join(signed(value) for value in simple)),
+            verdict(max(late) <= 500, f"{min(late) / 1000:.2f}–{max(late) / 1000:.2f} s"),
+            verdict(moves == len(apps), f"{moves} of {len(apps)}"), verdict(kept == len(apps), f"{kept} of {len(apps)}"), verdict(low > -0.2, signed(low)),
+        ])
+    asked = ["“No bigger than needed”: at most 0.8 behind, for each request", "The version file takes 3 seconds: every app still changes the screen within 0.5",
+             "Otherwise every app takes the new build at the first change, and the old one after a rollback", "Typed text is always kept",
+             "Overall: the lower end of the interval is above −0.2"]
+    return grid(["Condition for the apps with the skill", *ROUNDS.values()], [[text, *cells] for text, *cells in zip(asked, *columns)])
+
+
+def apps(results):
+    """One line for every app of the published comparison."""
+    yes = lambda value: "yes" if value else "no"
+    rows = []
+    for size, label in zip(SIZES, ("small", "larger")):
+        for app in results["comparisons"][f"{COMPARISON}/{size}"]["apps"]:
+            browser, http, lines = app["browser"], app["http"], app["lines"]
+            update = lambda moves: "never" if moves is None else f"change {moves}"
+            rows.append([app["app"], label, app["called"] or "—", f"{app['seconds'] / 60:.1f} min", f"${app['usd']:.2f}", f"{lines['browser'] + lines['server']:,} + {lines['tests']}", str(lines["files"]),
+                         update(browser["movesToTheNewBuild"]), update(browser["movesBackToTheOldBuild"]), yes(browser["keepsTypedText"]), yes(browser["waitsForARunningSave"]),
+                         yes(browser["offersTryAgain"]), yes(http["pageHasAnEtag"]), http["unknownScreen"][:3], yes(http["keepsOldFiles"])])
+    return grid(["App", "Request", "Skill", "Time", "Tokens", "Lines + tests", "Files", "New build at", "Old build at", "Text kept", "Save not cut off", "Try again", "`ETag`", "Unknown address", "Old files stay"], rows)
 
 
 def draw(facts, language, theme):
@@ -191,7 +267,8 @@ def filled(text, blocks):
 
 
 def build(root=ROOT):
-    facts = Facts(json.loads((root / "evals/results.json").read_text(encoding="utf-8")))
+    results = json.loads((root / "evals/results.json").read_text(encoding="utf-8"))
+    facts = Facts(results)
     for question in EQUAL:
         if any(done != total for done, total in facts.count(question)):
             raise ValueError("the READMEs say that both sides did this right every time")
@@ -201,6 +278,8 @@ def build(root=ROOT):
         files[name] = filled((root / name).read_text(encoding="utf-8"), blocks)
         for theme in THEMES:
             files[f"docs/art/scores-{theme}.{language}.svg"] = draw(facts, language, theme)
+    name = "evals/README.md"
+    files[name] = filled((root / name).read_text(encoding="utf-8"), {"gist": gist(results), "limits": limits(results), "rounds": rounds(results), "apps": apps(results)})
     return files
 
 

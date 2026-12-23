@@ -23,7 +23,7 @@ async function tab(answer) {
   const asked = [], said = [];
   Object.assign(globalThis, {
     document: page, addEventListener: view.addEventListener.bind(view), location: { reload: () => said.push('reload') },
-    fetch: async (url, options) => { asked.push([url, options.cache]); return tabs.answer(); },
+    fetch: async (url, options) => { asked.push([url, options.cache, options.signal instanceof AbortSignal]); return tabs.answer(); },
   });
   const tabs = { page, view, asked, said, answer, api: { saving: 0 } };
   const { Update } = await import('../cachekit/runtime/update.mjs?load=' + ++loads);
@@ -38,7 +38,7 @@ test('another build is due, newer or older, and the same build is not', async ()
   assert.deepEqual(t.said, []);
   t.answer = runs('B');
   assert.equal(await t.update.due(), true);
-  assert.deepEqual(t.asked.at(-1), ['/version.json', 'no-store']);
+  assert.deepEqual(t.asked.at(-1), ['/version.json', 'no-store', true]); // true: the question has a time limit
   assert.deepEqual(t.said, ['ready']);
   t.answer = runs('A'); // the server went back before anybody moved
   assert.equal(await t.update.due(), false);
@@ -123,6 +123,15 @@ test('failed migrations and account changes never overwrite the prior value', as
   assert.equal(base.storage.data.size, 2);
 });
 
+test('a change by another tab in the meantime is not overwritten', async () => {
+  const base = records();
+  await localRecord(base);
+  const [name] = base.storage.data.keys();
+  const theirs = JSON.stringify({ version: 1, value: { label: 'from another tab' } });
+  await assert.rejects(localRecord({ ...base, change: row => { base.storage.setItem(name, theirs); return { ...row, label: 'mine' }; } }), /State changed/);
+  assert.equal(base.storage.getItem(name), theirs);
+});
+
 function database(options = {}) {
   const calls = [];
   const request = { transaction: { abort: () => calls.push('abort') },
@@ -139,6 +148,15 @@ test('IndexedDB upgrades are ordered and stale connections close on version chan
   request.onsuccess();
   (await ready).onversionchange();
   assert.deepEqual(calls, ['create', 'upgrade', 'close', 'stale']);
+});
+
+test('a database is closed again when the account has changed while it was opened', async () => {
+  let account = 'A';
+  const { ready, request, calls } = database({ active: () => account });
+  account = 'B';
+  request.onsuccess();
+  await assert.rejects(ready, /Inactive account/);
+  assert.deepEqual(calls, ['close']);
 });
 
 test('IndexedDB blocked and asynchronous upgrades abort safely', async () => {
@@ -176,6 +194,7 @@ function worker(body = 'bundle', policy = publicPolicy) {
     },
     addEventListener: (event, handler) => { handlers[event] = handler; },
   };
+  scope.skipWaiting = () => { throw new Error('A new worker has to wait'); };
   installCacheWorker(scope, { build: 'B', cachePrefix: 'demo',
     assets: { '/B/app.mjs': digest }, screens: ['/orders'] });
   function fire(event, request) {
@@ -208,6 +227,13 @@ test('failed worker installation discards a partial cache, preserving the active
     assert.equal(cache.has('webapp7:public:demo:B'), false);
     assert.equal(cache.has('webapp7:public:demo:A'), true);
   }
+});
+
+test('a failed second installation keeps the files of the first one', async () => {
+  const { fire, cache } = worker('wrong');
+  cache.set('webapp7:public:demo:B', new Map([['kept', 1]]));
+  await assert.rejects(fire('install'));
+  assert.deepEqual([...cache.get('webapp7:public:demo:B').keys()], ['kept']);
 });
 
 test('version, API, new assets, ranges, auth, and writes bypass worker cache', () => {

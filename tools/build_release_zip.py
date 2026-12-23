@@ -112,10 +112,10 @@ def build_zip(out_dir: Path) -> tuple[Path, Path, str]:
     with tempfile.TemporaryDirectory(dir=out_dir) as tmp:
         archive = Path(tmp) / zip_name
         checksum = Path(tmp) / sums_path.name
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        # Stored, not compressed: what a compressor writes depends on its version. These bytes are the same everywhere.
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as zf:
             for name, data in files.items():
                 info = zipfile.ZipInfo(filename="webapp7/" + name, date_time=stamp)
-                info.compress_type = zipfile.ZIP_DEFLATED
                 info.create_system = 3  # Unix
                 info.external_attr = 0o100644 << 16
                 zf.writestr(info, data)

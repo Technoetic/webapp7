@@ -188,6 +188,7 @@ def scenarios(plan):
     """Checks of one run, in their order. The names are the reasons in the report."""
     names = ["opens", "changes_screen", "version_fails", "version_late"]
     names += ["worker_controls"] if plan["worker"] else []
+    names += ["storage_seeded"] if plan["storage"] else []
     names += ["no_forced_reload", "open_tab_updates"]
     names += ["draft_kept"] if plan["draft"] else []
     names += ["save_finishes"] if plan["save"] else []
@@ -215,8 +216,10 @@ def answer(output, nonce):
 def consume(output, nonce, expected):
     report = answer(output, nonce)
     if report.get("failed") in expected:
-        raise Blocked("browser_" + report["failed"])
-    require(set(report) == {"webapp7", "passed", "skipped", "failed", "milliseconds"} and report["failed"] is None,
+        error = Blocked("browser_" + report["failed"])
+        error.details["because"] = str(report.get("because"))
+        raise error
+    require(set(report) == {"webapp7", "passed", "skipped", "failed", "because", "milliseconds"} and report["failed"] is None,
             "incomplete_browser_checks")
     passed, skipped, times = report["passed"], report["skipped"], report["milliseconds"]
     require(isinstance(passed, list) and isinstance(skipped, list) and isinstance(times, dict)

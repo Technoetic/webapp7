@@ -68,7 +68,7 @@ def build(out):
                 info = zipfile.ZipInfo("cachekit/" + name, date_time=slim._zip_datetime())
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
-                archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+                archive.writestr(info, data)  # stored without compression, like the plugin
         digests = {plugin.name: one, kit.name: hashlib.sha256(kit.read_bytes()).hexdigest()}
         checksum.write_bytes("".join(f"{digest}  {name}\n" for name, digest in digests.items()).encode())
         for path in (plugin, kit, checksum):

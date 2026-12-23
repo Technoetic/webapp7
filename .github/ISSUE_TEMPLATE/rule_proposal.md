@@ -1,18 +1,14 @@
 ---
-name: Rule or check proposal
-about: Propose a refinement to one of the seven principles, motion rules, or acceptance checks
-title: "proposal: "
+name: A rule is missing or wrong
+about: An app followed the rules and still failed people, or a rule cost more than it gave
+title: ""
 labels: enhancement
 ---
 
-## Target rule or check
+**What happened in a real app?** What did a person see or lose?
 
-- Section (`Rule 1–7` / `Acceptance matrix` / `motion.md`):
 
-## Motivation and real-app evidence
+**Which rule or check would have prevented it, and how short can it be?**
 
-Explain the concrete web-app failure mode this addresses.
 
-## Proposed wording
-
-Draft the concise change without breaking framework neutrality.
+**What would it cost** in an app of three screens?

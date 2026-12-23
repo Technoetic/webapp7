@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import time
@@ -48,14 +49,14 @@ def session(claude, model, folder, prompt, plugin, limit):
         except ValueError:
             continue
         if row.get("type") == "result":
-            result = {k: row.get(k) for k in ("subtype", "num_turns", "total_cost_usd")}
+            result = {"subtype": row.get("subtype"), "num_turns": row.get("num_turns"), "usd": round(row.get("total_cost_usd") or 0, 2)}
         for part in (row.get("message") or {}).get("content") or [] if row.get("type") == "assistant" else []:
             if part.get("type") == "tool_use" and part["name"] == "Skill":
                 skills.append(part["input"].get("skill"))
-            if part.get("type") == "tool_use" and part["name"] == "Read" and "references" in str(part["input"].get("file_path")):
-                read.append(Path(part["input"]["file_path"]).name)
+            if part.get("type") == "tool_use":  # with a tool for files or with a command such as cat
+                read += re.findall(r"references[\\/]+([\w.-]+\.md)", json.dumps(part["input"]))
     return {"app": folder.name, "exit": code, "seconds": round(time.time() - started), "skills": skills,
-            "references": read, **result}
+            "references": sorted(set(read)), **result}
 
 
 def main(argv=None):
@@ -73,19 +74,21 @@ def main(argv=None):
     claude = shutil.which(options.claude) or parser.error("Claude Code was not found")
     options.out.mkdir(parents=True, exist_ok=True)
     spec = options.spec.read_text(encoding="utf-8")
-    jobs = []
+    jobs, called = [], []
     for index in range(options.with_skill + options.without):
         number = options.first + index
         plugin = options.plugin.resolve() if index < options.with_skill else None
         prompt = spec.replace("__PORT__", str(4100 + number))
         # The installed skill also starts by itself. The first sessions call it by name to be sure.
-        if plugin and index % 2 == 0:
+        by_name = plugin and index % 2 == 0
+        if by_name:
             prompt = "/webapp7:webapp7 " + prompt
         jobs.append((claude, options.model, (options.out / f"r{number}").resolve(), prompt, plugin, options.limit))
+        called.append("by name" if by_name else "found by itself" if plugin else None)
     with ThreadPoolExecutor(len(jobs)) as pool:
         rows = list(pool.map(lambda job: session(*job), jobs))
-    for row, job in zip(rows, jobs):
-        row["skill"] = bool(job[4])
+    for row, job, how in zip(rows, jobs, called):
+        row.update(skill=bool(job[4]), called=how)
     file = options.out / f"sessions-{options.first}.json"
     file.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(rows, indent=1))

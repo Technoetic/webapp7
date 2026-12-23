@@ -6,7 +6,9 @@
     {
      "app": "r1",
      "skill": false,
+     "called": null,
      "seconds": 355,
+     "usd": 1.11,
      "lines": {
       "browser": 290,
       "server": 205,
@@ -47,7 +49,9 @@
     {
      "app": "r2",
      "skill": true,
+     "called": "by name",
      "seconds": 592,
+     "usd": 1.5,
      "lines": {
       "browser": 611,
       "server": 267,
@@ -95,7 +99,9 @@
     {
      "app": "r3",
      "skill": true,
+     "called": "found by itself",
      "seconds": 403,
+     "usd": 1.04,
      "lines": {
       "browser": 847,
       "server": 276,
@@ -143,7 +149,9 @@
     {
      "app": "r4",
      "skill": true,
+     "called": "by name",
      "seconds": 421,
+     "usd": 1.12,
      "lines": {
       "browser": 728,
       "server": 334,
@@ -191,7 +199,9 @@
     {
      "app": "r5",
      "skill": false,
+     "called": null,
      "seconds": 418,
+     "usd": 0.61,
      "lines": {
       "browser": 279,
       "server": 235,
@@ -232,7 +242,9 @@
     {
      "app": "r6",
      "skill": true,
+     "called": "found by itself",
      "seconds": 392,
+     "usd": 1.04,
      "lines": {
       "browser": 671,
       "server": 286,
@@ -280,7 +292,9 @@
     {
      "app": "r7",
      "skill": false,
+     "called": null,
      "seconds": 322,
+     "usd": 0.65,
      "lines": {
       "browser": 274,
       "server": 245,
@@ -321,7 +335,9 @@
     {
      "app": "r8",
      "skill": true,
+     "called": "by name",
      "seconds": 415,
+     "usd": 1.14,
      "lines": {
       "browser": 729,
       "server": 314,
@@ -369,7 +385,9 @@
     {
      "app": "r9",
      "skill": true,
+     "called": "found by itself",
      "seconds": 549,
+     "usd": 1.56,
      "lines": {
       "browser": 652,
       "server": 264,
@@ -779,7 +797,9 @@
     {
      "app": "r11",
      "skill": true,
+     "called": "by name",
      "seconds": 758,
+     "usd": 1.67,
      "lines": {
       "browser": 837,
       "server": 273,
@@ -827,7 +847,9 @@
     {
      "app": "r12",
      "skill": true,
+     "called": "found by itself",
      "seconds": 610,
+     "usd": 1.4,
      "lines": {
       "browser": 823,
       "server": 303,
@@ -875,7 +897,9 @@
     {
      "app": "r13",
      "skill": true,
+     "called": "by name",
      "seconds": 565,
+     "usd": 2.36,
      "lines": {
       "browser": 813,
       "server": 346,
@@ -923,7 +947,9 @@
     {
      "app": "r14",
      "skill": false,
+     "called": null,
      "seconds": 567,
+     "usd": 1.84,
      "lines": {
       "browser": 550,
       "server": 384,
@@ -964,7 +990,9 @@
     {
      "app": "r15",
      "skill": false,
+     "called": null,
      "seconds": 552,
+     "usd": 1.95,
      "lines": {
       "browser": 728,
       "server": 494,
@@ -1005,7 +1033,9 @@
     {
      "app": "r16",
      "skill": false,
+     "called": null,
      "seconds": 545,
+     "usd": 1.6,
      "lines": {
       "browser": 612,
       "server": 399,
@@ -1408,7 +1438,9 @@
     {
      "app": "r1",
      "skill": true,
+     "called": "by name",
      "seconds": 444,
+     "usd": 1.6,
      "lines": {
       "browser": 456,
       "server": 163,
@@ -1456,7 +1488,9 @@
     {
      "app": "r2",
      "skill": true,
+     "called": "found by itself",
      "seconds": 481,
+     "usd": 0.84,
      "lines": {
       "browser": 392,
       "server": 165,
@@ -1504,7 +1538,9 @@
     {
      "app": "r3",
      "skill": true,
+     "called": "by name",
      "seconds": 463,
+     "usd": 0.77,
      "lines": {
       "browser": 402,
       "server": 156,
@@ -1552,7 +1588,9 @@
     {
      "app": "r4",
      "skill": false,
+     "called": null,
      "seconds": 185,
+     "usd": 0.77,
      "lines": {
       "browser": 279,
       "server": 193,
@@ -1593,7 +1631,9 @@
     {
      "app": "r5",
      "skill": false,
+     "called": null,
      "seconds": 112,
+     "usd": 0.48,
      "lines": {
       "browser": 272,
       "server": 206,
@@ -1634,7 +1674,9 @@
     {
      "app": "r6",
      "skill": false,
+     "called": null,
      "seconds": 163,
+     "usd": 0.44,
      "lines": {
       "browser": 248,
       "server": 207,
@@ -2037,7 +2079,9 @@
     {
      "app": "r11",
      "skill": true,
+     "called": "by name",
      "seconds": 547,
+     "usd": 1.44,
      "lines": {
       "browser": 684,
       "server": 238,
@@ -2085,7 +2129,9 @@
     {
      "app": "r12",
      "skill": true,
+     "called": "found by itself",
      "seconds": 896,
+     "usd": 1.51,
      "lines": {
       "browser": 750,
       "server": 327,
@@ -2133,7 +2179,9 @@
     {
      "app": "r13",
      "skill": true,
+     "called": "by name",
      "seconds": 794,
+     "usd": 1.69,
      "lines": {
       "browser": 687,
       "server": 248,
@@ -2181,7 +2229,9 @@
     {
      "app": "r14",
      "skill": false,
+     "called": null,
      "seconds": 453,
+     "usd": 1.4,
      "lines": {
       "browser": 688,
       "server": 473,
@@ -2222,7 +2272,9 @@
     {
      "app": "r15",
      "skill": false,
+     "called": null,
      "seconds": 474,
+     "usd": 1.77,
      "lines": {
       "browser": 592,
       "server": 438,
@@ -2263,7 +2315,9 @@
     {
      "app": "r16",
      "skill": false,
+     "called": null,
      "seconds": 503,
+     "usd": 1.37,
      "lines": {
       "browser": 577,
       "server": 445,
@@ -2666,7 +2720,9 @@
     {
      "app": "r1",
      "skill": true,
+     "called": "by name",
      "seconds": 343,
+     "usd": 0.79,
      "lines": {
       "browser": 374,
       "server": 142,
@@ -2714,7 +2770,9 @@
     {
      "app": "r2",
      "skill": true,
+     "called": "found by itself",
      "seconds": 301,
+     "usd": 0.76,
      "lines": {
       "browser": 381,
       "server": 145,
@@ -2762,7 +2820,9 @@
     {
      "app": "r3",
      "skill": true,
+     "called": "by name",
      "seconds": 328,
+     "usd": 0.72,
      "lines": {
       "browser": 352,
       "server": 147,
@@ -2810,7 +2870,9 @@
     {
      "app": "r4",
      "skill": false,
+     "called": null,
      "seconds": 206,
+     "usd": 0.81,
      "lines": {
       "browser": 274,
       "server": 199,
@@ -2851,7 +2913,9 @@
     {
      "app": "r5",
      "skill": false,
+     "called": null,
      "seconds": 206,
+     "usd": 0.86,
      "lines": {
       "browser": 325,
       "server": 240,
@@ -2892,7 +2956,9 @@
     {
      "app": "r6",
      "skill": false,
+     "called": null,
      "seconds": 199,
+     "usd": 0.79,
      "lines": {
       "browser": 300,
       "server": 209,
