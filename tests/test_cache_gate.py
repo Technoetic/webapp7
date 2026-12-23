@@ -323,6 +323,10 @@ class Browser(Fixture):
                 self.blocked(code, check, output)
         error = self.blocked("browser_opens", check, self.row(failed="opens", because="build A does not appear at /"))
         self.assertEqual(error.details, {"because": "build A does not appear at /"})
+        for hang in ("timeout: Timed out receiving message from renderer", "script timeout: 30 s", "connect ECONNREFUSED 127.0.0.1:9515", "read ECONNRESET", "socket hang up"):
+            error = self.blocked("browser_timeout", check, self.row(failed="opens", because=hang))  # The browser hangs, not the app.
+            self.assertEqual(error.details, {"because": hang, "during": "opens"})
+        self.blocked("browser_opens", check, self.row(failed="opens", because="there was no timeout: the page is empty"))
 
     def test_programs_are_started_without_a_shell(self):
         config = {"nonce": "run"}

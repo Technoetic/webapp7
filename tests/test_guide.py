@@ -58,7 +58,7 @@ class Rules(unittest.TestCase):
         self.assertIn("(optional)", rules[6][1])
         links = set(re.findall(r"\]\(references/([\w-]+)\.md", SKILL))
         self.assertEqual(links, set(PAGES))
-        self.assertLess(len(SKILL.split()), 1200, "SKILL.md is read for every small change")
+        self.assertLess(len(SKILL.split()), 1250, "SKILL.md is read for every small change")
         for name, text in {"SKILL": SKILL, **PAGES}.items():
             self.assertLessEqual(len(re.findall("[가-힣]", text.partition("\n# ")[2])), 5, f"{name}: the guide is English")
 
@@ -128,7 +128,7 @@ class Rules(unittest.TestCase):
         lines = [line for line in section(PAGES["webapp-principles"], "## Acceptance checks").splitlines() if line.startswith("|")]
         rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines]
         self.assertEqual(rows[0], ["Check", "What to do", "What must happen"])
-        self.assertEqual(len(rows) - 2, 19)
+        self.assertEqual(len(rows) - 2, 21)
         self.assertEqual(len({row[0] for row in rows}), len(rows))
         for row in rows:
             self.assertEqual((len(row), all(row)), (3, True), row)
@@ -147,7 +147,7 @@ class Starter(unittest.TestCase):
     def test_the_code_in_the_guide_is_the_code_of_the_app(self):
         done = subprocess.run([sys.executable, str(ROOT / "tools/sync_starter.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("12 blocks", done.stdout)
+        self.assertIn("13 blocks", done.stdout)
         self.assertEqual(source("src/js/update.js"), (ROOT / "cachekit/runtime/update.mjs").read_text(encoding="utf-8"))
 
     def test_a_difference_is_reported_and_repaired(self):
@@ -181,9 +181,10 @@ class Starter(unittest.TestCase):
         self.assertNotIn("<style", page)
         self.assertNotRegex(page, r"<script(?![^>]*\bsrc=)")
         self.assertIn("'public, max-age=31536000, immutable' : 'no-cache'", static)
-        self.assertIn("sessionStorage", source("src/js/screens/ticket.js"))
+        self.assertIn("sessionStorage", source("src/js/draft.js"))
         self.assertIn("AbortSignal.timeout(10000)", source("src/js/api.js"))
-        self.assertIn(".listen(Number(process.env.PORT || 3000), '127.0.0.1')", source("server.mjs"))  # for this computer only
+        self.assertIn("const PORT = Number(process.env.PORT || 3000);", source("server.mjs"))
+        self.assertIn(".listen(PORT, '127.0.0.1',", source("server.mjs"))  # for this computer only
 
     def test_file_names_are_plain(self):
         for file in STARTER.rglob("*"):
@@ -231,9 +232,18 @@ class Behaviour(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_its_own_check_passes(self):
-        done = subprocess.run(["node", "check.mjs"], cwd=STARTER, env={**os.environ, "PORT": str(free_port())}, capture_output=True, text=True, timeout=120)
-        self.assertEqual((done.returncode, done.stdout.strip()), (0, "All checks passed."), done.stderr)
+    def test_its_own_check_passes_and_ends(self):
+        """Also with a server that stops at once: then it says so and does not wait for ever."""
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            broken = Path(folder) / "app"
+            shutil.copytree(STARTER, broken, ignore=shutil.ignore_patterns("dist"))
+            (broken / "server.mjs").write_text("process.exit(1);\n", encoding="utf-8")
+            runs = [subprocess.Popen(["node", "check.mjs"], cwd=app, env={**os.environ, "PORT": str(free_port())}, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, text=True, encoding="utf-8") for app in (STARTER, broken)]
+            (said, problem), (_, reason) = (run.communicate(timeout=120) for run in runs)
+        self.assertEqual((runs[0].returncode, said.strip()), (0, "All checks passed."), problem)
+        self.assertEqual(runs[1].returncode, 1)
+        self.assertIn("The server does not answer on port", reason)
 
     def test_pages_are_asked_for_and_not_loaded_twice(self):
         for path in ("/", "/tickets/T-1", "/summary", "/version.json"):

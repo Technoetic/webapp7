@@ -125,10 +125,10 @@ class EvaluationTests(unittest.TestCase):
             out = Path(folder) / "measures"
             measure.main(["--settings", str(ROOT / "evals/specs/small.json"), "--apps", folder, "--out", str(out), "--names", "r1,r5"])
             found = json.loads((out / "measures.json").read_text(encoding="utf-8"))
-        self.assertEqual(tries, [("basics", "4500", "r1,r5"), ("deployments", "4700", "r1,r5"), ("deployments-2", "5300", "r5"),
-                                 ("network", "4900", "r1,r5"), ("network-2", "5500", "r1")])
-        self.assertEqual(found["r5"]["deployments"], {"name": "r5", "port": 5305, "step": {"ok": True}})
-        self.assertEqual(found["r1"]["network"], {"name": "r1", "port": 5501, "step": {"ok": True}})
+        self.assertEqual(tries, [("basics", "4500", "r1,r5"), ("deployments", "4700", "r1,r5"), ("deployments-2", "5500", "r5"),
+                                 ("network", "4900", "r1,r5"), ("network-2", "5700", "r1"), ("others", "5100", "r1,r5")])
+        self.assertEqual(found["r5"]["deployments"], {"name": "r5", "port": 5505, "step": {"ok": True}})
+        self.assertEqual(found["r1"]["network"], {"name": "r1", "port": 5701, "step": {"ok": True}})
         self.assertIn("once more: deployments r5 (step)", said.getvalue())
         self.assertIn("once more: network r1 (fatal)", said.getvalue())
 
