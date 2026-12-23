@@ -17,6 +17,7 @@ Python 3.11 or newer, Node.js 22 or newer and one browser. No packages.
 | `--browser` | Needs |
 |---|---|
 | `chrome`, `edge`, `firefox` | The browser and its driver on PATH: `chromedriver`, `msedgedriver` or `geckodriver`. The runners of GitHub Actions have all of them. Each run gets an empty profile. |
+| `safari` | macOS. Allow it once with `safaridriver --enable`. Each run gets a window of its own that starts empty, and only one can run at a time. |
 | `aside` | [Aside](https://aside.com/), a desktop browser that a command line can drive. The tabs open in your own window. Leave them alone until the run is over, for about a minute. |
 
 Without the option it takes Aside if the command is there, else Chrome.
@@ -32,7 +33,7 @@ python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed
 ```
 
 `demo --help` lists the faults: every browser check has one that it must notice. CI tries them all in Chrome,
-Edge and Firefox.
+Edge, Firefox and Safari.
 
 ## Check your app
 
@@ -132,7 +133,8 @@ Start your three servers as in step 1. Then these steps do the rest:
     rollback: http://127.0.0.1:4103
 ```
 
-`browser: firefox` or `edge` picks another one. The job `action` in
+`browser: edge` or `firefox` picks another one. Safari needs a macOS runner and `sudo safaridriver --enable`, as in
+[macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.0/.github/workflows/macos.yml). The job `action` in
 [ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.0/.github/workflows/ci.yml) does the same with the
 starter app, servers included. Let your deployment job need this one. A released tag of this repository cannot
 be moved. If your rules ask for more, name the full commit.
@@ -160,7 +162,6 @@ another address, compressed answers although none were asked for.
 ## What it cannot see
 
 - Caches of a CDN in other places, phones, installed apps, other browsers than the one you ran.
-- Safari. We tried it on macOS: the starter app passed, but a healthy app was blocked as well, so it is not offered.
 - Anything behind a sign-in. It sends no cookies and no passwords, and it leaves out `Set-Cookie`.
 - Streams: live data over WebSocket or server-sent events is not passed on.
 - More than two screens and one form per run. Run it again with other plans.

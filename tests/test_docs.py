@@ -136,6 +136,7 @@ class Readmes(unittest.TestCase):
         self.assertIn(f"Python 3.{python[0]}–3.{python[-1]}, Node.js {node[0]}–{node[-1]}", " ".join(PAGES["README.ko.md"].split()))
         for browser in ("chrome", "edge", "firefox"):
             self.assertIn(f"browser: {browser} }}", flows)
+        self.assertIn("WEBAPP7_BROWSER: safari\n", flows)
 
 
 class Manual(unittest.TestCase):

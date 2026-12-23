@@ -8,7 +8,7 @@ by hand cover the same ground.
 
 Use it when the project deploys often, or when a deployment should stop by itself if the update of
 open tabs is broken. It needs Python 3.11 or newer, Node.js 22 or newer, and a browser: Aside, or
-Chrome, Edge or Firefox with their WebDriver, as they are on the runners of GitHub Actions.
+Chrome, Edge, Firefox or Safari with their WebDriver, as they are on the runners of GitHub Actions.
 
 An app made with [starter.md](starter.md) needs no changes for it. It expects what rules 5 and 6 ask
 for: real addresses, a version file, revalidated HTML, and the files of the previous build. A

@@ -50,7 +50,7 @@ jobs:
 
   safari:
     name: Deployments in safari (macOS)
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel  # On macos-26-intel Safari does not start.
     timeout-minutes: 45
     steps:
       - name: Checkout repository

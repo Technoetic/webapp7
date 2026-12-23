@@ -16,8 +16,9 @@ It is a separate download and a GitHub Action. It runs only when you start it. T
 
 - reads the build folders you name (`pin`) and sends `GET` requests to the three test servers of your plans,
 - serves what it received at a random port of 127.0.0.1 and **runs the scripts of both builds in a browser** there,
-- in Chrome, Edge and Firefox uses an empty profile that is deleted afterwards. In Aside it opens tabs in your own
-  window, and what your app stores for that address stays in your profile.
+- in Chrome, Edge and Firefox uses an empty profile that is deleted afterwards, and in Safari a separate window that
+  starts empty. In Aside it opens tabs in your own window, and what your app stores for that address stays in your
+  profile.
 
 So run it only with builds and plans that you trust, with test data, and without a signed-in session. A policy keeps
 the pages from loading anything from other computers, but that is no sandbox. It passes on no cookies and no

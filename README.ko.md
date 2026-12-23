@@ -147,8 +147,8 @@ flowchart TD
     rollback: http://127.0.0.1:4103
 ```
 
-Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox 가운데 하나가 필요합니다. GitHub Actions의 실행기에는 모두 들어
-있습니다. 예제 앱으로 만든 앱은 고치지 않고 통과합니다.
+Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하나가 필요합니다. GitHub Actions의 실행기에는
+모두 들어 있습니다. 예제 앱으로 만든 앱은 고치지 않고 통과합니다.
 
 ## 다른 것이 나은 때
 
@@ -176,8 +176,8 @@ python tools/planted_faults.py             # 일부러 망가뜨려 본다. 시�
 python tools/show_results.py --check       # 이 쪽의 수치는 evals/raw.zip에서 나온다
 ```
 
-CI가 이 명령을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로 돌리고, 배포 시험을 Chrome·Edge·Firefox에서
-돌립니다. [기여 방법(영문)](CONTRIBUTING.md) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
+CI가 이 명령을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로 돌리고,
+배포 시험을 Chrome·Edge·Firefox·Safari에서 돌립니다. [기여 방법(영문)](CONTRIBUTING.md) · [행동 강령(영문)](CODE_OF_CONDUCT.md)
 
 | 폴더 | 내용 |
 |---|---|

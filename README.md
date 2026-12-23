@@ -147,7 +147,7 @@ code 0 or a reason.
     rollback: http://127.0.0.1:4103
 ```
 
-It needs Python 3.11, Node.js 22 and Chrome, Edge or Firefox, as they are on the runners of GitHub Actions.
+It needs Python 3.11, Node.js 22 and Chrome, Edge, Firefox or Safari, as they are on the runners of GitHub Actions.
 Apps made with the starter pass without changes.
 
 ## When to use something else
@@ -177,7 +177,7 @@ python tools/show_results.py --check       # the numbers on this page come from 
 ```
 
 CI runs them on Linux, Windows and macOS with Python 3.11 to 3.15 and Node.js 22 to 26, and the deployments in
-Chrome, Edge and Firefox. [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+Chrome, Edge, Firefox and Safari. [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 | Folder | Content |
 |---|---|

@@ -19,7 +19,7 @@ A guide that fits the size of the app, a deployment check that agrees with it, a
 
 - It accepts what the guide recommends. An app made with the starter passes without changes and without marks for the
   test.
-- It runs in Chrome, Edge and Firefox, on your computer or in GitHub Actions, and no longer only in Aside.
+- It runs in Chrome, Edge, Firefox and Safari, on your computer or in GitHub Actions, and no longer only in Aside.
 - It accepts the file names of Vite, webpack, esbuild and Next.js, and `max-age=0, must-revalidate`, the default of
   several hosts.
 - It always checks the way back. The report names the server, the file and what was wrong.
@@ -30,7 +30,7 @@ A guide that fits the size of the app, a deployment check that agrees with it, a
 - Twelve apps and twelve reviewers, with requests, programs and raw files, also where the skill is behind:
   [evals](evals/README.md).
 - `tools/planted_faults.py` breaks the programs in more than 150 ways and looks whether the tests notice.
-- CI runs on Linux, Windows and macOS, with Python 3.11 to 3.15, Node.js 22 to 26 and three browsers. CodeQL looks for
+- CI runs on Linux, Windows and macOS, with Python 3.11 to 3.15, Node.js 22 to 26 and four browsers. CodeQL looks for
   security problems. Release files have the same bytes on every computer and a signed record of their commit.
 - The READMEs are shorter. The large pictures are gone.
 

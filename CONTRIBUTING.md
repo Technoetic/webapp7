@@ -29,7 +29,7 @@ python tools/planted_faults.py             # about five minutes: 150 small fault
 If you fix a mistake that the tests did not notice, add it to `tests/planted_faults.json`: the file, the text in it,
 and the wrong text.
 
-What needs a browser runs in CI in Chrome, Edge and Firefox. On your computer:
+What needs a browser runs in CI in Chrome, Edge, Firefox and Safari. On your computer:
 
 ```sh
 WEBAPP7_BROWSER=chrome python -m unittest -v tests.test_browser tests.test_evals
