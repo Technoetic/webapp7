@@ -128,7 +128,7 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--browser", help="aside, chrome, edge, firefox or safari: also plant the faults that only a browser shows.")
+    parser.add_argument("--browser", help="aside, chrome, edge or firefox: also plant the faults that only a browser shows.")
     parser.add_argument("--only", action="append", default=[], metavar="ID")
     parser.add_argument("--list", action="store_true", help="List the faults and run nothing.")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="Runs at the same time. Default: %(default)s")

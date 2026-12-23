@@ -1,6 +1,6 @@
 """The starter app of the guide, built twice, deployed and rolled back in a real browser. Every planted fault is stopped.
 
-Set WEBAPP7_BROWSER to aside, chrome, edge, firefox or safari. Without it these tests are skipped.
+Set WEBAPP7_BROWSER to aside, chrome, edge or firefox. Without it these tests are skipped.
 """
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager

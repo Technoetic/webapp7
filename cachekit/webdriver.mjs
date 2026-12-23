@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs a browser program in Chrome, Edge, Firefox or Safari through the driver that belongs to the browser:
+// Runs a browser program in Chrome, Edge or Firefox through the driver that belongs to the browser:
 //   node cachekit/webdriver.mjs firefox program.js
 // The program gets openTab(address), closeTab(tab), tab.goto(address) and tab.evaluate(function, value), as in Aside.
 // Every run has its own empty browser profile. A "tab" is a window here: hidden tabs would slow their timers down.
@@ -16,12 +16,11 @@ const BROWSERS = {
   chrome: ['chromedriver', 'CHROMEWEBDRIVER', { browserName: 'chrome', 'goog:chromeOptions': { args: CHROMIUM } }],
   edge: ['msedgedriver', 'EDGEWEBDRIVER', { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: CHROMIUM } }],
   firefox: ['geckodriver', 'GECKOWEBDRIVER', { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'] } }],
-  safari: ['safaridriver', '', { browserName: 'safari' }],
 };
 
 const [name, file] = process.argv.slice(2);
 if (!BROWSERS[name] || !file) {
-  console.error('Usage: node webdriver.mjs chrome|edge|firefox|safari program.js');
+  console.error('Usage: node webdriver.mjs chrome|edge|firefox program.js');
   process.exit(2);
 }
 const [program, folder, wanted] = BROWSERS[name];
@@ -32,7 +31,7 @@ const port = await new Promise(done => {
   });
 });
 const command = process.env[folder] ? path.join(process.env[folder], program) : program;
-const driver = spawn(command, name === 'safari' ? ['-p', String(port)] : ['--port=' + port], { stdio: 'ignore' });
+const driver = spawn(command, ['--port=' + port], { stdio: 'ignore' });
 let missing = false;
 driver.on('error', () => { missing = true; });
 

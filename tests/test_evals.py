@@ -1,6 +1,6 @@
 """The numbers in the documents follow from the raw files of the comparison, and a browser finds the same again.
 
-Set WEBAPP7_BROWSER to aside, chrome, edge, firefox or safari to measure two of the recorded apps once more.
+Set WEBAPP7_BROWSER to aside, chrome, edge or firefox to measure two of the recorded apps once more.
 """
 import contextlib
 import io

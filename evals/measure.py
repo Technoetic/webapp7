@@ -4,7 +4,7 @@
     python evals/measure.py --settings evals/specs/small.json --apps ../apps --out ../measures
 
 It starts relay.mjs in front of copies of the apps and runs probe.js in the Aside browser, or in another one
-through its driver with --browser chrome, firefox or safari (see cachekit/README.md).
+through its driver with --browser chrome, edge or firefox (see cachekit/README.md).
 """
 from __future__ import annotations
 

@@ -266,7 +266,7 @@ class Browser(Fixture):
             self.assertEqual(rehearsal.choose("auto"), "aside")
             self.blocked("browser_plan_too_large", rehearsal.run_browser, "aside", {"nonce": "x" * 30000}, self.names)
         with patch.object(rehearsal.shutil, "which", return_value=None):
-            self.assertEqual((rehearsal.choose("auto"), rehearsal.choose("safari")), ("chrome", "safari"))
+            self.assertEqual((rehearsal.choose("auto"), rehearsal.choose("firefox")), ("chrome", "firefox"))
 
     def test_a_made_up_success_is_not_enough(self):
         plans = [{**plan, "origin": "http://127.0.0.1:1"} for plan in (self.a, self.b, self.a)]

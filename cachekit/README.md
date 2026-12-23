@@ -160,6 +160,7 @@ another address, compressed answers although none were asked for.
 ## What it cannot see
 
 - Caches of a CDN in other places, phones, installed apps, other browsers than the one you ran.
+- Safari. We tried it on macOS: the starter app passed, but a healthy app was blocked as well, so it is not offered.
 - Anything behind a sign-in. It sends no cookies and no passwords, and it leaves out `Set-Cookie`.
 - Streams: live data over WebSocket or server-sent events is not passed on.
 - More than two screens and one form per run. Run it again with other plans.
