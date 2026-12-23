@@ -115,7 +115,7 @@
   "id": "p17",
   "file": "cachekit/policy.py",
   "what": "The headers of a conditional answer are not checked",
-  "old": "            fresh(checked.headers)\n",
+  "old": "            named(path, fresh, checked.headers)\n",
   "new": ""
  },
  {
@@ -584,7 +584,7 @@
   "id": "s07",
   "file": "cachekit/runtime/storage.mjs",
   "what": "Data that JSON cannot hold is lost silently",
-  "old": "      requireJSON(value);\n",
+  "old": "    requireJSON(row);\n",
   "new": ""
  },
  {
@@ -668,8 +668,8 @@
   "id": "z05",
   "file": "tools/build_release_zip.py",
   "what": "The bytes of the ZIP depend on the version of a library",
-  "old": "compression=zipfile.ZIP_STORED",
-  "new": "compression=zipfile.ZIP_DEFLATED"
+  "old": "info.create_system = 3  # Unix",
+  "new": "info.create_system = 3\n                info.compress_type = zipfile.ZIP_DEFLATED"
  },
  {
   "id": "c01",

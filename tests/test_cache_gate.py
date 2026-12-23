@@ -410,7 +410,8 @@ class Action(unittest.TestCase):
     def test_inputs_are_data_and_verify_decides(self):
         action = (ROOT / "action.yml").read_text(encoding="utf-8")
         script = action.split("run: |", 1)[1]
-        self.assertIn('gate.py" verify --browser="$WEBAPP7_BROWSER" --rollback="$WEBAPP7_ROLLBACK" -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"', script)
+        # At the very end: nothing after it may change the exit code.
+        self.assertTrue(script.endswith('gate.py" verify --browser="$WEBAPP7_BROWSER" --rollback="$WEBAPP7_ROLLBACK" -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"\n'))
         self.assertIn("set -euo pipefail", script)
         self.assertNotIn("${{", script)
         self.assertNotIn("continue-on-error", action)

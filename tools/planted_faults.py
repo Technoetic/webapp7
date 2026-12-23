@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FAULTS = ROOT / "tests/planted_faults.json"
 # The tests that have to notice a fault, by the beginning of its file. The first match counts.
 NOTICED_BY = {
+    "cachekit/README.md": ("test_docs",),
     "cachekit/runtime/": ("node",),
     "cachekit/policy.py": ("test_cache_policy", "test_cache_gate"),
     "cachekit/pin.py": ("test_cache_policy", "test_cache_gate"),
@@ -35,6 +36,7 @@ NOTICED_BY = {
     "tools/verify_hosts.py": ("test_verify_hosts",),
     "tools/sync_starter.py": ("test_guide.Starter",),
     "tools/show_results.py": ("test_evals",),
+    "evals/README.md": ("test_evals", "test_docs"),
     "evals/": ("test_evals",),
     "examples/starter/": ("test_guide.Behaviour",),
     "plugins/webapp7/skills/webapp7/agents/": ("test_plugin",),

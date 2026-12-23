@@ -40,6 +40,8 @@ test('another build is due, newer or older, and the same build is not', async ()
   assert.equal(await t.update.due(), true);
   assert.deepEqual(t.asked.at(-1), ['/version.json', 'no-store', true]); // true: the question has a time limit
   assert.deepEqual(t.said, ['ready']);
+  t.answer = runs('0'); // a rollback: other IDs do not have to be higher
+  assert.equal(await t.update.due(), true);
   t.answer = runs('A'); // the server went back before anybody moved
   assert.equal(await t.update.due(), false);
 });
@@ -112,8 +114,9 @@ test('failed migrations and account changes never overwrite the prior value', as
   const base = records();
   await localRecord(base);
   const old = [...base.storage.data];
-  for (const step of [async () => 2, () => undefined, () => { throw new Error(); }, undefined]) {
-    await assert.rejects(localRecord({ ...base, version: 2, migrations: { 2: step } }));
+  for (const [step, reason] of [[async () => 2, /Synchronous/], [() => undefined, /Synchronous/], [() => { throw new Error('own'); }, /own/],
+    [undefined, /Migration missing/]]) {
+    await assert.rejects(localRecord({ ...base, version: 2, migrations: { 2: step } }), reason);
   }
   let account = 'A';
   await assert.rejects(localRecord({ ...base, active: () => account, change: () => { account = 'B'; return {}; } }));

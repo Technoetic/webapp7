@@ -56,7 +56,6 @@ export async function localRecord({
       if (typeof fn !== 'function') throw new Error('Migration missing');
       const value = fn(row.value);
       if (value === undefined || typeof value?.then === 'function') throw new Error('Synchronous value required');
-      requireJSON(value);
       row.value = value;
     }
     while (row.version < version) {

@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 from cachekit import demo
 from cachekit.pin import pin
@@ -293,6 +294,11 @@ class Preview(Case):
             return self.first[path] if validator and origin == B else self.get(origin, path)
 
         self.blocked("old_validator_response", self.compare, old_body, side="after")
+        def lax(origin, path, validator=None):
+            answer = self.get(origin, path)
+            return replace(answer, headers={**answer.headers, "cache-control": "max-age=600"}) if validator else answer
+
+        self.blocked("positive_cache_lifetime", self.compare, lax, at="/", side="after")
         self.second["/"].headers["etag"] = "W/" + self.first["/"].headers["etag"]
         self.blocked("reused_validator", self.compare, at="/", side="after")
 
@@ -333,6 +339,7 @@ class Requests(Case):
         "/moved": (302, {"Location": "/ok"}, b""),
         "/packed": (200, {"Content-Encoding": "gzip"}, b"x"),
         "/short": (200, {"Content-Length": "3"}, b"12345"),
+        "/cut": (200, {"Content-Length": "9"}, b"12345"),
         "/big": (200, {}, b"x" * 101),
     }
 
@@ -380,6 +387,7 @@ class Requests(Case):
         self.blocked("invalid_validator", fetch, self.origin, "/ok", "unquoted", at="/ok")
         self.blocked("invalid_request_path", fetch, self.origin, "//ok")
         self.assertEqual(fetch(self.origin, "/short").body, b"123")
+        self.blocked("length_mismatch", fetch, self.origin, "/cut", at="/cut")
         with tempfile.TemporaryFile():  # nobody listens on this port any more
             self.blocked("request_failed", fetch, "http://127.0.0.1:1", "/ok", at="/ok")
 
@@ -437,6 +445,9 @@ class Pinning(Case):
             self.pin(assets=["/missing.js"])
         self.write("/empty.js", b"")
         self.blocked("invalid_asset_size", self.pin, at="/empty.js")
+        (self.root / "empty.js").unlink()
+        with patch("cachekit.pin.MAX_TOTAL", 5000):
+            self.blocked("preview_too_large", self.pin)
         self.assertFalse(self.out.exists())
 
     def test_links_are_refused(self):

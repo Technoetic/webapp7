@@ -113,7 +113,7 @@ def build_zip(out_dir: Path) -> tuple[Path, Path, str]:
         archive = Path(tmp) / zip_name
         checksum = Path(tmp) / sums_path.name
         # Stored, not compressed: what a compressor writes depends on its version. These bytes are the same everywhere.
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as zf:
+        with zipfile.ZipFile(archive, "w") as zf:
             for name, data in files.items():
                 info = zipfile.ZipInfo(filename="webapp7/" + name, date_time=stamp)
                 info.create_system = 3  # Unix

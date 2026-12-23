@@ -335,6 +335,15 @@ def check_asset(response, path, digest, changes, *, precache=False):
     require(changes or revalidated(response.headers), "unversioned_asset", path)
 
 
+def named(path, check, *args, **options):
+    """Add the address to a reason that has none."""
+    try:
+        check(*args, **options)
+    except Blocked as error:
+        error.path = error.path or path
+        raise
+
+
 def audit(plan, get=fetch):
     """Check one test server. This alone never allows a deployment."""
     data = {}
@@ -348,14 +357,6 @@ def audit(plan, get=fetch):
         require(size <= MAX_TOTAL, "preview_too_large")
         data[path] = result
         return result
-
-    def named(path, check, *args, **options):
-        """Add the address to a reason that has none."""
-        try:
-            check(*args, **options)
-        except Blocked as error:
-            error.path = error.path or path
-            raise
 
     for path in documents(plan):
         named(path, check_document, load(path), path, plan)
@@ -416,7 +417,7 @@ def carry_over(before, after, a, b, get):
             checked = get(after["origin"], path, old)
             require(checked.status == 200 and checked.body == right.body and checked.mime == right.mime,
                     "old_validator_response", path)
-            fresh(checked.headers)
+            named(path, fresh, checked.headers)
     names = versioned(before["assets"], before["build"])
     for path, digest in before["assets"].items():
         if path in after["assets"]:
