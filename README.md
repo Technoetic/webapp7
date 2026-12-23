@@ -85,8 +85,8 @@ The rules follow the project: with a framework the agent keeps its router, compo
 ```mermaid
 flowchart TD
     A[Someone opens another screen] --> B[Load its data and ask the server for its version]
-    B --> C{Another version within 0.3 seconds?}
-    C -- yes --> D{Is a save on its way?}
+    B --> C{{Another version within 0.3 seconds?}}
+    C -- yes --> D{{Is a save on its way?}}
     C -- no --> E[Show the screen and ask again at the next one]
     D -- yes --> E
     D -- no --> F[Load the address as a page]

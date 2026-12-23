@@ -86,8 +86,8 @@ agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.0/plugins/web
 ```mermaid
 flowchart TD
     A[다른 화면을 연다] --> B[화면의 자료를 부르면서 서버의 판도 묻는다]
-    B --> C{0.3초 안에 다른 판이라는 답이 왔나?}
-    C -- 예 --> D{저장이 진행 중인가?}
+    B --> C{{0.3초 안에 다른 판이라는 답이 왔나?}}
+    C -- 예 --> D{{저장이 진행 중인가?}}
     C -- 아니오 --> E[화면을 보여 주고 다음 이동에서 다시 묻는다]
     D -- 예 --> E
     D -- 아니오 --> F[가려던 주소를 페이지로 연다]
