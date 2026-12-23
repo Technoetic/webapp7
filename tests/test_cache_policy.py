@@ -507,6 +507,8 @@ class Requests(Case):
         for path in self.SLOW:
             with self.subTest(path), patch("cachekit.policy.WHOLE", 0.4):
                 self.blocked("request_failed", fetch, self.origin, path, at=path)
+        with patch("cachekit.policy.WHOLE", -1):  # The time was over before the next byte came.
+            self.blocked("request_failed", fetch, self.origin, "/ok", at="/ok")
         self.assertEqual(fetch(self.origin, "/slow-body").body, b"x" * 40)  # Slow alone is no reason to stop.
 
 

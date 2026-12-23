@@ -366,7 +366,7 @@
  {
   "id": "p53",
   "file": "cachekit/policy.py",
-  "what": "A server may send one byte per second for ever",
+  "what": "An answer that reaches its time limit ends the program with a traceback",
   "old": "        if left <= 0:\n",
   "new": "        if False:\n"
  },
