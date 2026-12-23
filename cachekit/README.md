@@ -7,7 +7,7 @@ back in a real browser, with tabs that stay open and half typed text in one of t
 deploys nothing. Exit code 0 means go, everything else means stop, with the reason.
 
 It belongs to [webapp7](https://github.com/Technoetic/webapp7) but is not a part of the plugin. Get
-`webapp7-cachekit-0.7.1.zip` from the [release](https://github.com/Technoetic/webapp7/releases/tag/v0.7.1), or
+`webapp7-cachekit-0.7.2.zip` from the [release](https://github.com/Technoetic/webapp7/releases/tag/v0.7.2), or
 use the [GitHub Action](#github-actions).
 
 ## What it needs
@@ -35,11 +35,17 @@ python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed
 `demo --help` lists the faults: every browser check has one that it must notice. CI tries them all in Chrome,
 Edge, Firefox and Safari.
 
-**Does it also stop healthy apps?** 0.7.0 did now and then, in 3 of 120 runs in Edge, because it looked before everything
-was on the screen. We let the browser part of 0.7.1 check the healthy demo again and again on the runners of GitHub: 120
-times in Chrome, 120 in Firefox, 240 in Edge and 24 in Safari. It passed every time. That many runs can still miss a
-fault that comes less than once in a hundred, and your app is not the demo. If a no does not come again in a second
-run, please [report it](https://github.com/Technoetic/webapp7/issues).
+**Does it also stop healthy apps?** Earlier versions did now and then in Edge: 0.7.0 in 3 of 120 runs of the healthy demo,
+0.7.1 in 2 of 360 runs of the one with a service worker. They looked at the screen, or opened the page again, too early.
+With both repaired we let the check run again and again on the runners of GitHub, and it stopped the demo no more:
+
+| Healthy demo | Edge | Chrome | Firefox | Safari | Stopped |
+|---|---:|---:|---:|---:|---:|
+| with a service worker, 0.7.2 | 720 | 240 | 240 | 24 | 0 |
+| without one, where 0.7.2 does the same as 0.7.1 | 120 | 60 | 60 | 12 | 0 |
+
+A fault that comes once in three hundred runs can still hide behind such numbers, and your app is not the demo. If a no does
+not come again in a second run, please [report it](https://github.com/Technoetic/webapp7/issues).
 
 ## Check your app
 
@@ -162,7 +168,7 @@ Start your three servers as in step 1. Then these steps do the rest:
 ```yaml
 - name: Get cachekit
   uses: actions/checkout@v7
-  with: { repository: Technoetic/webapp7, ref: v0.7.1, path: webapp7 }
+  with: { repository: Technoetic/webapp7, ref: v0.7.2, path: webapp7 }
 - name: Pin both builds
   run: |
     python3 -I -B webapp7/cachekit/gate.py pin before.source.json --root dist-before --out before.json
@@ -176,10 +182,10 @@ Start your three servers as in step 1. Then these steps do the rest:
 ```
 
 `browser: edge` or `firefox` picks another one. Safari needs a macOS runner and `sudo safaridriver --enable`, as in
-[macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.1/.github/workflows/macos.yml). The job `action` in
-[ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.1/.github/workflows/ci.yml) does the same with the
+[macos.yml](https://github.com/Technoetic/webapp7/blob/v0.7.2/.github/workflows/macos.yml). The job `action` in
+[ci.yml](https://github.com/Technoetic/webapp7/blob/v0.7.2/.github/workflows/ci.yml) does the same with the
 starter app, servers included. Let your deployment job need this one. In a pull request of somebody you do not know,
-plans and builds come from that person: [what to do then](https://github.com/Technoetic/webapp7/blob/v0.7.1/SECURITY.md#the-deployment-check-cachekit). A released tag of this repository cannot
+plans and builds come from that person: [what to do then](https://github.com/Technoetic/webapp7/blob/v0.7.2/SECURITY.md#the-deployment-check-cachekit). A released tag of this repository cannot
 be moved. If your rules ask for more, name the full commit.
 
 ## When it says no
