@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import statistics
 import sys
@@ -22,7 +23,7 @@ import zipfile
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from evals.judge_apps import FIELDS, interval
+from evals.judge_apps import FIELDS, T, interval
 
 RESULTS = Path(__file__).resolve().parent / "results.json"
 RAW = RESULTS.with_name("raw.zip")
@@ -120,6 +121,29 @@ def together(parts):
         result[field] = {"with": round(statistics.mean(sides[True]), 2), "without": round(statistics.mean(sides[False]), 2),
                          "difference": round(mean, 2), "interval95": [round(low, 2), round(high, 2)]}
     return result
+
+
+def by_app(parts, field="overall"):
+    """Difference and 95% interval with the app as the unit: one number per app, the mean over its reviewers.
+
+    Student's t for two groups with a common variance. Several comparisons: the mean of their differences, with the
+    variance within all groups together. This is not in results.json.
+    """
+    differences, squares, freedom, shares = [], 0, 0, 0
+    for part in parts:
+        given = {app["app"]: [] for app in part["apps"]}
+        for review in part["reviews"]:
+            for letter, app in review["apps"].items():
+                given[app].append(review["scores"][letter][field])
+        sides = [[statistics.mean(given[app["app"]]) for app in part["apps"] if app["skill"] is side] for side in (True, False)]
+        differences.append(statistics.mean(sides[0]) - statistics.mean(sides[1]))
+        for side in sides:
+            squares += sum((mean - statistics.mean(side)) ** 2 for mean in side)
+            freedom += len(side) - 1
+            shares += 1 / len(side)
+    mean = statistics.mean(differences)
+    half = T[min(freedom, 30) - 1] * math.sqrt(squares / freedom * shares) / len(parts)
+    return mean, mean - half, mean + half
 
 
 def summarize(raw):
