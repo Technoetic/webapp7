@@ -27,22 +27,29 @@ PLAN = {
     "draft": {"page": "/tickets/T-1", "field": "textarea"},
     "save": {"button": "form button", "request": "/api/tickets/T-1/note", "answer": {"id": "T-1"}},
 }
+# Healthy as well: every screen shows its data a second after the answer, as on a busy computer.
+# (file, text in it, text that replaces it)
+LATE = ("src/js/api.js", "      if (response.ok) return await response.json();\n",
+        "      const answer = await response.json();\n      await new Promise(done => setTimeout(done, 1000));\n      if (response.ok) return answer;\n")
 # A healthy app that is harder to judge: a slow start page, the time behind the address of the version file, and a
-# question to the address of the save that is given up when the screen is left. (file, text in it, text that replaces it)
+# question to the address of the save that is given up when the screen is left.
 HARDER = [
     ("server.mjs", "name === 'tickets' && !id) {\n", "name === 'tickets' && !id) {\n    await new Promise(done => setTimeout(done, 1500));\n"),
     ("src/js/update.js", "fetch('/version.json',", "fetch('/version.json?t=' + Date.now(),"),
     ("src/js/screens/ticket.js", "  load(signal) {\n",
      "  load(signal) {\n    signal.addEventListener('abort', () => fetch('/api/tickets/' + this.id + '/note', { signal }).catch(() => {}));\n"),
 ]
+EMPTY = "if (document.querySelector('footer').textContent.includes('1.1.0')) return [];"
 # name: (reason in the report, server that it belongs to, file, text in it, text that replaces it)
 FAULTS = {
     "the page may be used without asking": ("positive_cache_lifetime", "before", "static.mjs", ": 'no-cache'", ": 'max-age=600'"),
     "a screen waits for the version": ("browser_version_late", None, "src/js/update.js", "setTimeout(done, 300)", "setTimeout(done, 5000)"),
     "an open tab never updates": ("browser_open_tab_updates", None, "src/js/update.js", "return this.latest !== build", "return false"),
     "a tab reloads by itself": ("browser_no_forced_reload", None, "src/js/main.js", "new Update(api, () => {", "new Update(api, () => { location.reload();"),
-    "typed text is lost": ("browser_draft_kept", None, "src/js/screens/ticket.js", "sessionStorage.setItem(this.key, note.value)", "{}"),
+    "typed text is lost": ("browser_draft_kept", None, "src/js/draft.js", "      sessionStorage.setItem(this.key, JSON.stringify({ text, seen }));\n", ""),
     "an update cuts off a save": ("browser_save_finishes", None, "src/js/update.js", " && !this.api.saving", ""),
+    "the first screen of the next build is empty": ("browser_new_tab_updates", None, "src/js/screens/list.js", "left) {\n    this.draw(items);\n", f"left) {{\n    {EMPTY}\n    this.draw(items);\n"),
+    "the second screen of the next build is empty": ("browser_new_tab_updates", None, "src/js/screens/summary.js", "  render({ counts }) {\n", f"  render({{ counts }}) {{\n    {EMPTY}\n"),
 }
 
 
@@ -119,17 +126,21 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(report["notCovered"], [])
         self.assertLess(report["milliseconds"]["versionLate"], 1000)
 
-    def test_a_healthy_app_that_is_harder_to_judge_passes_too(self):
-        code, report = verify(HARDER)
-        self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), report)
-        self.assertGreater(report["milliseconds"]["usual"], 1500)
+    def test_healthy_apps_that_are_harder_to_judge_pass_too(self):
+        with ThreadPoolExecutor(JOBS) as pool:
+            for changes, (code, report) in zip((HARDER, [LATE]), pool.map(verify, (HARDER, [LATE]))):
+                self.assertEqual((code, report["status"], report.get("notCovered")), (0, "passed", []), (changes, report))
+                self.assertGreater(report["milliseconds"]["usual"], 1000)
 
     def test_planted_faults_are_stopped(self):
         with ThreadPoolExecutor(JOBS) as pool:
             runs = {name: pool.submit(verify, [fault[2:]]) for name, fault in FAULTS.items()}
             runs["the next build lacks the old files"] = pool.submit(verify, (), ("after",))
             runs["the way back lacks the files of the next build"] = pool.submit(verify, (), ("rollback",))
+            second = "the second screen of the next build is empty"
+            runs["the same in an app that is slow to draw"] = pool.submit(verify, [LATE, FAULTS[second][2:]])
             wanted = {name: fault[:2] for name, fault in FAULTS.items()}
+            wanted["the same in an app that is slow to draw"] = wanted[second]
             wanted["the next build lacks the old files"] = ("previous_asset_missing", "after")
             wanted["the way back lacks the files of the next build"] = ("previous_asset_missing", "rollback")
             for name, run in runs.items():

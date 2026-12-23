@@ -11,16 +11,18 @@ const get = (address, options) => fetch('http://127.0.0.1:' + PORT + address, op
 let server;
 
 async function stop() {
-  if (server) await new Promise(done => { server.once('exit', done).kill(); });
+  if (server?.exitCode === null) await new Promise(done => { server.once('exit', done).kill(); });
+  server = undefined;
 }
 async function deploy(version) {
   await stop();
   fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ type: 'module', version }));
   execFileSync(process.execPath, ['build.mjs'], { cwd: folder });
-  server = spawn(process.execPath, ['server.mjs'], { cwd: folder, env: { ...process.env, PORT, DATA: 'tickets.json' }, stdio: 'inherit' });
-  for (;;) {
+  server = spawn(process.execPath, ['server.mjs'], { cwd: folder, env: { ...process.env, PORT, DATA: 'tickets.json' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  for (let tries = 200; tries; tries--) {
     try { return (await (await get('/version.json')).json()).buildId; } catch { await new Promise(done => setTimeout(done, 50)); }
   }
+  throw new Error('The server does not answer on port ' + PORT + '.');
 }
 
 try {

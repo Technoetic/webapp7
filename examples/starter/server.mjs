@@ -4,6 +4,7 @@ import http from 'node:http';
 import { sendFile } from './static.mjs';
 
 const DATA = process.env.DATA || 'data/tickets.json';
+const PORT = Number(process.env.PORT || 3000);
 const tickets = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 
 function sendJson(response, status, value) {
@@ -60,4 +61,4 @@ http.createServer(async (request, response) => {
   } catch (error) {
     if (!response.headersSent) sendJson(response, error.status || 500, { error: error.status ? error.message : 'Server error' });
   }
-}).listen(Number(process.env.PORT || 3000), '127.0.0.1');
+}).listen(PORT, '127.0.0.1', () => console.log('Open http://127.0.0.1:' + PORT));

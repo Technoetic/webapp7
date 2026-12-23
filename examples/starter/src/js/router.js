@@ -10,11 +10,11 @@ export class Router {
     this.current = new AbortController(); // aborted when the current screen is left
   }
 
-  // The Navigation API reports links, Back and Forward, and looks after the scroll position. A browser
-  // from before 2026 does not have it. There every link loads the page, which is slower but correct.
+  // The Navigation API reports links, Back and Forward, and looks after the scroll position. Firefox before
+  // 147 and Safari before 26.2 do not have it. There every link loads the page, which is slower but correct.
   start() {
     window.navigation?.addEventListener('navigate', event => {
-      if (opensScreen(event)) event.intercept({ focusReset: 'manual', handler: () => this.change() });
+      if (this.opensScreen(event)) event.intercept({ focusReset: 'manual', handler: () => this.change() });
     });
     this.show();
   }
@@ -52,10 +52,12 @@ export class Router {
     }
     return { title: 'Not found', load() { throw new Missing('There is no screen at this address.'); } };
   }
-}
 
-// Links, Back and Forward inside the app. Everything else stays with the browser.
-function opensScreen({ canIntercept, hashChange, downloadRequest, navigationType, destination }) {
-  if (!canIntercept || hashChange || downloadRequest !== null || navigationType === 'reload') return false;
-  return navigationType === 'traverse' || !destination.sameDocument; // not for history.replaceState()
+  // Back, Forward and links to a screen of this app. Files, posted forms and other pages stay with the browser.
+  opensScreen({ canIntercept, hashChange, downloadRequest, formData, navigationType, destination }) {
+    if (!canIntercept || hashChange || downloadRequest !== null || formData || navigationType === 'reload') return false;
+    if (navigationType === 'traverse') return true;
+    const { pathname } = new URL(destination.url);
+    return !destination.sameDocument && this.routes.some(([path]) => path.test(pathname)); // not for history.replaceState()
+  }
 }
