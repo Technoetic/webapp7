@@ -1,0 +1,8 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1c2430, #e7ecf3);
+  --paper: light-dark(#ffffff, #14181f);
+  --line: light-dark(#cbd3de, #3a4452);
+  --accent: light-dark(#0b57d0, #8ab4f8);
+  --space: 0.75rem;
+}

@@ -1,0 +1,5 @@
+[
+  { "id": "T-1", "title": "Printer on floor 2 is offline", "state": "open", "note": "Waiting for the new cable." },
+  { "id": "T-2", "title": "Order badges for the new team", "state": "open", "note": "" },
+  { "id": "T-3", "title": "Move the backup to the second site", "state": "done", "note": "Moved. Restore was tried once." }
+]

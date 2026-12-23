@@ -18,7 +18,7 @@ from tools import build_release_zip as slim
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "cachekit"
 FILES = frozenset({
-    "README.md", "__init__.py", "browser.js", "demo.py", "gate.py", "pin.py", "policy.py", "rehearsal.py",
+    "README.md", "__init__.py", "browser.js", "demo.py", "gate.py", "pin.py", "policy.py", "rehearsal.py", "webdriver.mjs",
     "demo/app.mjs", "runtime/storage.mjs", "runtime/update.mjs", "runtime/worker.mjs",
 })
 

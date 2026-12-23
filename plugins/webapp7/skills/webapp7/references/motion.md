@@ -6,7 +6,7 @@ Apply these rules **only** for landing, portfolio, and introduction pages, KPI s
 
 - **Content first:** The page must remain complete without animation. Put final numbers and body copy directly in the HTML, and apply initial hidden or zero states (`0`, `opacity: 0`, optional `transform` offset) only via a class added by script. Readers with JavaScript disabled and search engines see the complete final values.
 - **Keyboard and search.** Keep content in the accessibility tree and available to find-in-page. Avoid `visibility: hidden`, `display: none` and `hidden` for reveals. An element at `opacity: 0` can still receive focus. Keep interactive controls visible or reveal their entire container immediately on `:focus-within` with no delay or transition. Preserve the focus indicator and natural tab order. Skip entrance motion above the fold if it would flash the final value before counting.
-- **API-fed metrics (Rule 4):** Values loaded from an API cannot be hardcoded in HTML. Render distinct `loading`, `empty`, and `error` states, and never use `0` as a loading placeholder. Start a count-up only from a successful response, and abort if the screen unmounted or a newer request already settled. On subsequent refreshes within the same screen, update directly to the new value instead of counting up from `0` again.
+- **API-fed metrics (Rule 4):** Values loaded from an API cannot be hardcoded in HTML. Render distinct `loading`, `empty`, and `error` states, and never use `0` as a loading placeholder. Start a count-up only from a successful response, and abort if the screen unmounted or a newer request has started. On subsequent refreshes within the same screen, update directly to the new value instead of counting up from `0` again.
 - **Reduced motion:** Under `prefers-reduced-motion: reduce`, skip motion and show the final state immediately.
 - **Observe once:** Script-driven reveals start once when entering the viewport (`IntersectionObserver`, calling `unobserve()` once triggered). Do not read layout geometry on every scroll event.
 - **Compositor-only properties:** Animate only `transform` and `opacity`. Never animate layout-triggering properties (`top`, `width`, `height`, `margin`), and reserve final space up front to prevent layout shifts.
@@ -31,7 +31,7 @@ Apply these rules **only** for landing, portfolio, and introduction pages, KPI s
 
 ## Verification
 
-Append these checks to the real-app acceptance matrix whenever motion rules are in scope, marking any unexecuted item `untested`:
+Add these checks to the [acceptance checks](webapp-principles.md#acceptance-checks) whenever motion is in scope, and mark what you did not run as `untested`:
 
 - Check `prefers-reduced-motion: reduce` and JavaScript disabled separately.
 - Use Tab and Shift+Tab through unrevealed sections. Each focused control and its focus indicator must be immediately visible.

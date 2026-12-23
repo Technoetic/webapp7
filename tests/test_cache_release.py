@@ -60,11 +60,9 @@ class Distribution(unittest.TestCase):
     def test_cache_gate_is_documented_for_the_same_tag_and_in_ci(self):
         root = ROOT / "plugins/webapp7"
         version = json.loads((root / "plugin.json").read_bytes())["version"]
-        skill = root / "skills/webapp7"
-        for doc in [skill / "SKILL.md", skill / "references/webapp-principles.md"]:
-            source = doc.read_text(encoding="utf-8")
-            self.assertIn("/blob/v" + version + "/cachekit/README.md", source)
-            self.assertIn("gate.py verify", source)
+        page = (root / "skills/webapp7/references/cache-gate.md").read_text(encoding="utf-8")
+        self.assertIn("/blob/v" + version + "/cachekit/README.md", page)
+        self.assertIn("gate.py verify", page)
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("node --test tests/runtime.test.mjs", ci)
         self.assertIn("tools/build_cache_release.py --check-temp", ci)

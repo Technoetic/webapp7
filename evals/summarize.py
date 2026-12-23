@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Turn the raw files of the comparisons into results.json, the numbers behind the READMEs.
+
+    python evals/summarize.py <folder with the raw files> [--check]
+
+The raw files are an attachment of the release, webapp7-evals-<version>.zip. Every comparison is a folder such as
+0.7.0/round-2/small with the finished apps (apps/r1, apps/r2, …) and what the other programs wrote about them:
+sessions.json (make_apps.py), measures.json (measure.py), http.json (http.mjs) and scores.json (judge_apps.py).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import statistics
+import sys
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from evals.judge_apps import FIELDS, interval
+
+RESULTS = Path(__file__).resolve().parent / "results.json"
+CODE = {".js", ".mjs", ".css", ".html"}
+MADE = {"dist", "node_modules", "data"}  # written by the app itself
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def lines(app):
+    """Lines of code that the session wrote, without what a hidden folder holds."""
+    count = {"browser": 0, "server": 0, "tests": 0}
+    files = 0
+    for file in sorted(app.rglob("*")):
+        parts = file.relative_to(app).parts
+        if not file.is_file() or file.suffix not in CODE or parts[0] in MADE or parts[0].startswith("."):
+            continue
+        kind = "browser" if parts[0] == "src" else "tests" if parts[0].startswith(("test", "check")) else "server"
+        count[kind] += len(file.read_text(encoding="utf-8").splitlines())
+        files += 1
+    return {**count, "files": files}
+
+
+def measured(parts):
+    """What the browser saw. None means that the question does not arise, for example without a version file."""
+    basics, deployments, network = parts["basics"], parts["deployments"], parts["network"]
+    for part in (basics, deployments, network):
+        if "fatal" in part:
+            raise ValueError(part["name"] + ": the measurement is not complete")
+    typed = [value["kept"] for part in (basics, deployments) for key, value in part.items() if key.startswith(("leave_", "deploy_"))]
+    update = deployments["update"]["moves"]
+    save = deployments["save_and_leave"]
+    return {
+        "movesToTheNewBuild": update,
+        # A tab that never took the new build cannot return to the old one.
+        "movesBackToTheOldBuild": deployments["rollback"]["moves"] if update else None,
+        "reloadsByItself": deployments["tab_return"]["reloaded"],
+        "keepsTypedText": all(typed) and basics["failed_save"]["kept"],
+        "staysOnTheScreenInstead": bool(basics["leave_note"]["stayed"]),
+        "waitsForARunningSave": save["saved"] and save["requests"] == 1 and not save["cut"],
+        "offersTryAgain": bool(basics["failed_list"]["again"]),
+        "dropsTheOlderAnswer": basics["late_answer"]["ok"],
+        "savesOnceOnADoubleClick": basics["double_save"]["requests"] == 1,
+        "opensEveryAddress": all(basics["direct"].values()),
+        "msUsual": network["usual_time"]["ms"], "msSlowVersion": network["slow_version"]["ms"], "msNoVersion": network["no_version"]["ms"],
+    }
+
+
+def asked(answers):
+    """What the server answered."""
+    return {
+        "pageHasAnEtag": answers["etag"], "missingFileIs404": answers["missingFile"].startswith("404"), "missingApiIs404": answers["missingApi"].startswith("404"),
+        "unknownScreen": answers["unknownScreen"], "keepsOldFiles": answers["oldFileAfterDeployment"] == 200,
+        "noticesABuildWithoutANewVersion": answers["sameVersionIsNoticed"], "refusesFiveMegabytes": answers["fiveMegabytes"].startswith("413"),
+        "savedAfterRestart": answers["savedAfterRestart"], "leaked": answers["leaked"],
+    }
+
+
+def comparison(folder):
+    measures, http, scores = (load(folder / name) for name in ("measures.json", "http.json", "scores.json"))
+    apps = []
+    for session in load(folder / "sessions.json"):
+        name = session["app"]
+        apps.append({"app": name, "skill": session["skill"], "seconds": session["seconds"], "lines": lines(folder / "apps" / name),
+                     "browser": measured(measures[name]), "http": asked(http[name])})
+    reviews = [{"apps": {letter: app["app"] for letter, app in review["apps"].items()},
+                "scores": {letter: {field: score[field] for field in FIELDS} for letter, score in review["answer"]["scores"].items()}}
+               for review in scores["reviews"]]
+    return {"apps": apps, "scores": scores["summary"], "reviews": reviews}
+
+
+def together(parts):
+    """The scores of several comparisons with one interval over all reviewers."""
+    result = {}
+    for field in FIELDS:
+        rows = [part["scores"][field] for part in parts]
+        mean, low, high = interval([value for row in rows for value in row["perReviewer"]])
+        result[field] = {"with": round(statistics.mean(row["with"] for row in rows), 2), "without": round(statistics.mean(row["without"] for row in rows), 2),
+                         "difference": round(mean, 2), "interval95": [round(low, 2), round(high, 2)]}
+    return result
+
+
+def summarize(raw):
+    result = {"model": "claude-opus-5-6", "comparisons": {}, "together": {}}
+    for file in sorted(raw.rglob("sessions.json")):
+        name = file.parent.relative_to(raw).as_posix()
+        result["comparisons"][name] = comparison(file.parent)
+    rounds = sorted({name.rpartition("/")[0] for name in result["comparisons"]})
+    for name in rounds:
+        result["together"][name] = together([value for key, value in result["comparisons"].items() if key.rpartition("/")[0] == name])
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("raw", type=Path)
+    parser.add_argument("--check", action="store_true", help="Compare with results.json and write nothing.")
+    options = parser.parse_args(argv)
+    text = json.dumps(summarize(options.raw), ensure_ascii=False, indent=1) + "\n"
+    if options.check:
+        same = RESULTS.read_text(encoding="utf-8") == text
+        print("OK: results.json follows from the raw files." if same else "ERROR: results.json differs from the raw files.")
+        return 0 if same else 1
+    RESULTS.write_text(text, encoding="utf-8", newline="\n")
+    print("wrote", RESULTS.name)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

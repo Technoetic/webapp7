@@ -1,83 +1,79 @@
-// This demo contains only synthetic data. Both builds run on the same origin.
-import { createUpdateGuard } from './update.mjs';
+// Two screens with made-up data, built like the starter app of the guide: a change of the screen asks for the
+// version, typed text is kept in sessionStorage, and a save on its way is never cut off.
 import { localRecord, openRecords } from './storage.mjs';
+import { Update } from './update.mjs';
 
-const build = '__BUILD__';
-const page = document.documentElement.dataset;
-const draft = document.querySelector('[data-webapp-draft]');
+const build = document.querySelector('meta[name="webapp-build"]').content;
+const main = document.querySelector('main');
 const status = document.querySelector('output');
-let saving = false;
-const guard = createUpdateGuard({
-  build, versionURL: '/version.json',
-  isDirty: () => draft.value.length > 0, isSaving: () => saving,
-  notify(state) {
-    page.webappState = state;
-    status.textContent = state;
-  },
+const api = { saving: 0 }; // counts the saves on their way
+const update = new Update(api, () => { status.textContent = 'A new version is ready. It opens with the next screen.'; });
+
+function noteScreen() {
+  main.innerHTML = '<h1>Note</h1><form><label>Note <input name="note" autocomplete="off"></label><button>Save</button></form>';
+  const [form, field] = [main.querySelector('form'), main.querySelector('input')];
+  field.value = sessionStorage.getItem('draft:note') ?? '';
+  field.oninput = () => sessionStorage.setItem('draft:note', field.value);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    api.saving++;
+    const answer = await fetch('/api/note', { method: 'PUT', body: field.value }).catch(() => null);
+    api.saving--;
+    if (answer?.ok) sessionStorage.removeItem('draft:note');
+    status.textContent = answer?.ok ? 'Saved.' : 'Not saved. Your text is kept.';
+  };
+}
+
+async function ordersScreen() {
+  const { orders } = await (await fetch('/api/orders')).json();
+  main.innerHTML = '<h1>Orders</h1><ul></ul>';
+  for (const order of orders) main.querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: order }));
+}
+
+const show = () => (location.pathname === '/orders' ? ordersScreen() : noteScreen());
+
+window.navigation?.addEventListener('navigate', event => {
+  if (!event.canIntercept || event.hashChange || event.navigationType === 'reload') return;
+  event.intercept({ handler: async () => {
+    if (await update.due()) return location.reload();
+    await show();
+  } });
 });
 
-document.querySelector('[data-webapp-next]').addEventListener('click', async event => {
-  event.preventDefault();
-  const url = event.currentTarget.href;
-  const mode = await guard.navigate(url);
-  if (mode === 'client' && !saving && !draft.value) history.pushState(null, '', url);
-});
-document.querySelector('[data-webapp-save-toggle]').addEventListener('click', () => { saving = !saving; });
-
-async function verifySchema() {
-  const account = 'demo';
+// The test looks at these two values: 'seeded' by build A, 'migrated' by build B, 'preserved' by A again.
+async function checkStorage() {
   const version = build === 'A' ? 1 : 2;
-  const options = { app: 'demo', account, version, active: () => account };
-  const key = 'webapp7:demo:demo:record:settings';
-  let local, db;
+  const options = { app: 'demo', account: 'demo', version, active: () => 'demo' };
+  const page = document.documentElement.dataset;
   try {
-    const record = await localRecord({
-      ...options, key: 'settings', initial: { label: 'original', upgraded: version === 2 },
-      migrations: { 2: value => ({ ...value, upgraded: true }) },
-    });
-    local = record.label === 'original' && (version === 1 || record.upgraded) ? 'ok' : 'bad';
+    const record = await localRecord({ ...options, key: 'settings', initial: { label: 'original', upgraded: version === 2 },
+      migrations: { 2: value => ({ ...value, upgraded: true }) } });
+    page.webappLocal = record.label !== 'original' ? 'lost' : record.upgraded ? 'migrated' : 'seeded';
   } catch {
-    const row = JSON.parse(localStorage.getItem(key));
-    local = version === 1 && row?.version === 2 && row.value.upgraded &&
-      row.value.label === 'original' ? 'newer' : 'bad';
+    const row = JSON.parse(localStorage.getItem('webapp7:demo:demo:record:settings'));
+    page.webappLocal = row.version === 2 && row.value.upgraded && row.value.label === 'original' ? 'preserved' : 'lost';
   }
   try {
-    const connection = await openRecords({
-      ...options,
-      migrations: {
-        1(database) { database.createObjectStore('settings').add('original', 'label'); },
-        2(database, tx) { tx.objectStore('settings').add('migrated', 'schema'); },
-      },
-    });
-    const request = connection.transaction('settings').objectStore('settings').getAll();
-    const values = await new Promise((resolve, reject) => {
+    const database = await openRecords({ ...options, migrations: {
+      1(db) { db.createObjectStore('settings').add('original', 'label'); },
+      2(db, tx) { tx.objectStore('settings').add('migrated', 'schema'); },
+    } });
+    const rows = await new Promise((resolve, reject) => {
+      const request = database.transaction('settings').objectStore('settings').getAll();
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    connection.close();
-    db = values.includes('original') && (version === 1 || values.includes('migrated')) ? 'ok' : 'bad';
-  } catch (e) {
-    db = version === 1 && e.name === 'VersionError' ? 'newer' : 'bad';
+    database.close();
+    page.webappIndexed = !rows.includes('original') ? 'lost' : rows.includes('migrated') ? 'migrated' : 'seeded';
+  } catch (error) {
+    page.webappIndexed = version === 1 && error.name === 'VersionError' ? 'preserved' : 'lost';
   }
-  const state = value => value === 'ok' ? (version === 1 ? 'seeded' : 'migrated') :
-    value === 'newer' ? 'preserved' : 'failed';
-  page.webappLocal = state(local);
-  page.webappIndexed = state(db);
 }
 
-async function start() {
-  await verifySchema();
-  const result = await fetch('/api/status', { cache: 'no-store' });
-  if (!result.ok) throw new Error('API unavailable');
-  page.webappApi = (await result.json()).apiVersion;
-  if (__WORKER__) {
-    const registration = await navigator.serviceWorker.register('/sw.js', {
-      type: 'module', updateViaCache: 'none',
-    });
-    await navigator.serviceWorker.ready;
-    await registration.update();
-  }
-  page.webappBuild = build;
-  status.textContent = 'Ready';
+show();
+checkStorage();
+if (document.documentElement.dataset.worker) {
+  const registration = await navigator.serviceWorker.register('/sw.js', { type: 'module', updateViaCache: 'none' });
+  await navigator.serviceWorker.ready;
+  await registration.update();
 }
-start().catch(() => { status.textContent = 'Startup failed'; });

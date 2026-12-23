@@ -16,7 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "webapp7"
-DEFAULT_EPOCH = 1795392000  # 2026-11-23T00:00:00Z
+DEFAULT_EPOCH = 1797984000  # 2026-12-23T00:00:00Z
 
 
 # Authoritative even when this script runs outside CI or without the tests.
@@ -29,7 +29,11 @@ PLUGIN_FILES = frozenset({
     "plugin.json",
     "skills/webapp7/SKILL.md",
     "skills/webapp7/agents/openai.yaml",
+    "skills/webapp7/references/cache-gate.md",
+    "skills/webapp7/references/frameworks.md",
     "skills/webapp7/references/motion.md",
+    "skills/webapp7/references/pwa.md",
+    "skills/webapp7/references/starter.md",
     "skills/webapp7/references/webapp-principles.md",
 })
 PLUGIN_DIRS = {

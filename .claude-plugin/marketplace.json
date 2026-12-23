@@ -1,6 +1,6 @@
 {
   "name": "technoetic-webapp7",
-  "description": "Install webapp7 for six core web-app rules, optional PWA checks and accessible motion guidance.",
+  "description": "webapp7: rules, working code and checks for web apps, for Claude Code, Codex and Antigravity.",
   "owner": {
     "name": "Technoetic"
   },
@@ -8,8 +8,8 @@
     {
       "name": "webapp7",
       "source": "./plugins/webapp7",
-      "description": "Seven web-app principles for building and reviewing apps. Six core rules cover JavaScript modules, layered CSS, screen and service boundaries, asynchronous data, navigation and safe updates in open tabs. Includes guidance for the separate cache verification tool. Optional Rule 7 covers installable PWAs on iOS and Android. Motion guidance covers count-ups and scroll animations.",
-      "version": "0.6.0"
+      "description": "Rules, working code and checks for web apps that survive deployments, slow networks and half-typed text. Six core rules cover JavaScript modules, layered CSS, one class per screen, loading and errors, an address for every screen, and updates in tabs that are already open. Rule 7 is optional and covers installable PWAs on iOS and Android. Also: a small starter app to copy, notes on frameworks and hosts, and count-up and scroll motion.",
+      "version": "0.7.0"
     }
   ]
 }

@@ -1,29 +1,33 @@
 name: webapp7 cache gate
-description: Check two trusted public previews and rehearse a deployment and rollback in Aside.
+description: Compare two builds on test servers and act out the deployment and the rollback in a browser.
+branding:
+  icon: refresh-cw
+  color: gray-dark
 inputs:
   before:
-    description: Checkout-relative path to the baseline JSON plan
+    description: Plan of the build that is live now
     required: true
   after:
-    description: Checkout-relative path to the candidate JSON plan
+    description: Plan of the next build
     required: true
   rollback:
-    description: Optional plan for a prepared rollback origin retaining the candidate assets
+    description: Address of a server with the old build that still has the files of the new one
+    required: true
+  browser:
+    description: chrome, edge, firefox, safari or aside
     required: false
-    default: ''
+    default: chrome
 runs:
   using: composite
   steps:
-    - name: Require the HTTP checks and a real browser rehearsal
+    - name: Verify the deployment
       shell: bash
       env:
         WEBAPP7_BEFORE: ${{ inputs.before }}
         WEBAPP7_AFTER: ${{ inputs.after }}
         WEBAPP7_ROLLBACK: ${{ inputs.rollback }}
+        WEBAPP7_BROWSER: ${{ inputs.browser }}
       run: |
         set -euo pipefail
-        if [[ -n "$WEBAPP7_ROLLBACK" ]]; then
-          python -I -B "$GITHUB_ACTION_PATH/cachekit/gate.py" verify --rollback="$WEBAPP7_ROLLBACK" -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"
-        else
-          python -I -B "$GITHUB_ACTION_PATH/cachekit/gate.py" verify -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"
-        fi
+        python=$(command -v python3 || command -v python)
+        "$python" -I -B "$GITHUB_ACTION_PATH/cachekit/gate.py" verify --browser="$WEBAPP7_BROWSER" --rollback="$WEBAPP7_ROLLBACK" -- "$WEBAPP7_BEFORE" "$WEBAPP7_AFTER"

@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "home": { "path": "/", "ready": "[data-testid=row]" },
+    "record": { "path": "/suppliers/S-2", "ready": "[data-testid=supplier-name]" },
+    "other": { "path": "/summary", "ready": "[data-testid=summary]" },
+    "item": { "path": "/items/M-005", "ready": "[data-testid=item-name]" },
+    "edit": { "path": "/items/M-005/edit", "ready": "[data-testid=field-name]" },
+    "new": { "path": "/items/new", "ready": "[data-testid=field-name]" },
+    "move": { "path": "/items/M-005/move", "ready": "[data-testid=move-quantity]" },
+    "moves": { "path": "/moves", "ready": "[data-testid=move-row]" },
+    "suppliers": { "path": "/suppliers", "ready": "[data-testid=supplier-row]" }
+  },
+  "version": "[data-testid=app-version]",
+  "menu": { "home": "[data-testid=nav-items]", "other": "[data-testid=nav-summary]" },
+  "row": "[data-testid=row]",
+  "recordFrom": "suppliers",
+  "toRecord": "[data-testid=supplier-row][data-id=\"S-2\"]",
+  "field": "[data-testid=supplier-note]",
+  "save": "[data-testid=save]",
+  "search": { "field": "[data-testid=search]", "short": "볼", "long": "볼트", "rows": 2 },
+  "api": {
+    "list": "^/api/items(\\?|$)",
+    "record": "^/api/suppliers/S-2$",
+    "other": "^/api/summary",
+    "save": { "method": "PUT", "match": "^/api/suppliers/S-2/note$" }
+  },
+  "recordData": "/api/suppliers/S-2",
+  "unknownRecord": "/items/M-999",
+  "forms": {
+    "note": { "path": "/suppliers/S-3", "fields": [["[data-testid=supplier-note]", "typed but not saved"]] },
+    "edit": { "path": "/items/M-006/edit", "fields": [["[data-testid=field-name]", "half a name"], ["[data-testid=field-location]", "Z-9"], ["[data-testid=field-minimum]", "77"]] },
+    "new": { "path": "/items/new", "fields": [["[data-testid=field-name]", "new thing"], ["[data-testid=field-location]", "Y-8"], ["[data-testid=field-minimum]", "5"]] },
+    "move": { "path": "/items/M-007/move", "fields": [["[data-testid=move-type]", "out"], ["[data-testid=move-quantity]", "3"], ["[data-testid=move-memo]", "for line two"]] }
+  },
+  "http": { "list": "/api/items", "unknown": "/api/items/M-999", "save": "/api/suppliers/S-2/note" }
+}

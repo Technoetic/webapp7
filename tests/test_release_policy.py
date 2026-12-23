@@ -53,7 +53,7 @@ class ReleasePolicyTests(unittest.TestCase):
         )
         with zipfile.ZipFile(self.out / name) as archive:
             names = archive.namelist()
-            self.assertEqual(len(names), 10)
+            self.assertEqual(len(names), 14)
             self.assertEqual(names, sorted(set(names)))
             for entry in names:
                 self.assertTrue(entry.startswith("webapp7/"))

@@ -1,0 +1,6 @@
+nav { display: flex; gap: var(--space); }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: var(--space) 0; border-bottom: 1px solid var(--line); text-align: start; }
+form { display: grid; gap: var(--space); justify-items: start; }
+form label { width: 100%; }
+footer { margin-top: calc(var(--space) * 3); border-top: 1px solid var(--line); }
