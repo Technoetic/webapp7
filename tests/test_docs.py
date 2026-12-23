@@ -74,6 +74,10 @@ class Pages(unittest.TestCase):
                         self.assertIn(unquote(anchor), list(anchors(target.read_text(encoding="utf-8"))))
         self.assertGreater(count, 80)
 
+    def test_no_text_is_crossed_out(self):
+        for name, text in PAGES.items():  # GitHub draws a line through everything between two tildes, as in "1~2 and 3~4".
+            self.assertNotIn("~", without_code(text), name)
+
     def test_only_this_version_is_named(self):
         named = re.compile(r"webapp7/(?:tree|blob|releases/tag)/v([\d.]*\d)|webapp7@v([\d.]*\d)|ref: v([\d.]*\d)|verify-asset v([\d.]*\d)|"
                            r"(?:cachekit|plugin)-([\d.]*\d)\.zip")
@@ -129,7 +133,7 @@ class Readmes(unittest.TestCase):
         node = sorted(int(major) for major in set(re.findall(r"node: '(\d+)'", flows)))
         self.assertEqual({*re.findall(r"runs-on: (\w+)-latest|os: (\w+)-latest", flows)}, {("ubuntu", ""), ("macos", ""), ("", "ubuntu"), ("", "windows")})
         self.assertIn(f"Python 3.{python[0]} to 3.{python[-1]} and Node.js {node[0]} to {node[-1]}", " ".join(PAGES["README.md"].split()))
-        self.assertIn(f"Python 3.{python[0]}~3.{python[-1]}, Node.js {node[0]}~{node[-1]}", " ".join(PAGES["README.ko.md"].split()))
+        self.assertIn(f"Python 3.{python[0]}–3.{python[-1]}, Node.js {node[0]}–{node[-1]}", " ".join(PAGES["README.ko.md"].split()))
         for browser in ("chrome", "edge", "firefox"):
             self.assertIn(f"browser: {browser} }}", flows)
 

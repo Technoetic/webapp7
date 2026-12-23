@@ -17,7 +17,7 @@ Python 3.11 or newer, Node.js 22 or newer and one browser. No packages.
 | `--browser` | Needs |
 |---|---|
 | `chrome`, `edge`, `firefox` | The browser and its driver on PATH: `chromedriver`, `msedgedriver` or `geckodriver`. The runners of GitHub Actions have all of them. Each run gets an empty profile. |
-| `aside` | [Aside](https://aside.com/), a desktop browser that a command line can drive. The tabs open in your own window. Do not touch them for the half minute. |
+| `aside` | [Aside](https://aside.com/), a desktop browser that a command line can drive. The tabs open in your own window. Leave them alone until the run is over, for about a minute. |
 
 Without the option it takes Aside if the command is there, else Chrome.
 

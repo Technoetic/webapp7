@@ -85,18 +85,18 @@ The rules follow the project: with a framework the agent keeps its router, compo
 ```mermaid
 flowchart TD
     A[Someone opens another screen] --> B[Load its data and ask the server for its version]
-    B --> C{Answer within 0.3 seconds?}
-    C -- no --> D[Show the screen now, catch up at the next one]
-    C -- same version --> E[Show the screen]
-    C -- other version, newer or older --> F{Is a save on its way?}
-    F -- yes --> D
-    F -- no --> G[Load the target address as a page]
+    B --> C{Another version within 0.3 seconds?}
+    C -- yes --> D{Is a save on its way?}
+    C -- no --> E[Show the screen and ask again at the next one]
+    D -- yes --> E
+    D -- no --> F[Load the address as a page]
+    F --> G[Show the screen in that version]
     G --> H[Put typed text back where it was]
 ```
 
-No banner, no forced reload, no “please press F5”. The
-[acceptance checks](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks) say how
-to try it by hand in your app.
+An older version counts as another one, so a rollback works the same way. No banner, no forced reload, no
+“please press F5”. The [acceptance checks](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks)
+say how to try it by hand in your app.
 
 ## Measured
 

@@ -1043,6 +1043,13 @@
   "new": "70 to 4.13 points overall"
  },
  {
+  "id": "d08",
+  "file": "README.ko.md",
+  "what": "A tilde in a text, and two of them cross out what is between them",
+  "old": "규칙 1–6은",
+  "new": "규칙 1~6은"
+ },
+ {
   "id": "b01",
   "file": "cachekit/browser.js",
   "what": "A tab that reloads by itself passes",

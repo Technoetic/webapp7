@@ -54,7 +54,7 @@ JUDGED = [
 ]
 WORDS = {
     "en": {"with": "With webapp7", "without": "Without", "of": "{} of {}", "head": "Twelve apps, one agent"},
-    "ko": {"with": "webapp7 있음", "without": "없음", "of": "{1}개 중 {0}개", "head": "앱 12개, 같은 에이전트"},
+    "ko": {"with": "webapp7 있음", "without": "없음", "of": "{}/{}", "head": "앱 12개, 같은 에이전트"},
 }
 THEMES = {
     "light": {"text": "#1f2328", "quiet": "#59636e", "grid": "#d1d9e0", "with": "#257de0", "without": "#59636e", "page": "#ffffff"},
@@ -83,16 +83,16 @@ class Facts:
 
 
 def minutes(span, language):
-    low, high = (f"{value / 60:.1f}" for value in span)
-    return f"{low}–{high} min" if language == "en" else f"{low}~{high}분"
+    low, high = (value / 60 for value in span)
+    return f"{low:.1f}–{high:.1f}" + (" min" if language == "en" else "분")
 
 
 def dollars(span):
     return "${:.2f}–{:.2f}".format(*span)
 
 
-def numbers(span, language):
-    return ("{:,}–{:,}" if language == "en" else "{:,}~{:,}").format(*span)
+def numbers(span):
+    return "{:,}–{:,}".format(*span)
 
 
 def table(rows, language):
@@ -113,7 +113,7 @@ def short(facts, language):
     en = language == "en"
     score = facts.scores
     rows = counted(facts, NOTICED, language)
-    for name, label in (("overall", "Reviewers: overall, 1 to 5 points" if en else "심사 점수: 종합(1~5점)"),
+    for name, label in (("overall", "Reviewers: overall, 1 to 5 points" if en else "심사 점수: 종합(1–5점)"),
                         ("simple", "Reviewers: no bigger than needed" if en else "심사 점수: 크기에 맞게 단순함")):
         first, second = score[name]["with"], score[name]["without"]
         rows.append((label, f"**{first:.2f}**" if first > second else f"{first:.2f}", f"**{second:.2f}**" if second > first else f"{second:.2f}"))
@@ -134,7 +134,7 @@ def full(facts, language):
         rows.append((f"{english}: time, tokens at list price" if en else f"{korean}: 시간, 토큰값(정가)",
                      *(f"{minutes(time, language)}, {dollars(price)}" for time, price in zip(times, prices))))
         rows.append((f"{english}: lines of code without tests" if en else f"{korean}: 시험을 뺀 코드 줄 수",
-                     *(numbers(span, language) for span in facts.span(size, lambda app: app["lines"]["browser"] + app["lines"]["server"]))))
+                     *(numbers(span) for span in facts.span(size, lambda app: app["lines"]["browser"] + app["lines"]["server"]))))
     return table(rows, language)
 
 
@@ -148,7 +148,7 @@ def scores(facts, language):
            else f"심사자 {facts.reviewers}명의 점수, webapp7 있음 / 없음: {said}.")
     text = (f"Overall, webapp7 is ahead by {low:.2f} to {high:.2f} points. In “no bigger than needed” it is behind by {least:.2f} to {most:.2f}.\n"
             f"Both are 95% intervals over the {facts.reviewers} reviewers." if en
-            else f"종합은 webapp7 쪽이 {low:.2f}~{high:.2f}점 앞서고, ‘크기에 맞게 단순함’은 {least:.2f}~{most:.2f}점 뒤집니다.\n"
+            else f"종합은 webapp7 쪽이 {low:.2f}–{high:.2f}점 앞서고, ‘크기에 맞게 단순함’은 {least:.2f}–{most:.2f}점 뒤집니다.\n"
                  f"둘 다 심사자 {facts.reviewers}명의 95% 구간입니다.")
     return (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="docs/art/scores-dark.{language}.svg">\n'
             f'  <img src="docs/art/scores-light.{language}.svg" width="560" alt="{alt}">\n</picture>\n\n{text}')
