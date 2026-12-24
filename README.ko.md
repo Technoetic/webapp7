@@ -3,7 +3,7 @@
 **코딩 에이전트가 만드는 웹앱이 쓰는 동안에도 제대로 움직이게 하는 스킬입니다.** 새 판을 배포한 뒤에도,
 네트워크가 느려도, 글을 쓰다 말았어도 그렇습니다. Claude Code, Codex, Antigravity CLI에서 씁니다.
 
-[English](README.md) · [바뀐 점](CHANGELOG.md) · [v0.7.1](https://github.com/Technoetic/webapp7/releases/tag/v0.7.1) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
+[English](README.md) · [바뀐 점](CHANGELOG.md) · [v0.7.2](https://github.com/Technoetic/webapp7/releases/tag/v0.7.2) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
 
 ## 무엇이 달라지나
 
@@ -48,10 +48,10 @@ codex plugin add webapp7@technoetic-webapp7
 **Antigravity CLI**
 
 ```sh
-agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.1/plugins/webapp7
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.2/plugins/webapp7
 ```
 
-Claude Code와 Codex에서 이 판에 머물려면 첫 줄에 `Technoetic/webapp7@v0.7.1`이라고 적습니다.
+Claude Code와 Codex에서 이 판에 머물려면 첫 줄에 `Technoetic/webapp7@v0.7.2`라고 적습니다.
 플러그인은 텍스트 파일 13개와 아이콘 1개입니다. 실행하는 프로그램이 없고, 패키지나 계정이 필요 없으며, 어디로도
 아무것도 보내지 않습니다.
 
@@ -148,7 +148,7 @@ flowchart TD
 글이 남는지, 진행 중인 저장이 끝나는지 봅니다. 답은 종료 코드 0 또는 막힌 까닭입니다.
 
 ```yaml
-- uses: Technoetic/webapp7@v0.7.1
+- uses: Technoetic/webapp7@v0.7.2
   with:
     before: before.json
     after: after.json
@@ -172,7 +172,7 @@ Python 3.11, Node.js 22, 그리고 Chrome·Edge·Firefox·Safari 가운데 하�
 
 - 스킬은 조언입니다. 에이전트가 규칙을 빠뜨릴 수 있으니 확인 목록을 돌리게 하고 보고를 읽으세요.
 - 예제 앱으로 만든 앱은 Chrome·Edge 123, Firefox 124, Safari 17.5부터 제대로 돌아갑니다. 로그인이 없고, 두 사람이 같은
-  기록을 고치면 나중에 저장한 글이 남습니다. 저장하기 전에 다른 글을 보여 줍니다.
+  기록을 고치면 나중에 저장한 글만 남습니다. 알림은 없고, 내 글을 저장하지 않은 채 다시 열 때만 두 글을 함께 보여 줍니다.
 - 프레임워크와 호스팅에 관한 글은 2026-12-23에 확인한 것이고, 시간이 지나면 낡습니다.
 - `cachekit`은 다른 지역의 CDN, 휴대전화, 로그인한 세션을 보지 못합니다. 앱의 코드를 실행하므로 믿는 코드에만
   쓰세요. [자세히(영문)](SECURITY.md)
@@ -191,8 +191,8 @@ CI가 시험을 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26�
 | [`evals`](evals/) | 비교 자료: 요구서, 프로그램, 원자료 |
 
 `tools/build_cache_release.py`로 만든 배포 파일은 어느 컴퓨터에서나 바이트까지 같습니다. 내려받은 파일은
-`gh release verify-asset v0.7.1 파일 --repo Technoetic/webapp7`과
-`gh attestation verify 파일 --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.1`로 확인합니다.
+`gh release verify-asset v0.7.2 파일 --repo Technoetic/webapp7`과
+`gh attestation verify 파일 --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.2`로 확인합니다.
 
 ## 출처와 라이선스
 

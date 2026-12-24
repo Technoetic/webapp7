@@ -1676,7 +1676,7 @@
   "id": "i01",
   "file": "plugins/webapp7/.codex-plugin/plugin.json",
   "what": "Codex gets another version number",
-  "old": "\"version\": \"0.7.1\"",
+  "old": "\"version\": \"0.7.2\"",
   "new": "\"version\": \"0.0.1\""
  },
  {
@@ -1732,7 +1732,7 @@
   "id": "d02",
   "file": "README.ko.md",
   "what": "The Korean README installs an old version",
-  "old": "/tree/v0.7.1/plugins/webapp7",
+  "old": "/tree/v0.7.2/plugins/webapp7",
   "new": "/tree/v0.7.0/plugins/webapp7"
  },
  {
@@ -1776,6 +1776,13 @@
   "what": "A tilde in a text, and two of them cross out what is between them",
   "old": "규칙 1–6은",
   "new": "규칙 1~6은"
+ },
+ {
+  "id": "d09",
+  "file": "cachekit/README.md",
+  "what": "A link leads out of the folder that the ZIP of cachekit delivers",
+  "old": "**Does it also stop healthy apps?**",
+  "new": "**Does it also stop [healthy apps](../README.md)?**"
  },
  {
   "id": "b01",

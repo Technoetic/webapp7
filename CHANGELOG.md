@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.2 — 2026-12-24
+
+One repair of `cachekit`, and three sentences of 0.7.1 that said too much. The guide and the starter app are those of
+0.7.1. If your plan has no `worker`, nothing changes for you.
+
+- **The check now waits until the service worker is installed, 20 seconds at most.** Before, it opened the page again as
+  soon as the worker had its cache. The cache is there from the beginning of the installation, and a page that is loaded
+  before the end stays without the worker of this kit. So a healthy app was sometimes stopped with
+  `browser_worker_controls`: the demo with a worker in 2 of 360 runs in Edge. After the repair it passed 720 of 720 runs
+  there. [How often we tried](cachekit/README.md#see-it-work)
+- Corrected: we said of 0.7.1 that it no longer stops healthy apps. The first point shows that it still did.
+- Corrected: we said that all three stops of the healthy demo with 0.7.0 in Edge came from looking too early. Two did. In
+  the third, the service worker of the old build did not come back within 8 seconds after the rollback, and we do not
+  know why. Since 0.7.1 it may take 20. 0.7.0 also stopped the demo once in Safari, because the worker had stored nothing.
+  Probably the check had disturbed it: it first deleted old data of the demo. Since 0.7.1 it does that only in Aside.
+- Corrected: we said that the starter app shows both texts if somebody else has saved the same record. It does so only if
+  you open the record again while yours is not saved. If two people have it open, the later save wins and nobody is told.
+
 ## 0.7.1 — 2026-12-24
 
 Repairs, after one more review of 0.7.0 and after its deployment check had run hundreds of times.
@@ -9,8 +27,8 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 - **Links to files and forms that the browser sends work again.** The router of the starter took them all, and they
   ended in “There is no screen at this address”. All six measured apps made with 0.7.0 have this fault. If yours was
   made with it, tell your agent: “Take over `opensScreen` in `router.js` from the starter app of webapp7 0.7.1.”
-- If somebody else has saved the same record in the meantime, the app shows both texts. The guide has a new part about
-  two people with one record, and about a save that is sent twice.
+- If somebody else has saved the same record in the meantime, the app shows both texts when a record with unsaved text
+  is opened again. The guide has a new part about two people with one record, and about a save that is sent twice.
 - A failed search shows the error and “Try again” instead of the old rows.
 - A browser that refuses `sessionStorage` can still open and save. The guide names the oldest browsers that work.
 - The check that comes with the starter ends if the server does not start.
@@ -19,9 +37,9 @@ Repairs, after one more review of 0.7.0 and after its deployment check had run h
 
 - **The security policy of your app counts.** 0.7.0 left the `Content-Security-Policy` of the test servers out and did not
   say so. If the policy of a build forbids its own scripts, people see an empty page, and the check still said yes.
-- It no longer stops healthy apps now and then. 0.7.0 did in 3 of 120 runs in Edge, because it looked before everything
-  was on the screen. Now it waits until the screen has its text, and a computer that stops for a second is not taken for
-  a slow app. [How often we tried](cachekit/README.md#see-it-work)
+- It stops healthy apps less often. 0.7.0 did in 3 of 120 runs in Edge, in two of them because it looked before
+  everything was on the screen. Now it waits until the screen has its text, and a computer that stops for a second is not
+  taken for a slow app. [How often we tried](cachekit/README.md#see-it-work)
 - An app that draws its data up to a second and a half after the answer is recognised by the data and not by its
   “Loading…”. So a next build whose first screen stays empty is stopped there as well.
 - Aside keeps its cache from run to run. A run at the same port as an earlier one could take scripts from there, and a

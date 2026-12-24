@@ -3,7 +3,7 @@
 **A skill that teaches coding agents to build web apps that stay right while people use them:** after a
 deployment, on a slow network, and with text half typed. For Claude Code, Codex and Antigravity CLI.
 
-[한국어](README.ko.md) · [Changelog](CHANGELOG.md) · [v0.7.1](https://github.com/Technoetic/webapp7/releases/tag/v0.7.1) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
+[한국어](README.ko.md) · [Changelog](CHANGELOG.md) · [v0.7.2](https://github.com/Technoetic/webapp7/releases/tag/v0.7.2) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
 
 ## What changes
 
@@ -48,10 +48,10 @@ codex plugin add webapp7@technoetic-webapp7
 **Antigravity CLI**
 
 ```sh
-agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.1/plugins/webapp7
+agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.2/plugins/webapp7
 ```
 
-To stay on this version in Claude Code or Codex, add `Technoetic/webapp7@v0.7.1` in the first line instead.
+To stay on this version in Claude Code or Codex, add `Technoetic/webapp7@v0.7.2` in the first line instead.
 The plugin is thirteen text files and an icon: no program, no package, no account, nothing is sent anywhere.
 
 ## Use
@@ -148,7 +148,7 @@ that stay open: does the open tab update, is typed text kept, does a running sav
 code 0 or a reason.
 
 ```yaml
-- uses: Technoetic/webapp7@v0.7.1
+- uses: Technoetic/webapp7@v0.7.2
   with:
     before: before.json
     after: after.json
@@ -171,8 +171,8 @@ Apps made with the starter pass without changes. [All steps with it](cachekit/RE
 ## Limits and safety
 
 - A skill is advice. The agent can still overlook a rule, so let it run the acceptance checks and read its report.
-- Apps made from the starter need Chrome or Edge 123, Firefox 124 or Safari 17.5, or newer. It has no sign-in, and if
-  two people change the same record, the later save wins. The other text is shown before.
+- Apps made from the starter need Chrome or Edge 123, Firefox 124 or Safari 17.5, or newer. It has no sign-in. If two people
+  change one record, the later save wins and nobody is told. You see both texts only if you open it again with yours unsaved.
 - Notes on frameworks and hosts were checked on 2026-12-23 and will age.
 - `cachekit` cannot see a CDN in other places, phones, or a signed-in session. It starts code of your app, so
   run it only with code you trust. [More](SECURITY.md)
@@ -191,8 +191,8 @@ whether the tests notice. [The commands](CONTRIBUTING.md#checks) · [Code of con
 | [`evals`](evals/) | The comparison: requests, programs, raw files |
 
 `tools/build_cache_release.py` makes the release files with the same bytes on every computer. To check a download:
-`gh release verify-asset v0.7.1 FILE --repo Technoetic/webapp7` and
-`gh attestation verify FILE --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.1`.
+`gh release verify-asset v0.7.2 FILE --repo Technoetic/webapp7` and
+`gh attestation verify FILE --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.2`.
 
 ## Origin and license
 

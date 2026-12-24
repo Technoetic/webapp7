@@ -68,8 +68,9 @@ class Pages(unittest.TestCase):
                     path, _, anchor = here.partition("#")
                     target = (start / unquote(path)).resolve() if path else ROOT / name
                     self.assertTrue(target.exists() and target.is_relative_to(ROOT))
-                    if (ROOT / name).is_relative_to(PLUGIN) and start != ROOT:
-                        self.assertTrue(target.is_relative_to(PLUGIN), "the plugin is installed without the rest")
+                    for folder in (PLUGIN, ROOT / "cachekit"):
+                        if (ROOT / name).is_relative_to(folder) and start != ROOT:
+                            self.assertTrue(target.is_relative_to(folder), "this folder is also delivered without the rest")
                     if anchor:
                         self.assertIn(unquote(anchor), list(anchors(target.read_text(encoding="utf-8"))))
         self.assertGreater(count, 80)

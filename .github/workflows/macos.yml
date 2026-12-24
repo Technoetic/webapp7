@@ -59,7 +59,7 @@ jobs:
           - { part: demo, tests: test_the_demo_and_its_faults }
           - part: worker and starter
             tests: >-
-              test_the_demo_with_a_worker_and_its_faults test_the_starter_app_passes
+              test_the_demo_with_a_worker_and_its_faults test_a_worker_may_need_long_for_its_installation test_the_starter_app_passes
               test_healthy_apps_that_are_harder_to_judge_pass_too test_planted_faults_are_stopped
     steps:
       - name: Checkout repository

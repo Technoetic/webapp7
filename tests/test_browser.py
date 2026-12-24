@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -191,6 +192,20 @@ class BrowserTests(unittest.TestCase):
     def test_the_demo_with_a_worker_and_its_faults(self):
         self.demo(("--worker",), lambda file: file == "runtime/worker.mjs")
 
+    def test_a_worker_may_need_long_for_its_installation(self):
+        """In Edge it was not ready at the second visit in 9 of 720 runs. The page that was loaded then did not belong to it."""
+        sys.path.insert(0, str(ROOT))
+        from cachekit import demo, gate as kit
+        from cachekit.policy import Blocked
+        stored = "      await storePublicAssets();\n"
+        slow = "      if (!scope.registration.active) await new Promise(done => setTimeout(done, 13000));\n"
+        with patch.dict(demo.FAULTS, {"slow": (None, "runtime/worker.mjs", stored, stored + slow)}), demo.servers(fault="slow") as builds:
+            try:
+                report = kit.verify(*builds, browser=BROWSER, sample=True)
+            except Blocked as error:
+                self.fail((error.code, error.details))
+        self.assertEqual((report["status"], report["notCovered"]), ("passed", []), report)
+
     def demo(self, extra, wanted):
         sys.path.insert(0, str(ROOT))
         from cachekit.demo import FAULTS as demo_faults
@@ -205,9 +220,10 @@ class BrowserTests(unittest.TestCase):
                     self.assertEqual(code, 1, report)
                     if report["reason"] == "browser_unavailable":  # The driver of Edge stops when a page reloads without an end.
                         self.assertEqual("browser_" + report["during"], demo_faults[name][0], report)
-                    elif name == "takes-over" and report["reason"] == "browser_timeout":
-                        # A tab that is opened while a worker takes over can wait until the time of the driver is up. Seen once in Chrome.
-                        self.assertEqual(report["during"], "new_tab_updates", report)
+                    elif name == "takes-over" and report["reason"] != demo_faults[name][0]:
+                        # A page that is loaded while a worker takes over sometimes does not appear in time. Seen twice in Chrome:
+                        # once until the time of the driver was up, once until that of the check.
+                        self.assertIn((report["reason"], report.get("during")), [("browser_timeout", "new_tab_updates"), ("browser_open_tab_updates", None)], report)
                     else:
                         self.assertEqual(report["reason"], demo_faults[name][0], report)
 

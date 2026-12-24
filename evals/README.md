@@ -50,7 +50,7 @@ changed anything. If a try missed one, the guide would be changed and all twelve
 The first try narrowly missed the first condition, so the guide became shorter. It was also more expensive: the
 tokens cost 22% more than without the skill, and the small app took three times as long. **The second try is the one
 in the README.** Its sessions read the pages of 0.7.0. What 0.7.1 changes in them, and six more apps, are
-[further down](#what-the-questions-had-missed).
+[further down](#what-the-questions-had-missed). 0.7.2 changes only the version number in these pages.
 
 The conditions came into this repository together with the results, so you have to take our word for the order.
 

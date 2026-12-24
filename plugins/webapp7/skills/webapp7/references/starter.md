@@ -1,6 +1,6 @@
 # Starter for an app without a framework
 
-Working code from [examples/starter](https://github.com/Technoetic/webapp7/tree/v0.7.1/examples/starter),
+Working code from [examples/starter](https://github.com/Technoetic/webapp7/tree/v0.7.2/examples/starter),
 a ticket list with three screens. It meets rules 1–6 and is tried in a browser before every
 release: a deployment and the way back with an open tab, unsaved text, a slow version answer. Copy
 what the app needs, use the names of its domain, and leave out what it does not have.
