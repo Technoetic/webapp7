@@ -172,7 +172,7 @@ Apps made with the starter pass without changes. [All steps with it](cachekit/RE
 
 - A skill is advice. The agent can still overlook a rule, so let it run the acceptance checks and read its report.
 - Apps made from the starter need Chrome or Edge 123, Firefox 124 or Safari 17.5, or newer. It has no sign-in. If two people
-  change the same record, the later save wins. The other text appears only if a record with unsaved text is opened again.
+  change one record, the later save wins and nobody is told. You see both texts only if you open it again with yours unsaved.
 - Notes on frameworks and hosts were checked on 2026-12-23 and will age.
 - `cachekit` cannot see a CDN in other places, phones, or a signed-in session. It starts code of your app, so
   run it only with code you trust. [More](SECURITY.md)

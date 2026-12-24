@@ -3,18 +3,20 @@
 ## 0.7.2 — 2026-12-24
 
 One repair of `cachekit`, and three sentences of 0.7.1 that said too much. The guide and the starter app are those of
-0.7.1. If your app has no service worker, nothing changes for you.
+0.7.1. If your plan has no `worker`, nothing changes for you.
 
-- **A healthy app with a service worker is no longer stopped because the worker is still being installed.** The check
-  opened the page again as soon as the worker had its cache. That is there from the beginning of the installation, and a
-  page that is loaded before the end never belongs to the worker. This happened in 2 of 360 runs of the healthy demo in
-  Edge, and such a run ends with `browser_worker_controls`. Now the check waits for the end, and the demo passed 720 of
-  720 runs there. A worker whose installation does not end is still stopped. [All runs](cachekit/README.md#see-it-work)
+- **The check now waits until the service worker is installed, 20 seconds at most.** Before, it opened the page again as
+  soon as the worker had its cache. The cache is there from the beginning of the installation, and a page that is loaded
+  before the end stays without the worker of this kit. So a healthy app was sometimes stopped with
+  `browser_worker_controls`: the demo with a worker in 2 of 360 runs in Edge. After the repair it passed 720 of 720 runs
+  there. [How often we tried](cachekit/README.md#see-it-work)
 - Corrected: we said of 0.7.1 that it no longer stops healthy apps. The first point shows that it still did.
-- Corrected: we said that all three stops of 0.7.0 in Edge came from looking too early. Two did. In the third, a service
-  worker did not come back within 8 seconds after the rollback, and we do not know why. Since 0.7.1 it may take 20.
-- Corrected: we said that the starter app shows what somebody else has saved. It does so only when a record with unsaved
-  text is opened again. If two people have it open, the later save wins and nobody is told.
+- Corrected: we said that all three stops of the healthy demo with 0.7.0 in Edge came from looking too early. Two did. In
+  the third, the service worker of the old build did not come back within 8 seconds after the rollback, and we do not
+  know why. Since 0.7.1 it may take 20. In Safari, 0.7.0 stopped the demo once because the worker had stored nothing. That
+  has not come again since 0.7.1.
+- Corrected: we said that the starter app shows both texts if somebody else has saved the same record. It does so only if
+  you open the record again while yours is not saved. If two people have it open, the later save wins and nobody is told.
 
 ## 0.7.1 — 2026-12-24
 

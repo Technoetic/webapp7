@@ -284,9 +284,9 @@ try {
   });
   if (cfg.worker) await check('worker_controls', async () => {
     await until(async () => (await worker(main)).caches.includes(cache(cfg.a)), 'the worker stores no files under ' + cache(cfg.a));
-    // Only a page that is loaded after the installation belongs to the worker. The cache is there earlier, and a busy
-    // computer can need several seconds for the rest.
-    await until(async () => (await worker(main)).installed, 'the installation of the worker does not end');
+    // The worker of this kit does not claim pages, so only a page that is loaded after the installation belongs to it. The
+    // cache is there earlier, and a busy computer can need several seconds for the rest.
+    await until(async () => (await worker(main)).installed, 'the worker ' + cfg.worker + ' does not become active for this page');
     await main.goto(cfg.base + entry); // The first visit installs the worker, the second one uses it.
     await shows(main, cfg.a, entry);
     await until(async () => (await worker(main)).active, 'the worker does not control the page');

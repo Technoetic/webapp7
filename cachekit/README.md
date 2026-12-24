@@ -35,17 +35,18 @@ python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed
 `demo --help` lists the faults: every browser check has one that it must notice. CI tries them all in Chrome,
 Edge, Firefox and Safari.
 
-**Does it also stop healthy apps?** Earlier versions did now and then in Edge: 0.7.0 in 3 of 120 runs of the healthy demo,
-0.7.1 in 2 of 360 runs of the one with a service worker. They looked at the screen, or opened the page again, too early.
-With both repaired we let the check run again and again on the runners of GitHub, and it stopped the demo no more:
+**Does it also stop healthy apps?** Earlier versions did now and then. The [changelog](../CHANGELOG.md) says how often, and
+what we know about the causes. After the repairs we let the check run again and again on the runners of GitHub, and it
+did not stop the healthy demo once:
 
 | Healthy demo | Edge | Chrome | Firefox | Safari | Stopped |
 |---|---:|---:|---:|---:|---:|
 | with a service worker, 0.7.2 | 720 | 240 | 240 | 24 | 0 |
 | without one, where 0.7.2 does the same as 0.7.1 | 120 | 60 | 60 | 12 | 0 |
 
-A fault that comes once in three hundred runs can still hide behind such numbers, and your app is not the demo. If a no does
-not come again in a second run, please [report it](https://github.com/Technoetic/webapp7/issues).
+Rare faults can still hide behind such numbers: 720 runs can miss one that comes once in 240 runs, and 24 runs one that
+comes once in 8. And your app is not the demo. If a no does not come again in a second run, please
+[report it](https://github.com/Technoetic/webapp7/issues).
 
 ## Check your app
 
@@ -156,7 +157,7 @@ test servers send counts there too, and what allows your test server allows the 
 | `save_finishes` | Does a running save get its answer although the next screen is opened, or does the app ask first? Is it sent once? |
 | `open_tab_rolls_back` | Does an open tab return to the old build, and does that show its text again? |
 | `no_reload_loop` | Does it stay calm if a cache on the way still holds the old page? |
-| `storage_…`, `worker_…` | Seven more, if the plan has `storage` or `worker` |
+| `storage_…`, `worker_…` | Seven more, if the plan has `storage` or `worker`. The worker may need 20 seconds for its installation |
 
 An app that never asks for a version file gets `version_fails` and `version_late` in `notCovered`, not in
 `checks`. It has to pass the others all the same.
