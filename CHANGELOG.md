@@ -13,8 +13,8 @@ One repair of `cachekit`, and three sentences of 0.7.1 that said too much. The g
 - Corrected: we said of 0.7.1 that it no longer stops healthy apps. The first point shows that it still did.
 - Corrected: we said that all three stops of the healthy demo with 0.7.0 in Edge came from looking too early. Two did. In
   the third, the service worker of the old build did not come back within 8 seconds after the rollback, and we do not
-  know why. Since 0.7.1 it may take 20. In Safari, 0.7.0 stopped the demo once because the worker had stored nothing. That
-  has not come again since 0.7.1.
+  know why. Since 0.7.1 it may take 20. 0.7.0 also stopped the demo once in Safari, because the worker had stored nothing.
+  Probably the check had disturbed it: it first deleted old data of the demo. Since 0.7.1 it does that only in Aside.
 - Corrected: we said that the starter app shows both texts if somebody else has saved the same record. It does so only if
   you open the record again while yours is not saved. If two people have it open, the later save wins and nobody is told.
 

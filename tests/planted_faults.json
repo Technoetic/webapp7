@@ -1778,6 +1778,13 @@
   "new": "규칙 1~6은"
  },
  {
+  "id": "d09",
+  "file": "cachekit/README.md",
+  "what": "A link leads out of the folder that the ZIP of cachekit delivers",
+  "old": "**Does it also stop healthy apps?**",
+  "new": "**Does it also stop [healthy apps](../README.md)?**"
+ },
+ {
   "id": "b01",
   "file": "cachekit/browser.js",
   "what": "A tab that reloads by itself passes",

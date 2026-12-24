@@ -35,9 +35,10 @@ python -I -B cachekit/gate.py demo --fault loses-draft   # the app forgets typed
 `demo --help` lists the faults: every browser check has one that it must notice. CI tries them all in Chrome,
 Edge, Firefox and Safari.
 
-**Does it also stop healthy apps?** Earlier versions did now and then. The [changelog](../CHANGELOG.md) says how often, and
-what we know about the causes. After the repairs we let the check run again and again on the runners of GitHub, and it
-did not stop the healthy demo once:
+**Does it also stop healthy apps?** Earlier versions did now and then. The
+[changelog](https://github.com/Technoetic/webapp7/blob/v0.7.2/CHANGELOG.md) says how often, and what we know about the
+causes. After the repairs we let the check run again and again on the runners of GitHub, and it did not stop the healthy
+demo once:
 
 | Healthy demo | Edge | Chrome | Firefox | Safari | Stopped |
 |---|---:|---:|---:|---:|---:|
