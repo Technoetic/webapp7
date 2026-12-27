@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 416" font-size="18" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Malgun Gothic', sans-serif">
+<!-- md-viz svg dark -->
+  <title>How an open tab keeps typed T-1 text across a live deployment</title>
+  <desc>In examples/starter, typing on /tickets/T-1 in v1.0.0 writes draft:ticket:T-1 to sessionStorage. When v1.1.0 ships, /version.json notices the build change within 300 ms without reloading; moving to /summary loads v1.1.0 and returning restores the draft.</desc>
+  <rect width="640" height="416" rx="12" fill="#0d1117"/>
+  <g fill="#9198a1">
+    <text x="16" y="28">Open tab (examples/starter)</text>
+    <text x="352" y="28">Under the hood</text>
+  </g>
+  <g fill="#151b23" stroke="#3d444d">
+    <rect x="16" y="44" width="308" height="104" rx="8"/>
+    <rect x="16" y="168" width="308" height="104" rx="8"/>
+    <rect x="16" y="292" width="308" height="108" rx="8"/>
+  </g>
+  <rect x="16" y="44" width="6" height="104" rx="3" fill="#4493f8"/>
+  <rect x="16" y="168" width="6" height="104" rx="3" fill="#e76624"/>
+  <rect x="16" y="292" width="6" height="108" rx="3" fill="#3fb950"/>
+  <rect x="34" y="84" width="278" height="48" rx="6" fill="#172840" stroke="#4493f8"/>
+  <rect x="34" y="356" width="278" height="34" rx="6" fill="#172840" stroke="#4493f8"/>
+  <rect x="352" y="44" width="272" height="104" rx="8" fill="#172840" stroke="#4493f8"/>
+  <rect x="352" y="168" width="272" height="104" rx="8" fill="#39221a" stroke="#e76624"/>
+  <rect x="352" y="292" width="272" height="108" rx="8" fill="#0c3019" stroke="#3fb950"/>
+  <g fill="none" stroke-width="2">
+    <path d="M324 96H346" stroke="#4493f8"/>
+    <path d="M324 220H346" stroke="#e76624"/>
+    <path d="M324 346H346" stroke="#3fb950"/>
+    <path d="M170 148V163M170 272V287" stroke="#9198a1"/>
+  </g>
+  <polygon points="351,96 343,91 343,101" fill="#4493f8"/>
+  <polygon points="351,220 343,215 343,225" fill="#e76624"/>
+  <polygon points="351,346 343,341 343,351" fill="#3fb950"/>
+  <polygon points="170,167 165,159 175,159" fill="#9198a1"/>
+  <polygon points="170,291 165,283 175,283" fill="#9198a1"/>
+  <g fill="#f0f6fc" font-weight="600">
+    <text x="34" y="72">1. /tickets/T-1 · v1.0.0</text>
+    <text x="34" y="196">2. v1.1.0 ships (tab stays)</text>
+    <text x="34" y="320">3. /summary → back</text>
+  </g>
+  <g fill="#f0f6fc">
+    <text x="46" y="115">“New cable here, plug in”</text>
+    <text x="34" y="226">No forced reload · draft kept</text>
+    <text x="46" y="379">“New cable here, plug in”</text>
+  </g>
+  <g fill="#9198a1">
+    <text x="34" y="255">Footer: new version ready</text>
+  </g>
+  <text x="34" y="346" fill="#3fb950" font-weight="600">Loads v1.1.0 cleanly</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="366" y="74" fill="#4493f8" font-weight="600">sessionStorage</text>
+    <text x="366" y="102" fill="#f0f6fc">draft:ticket:T-1</text>
+    <text x="366" y="198" fill="#f0f6fc" font-weight="600">/version.json</text>
+    <text x="366" y="350" fill="#f0f6fc">draft:ticket:T-1</text>
+  </g>
+  <text x="366" y="130" fill="#9198a1">Saved on every keystroke</text>
+  <text x="366" y="226" fill="#f0f6fc">buildId change noticed</text>
+  <text x="366" y="254" fill="#9198a1">0.3 s cap · waits if saving</text>
+  <text x="366" y="322" fill="#3fb950" font-weight="600">Restored on new build</text>
+  <text x="366" y="378" fill="#9198a1">Cleared only after save</text>
+</svg>
