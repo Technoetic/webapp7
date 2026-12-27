@@ -19,7 +19,7 @@ HOME = "https://github.com/Technoetic/webapp7/"
 SKIP = {".git", "__pycache__", "node_modules", "dist"}
 FILES = [file for file in sorted(ROOT.rglob("*")) if file.is_file() and not SKIP & set(file.relative_to(ROOT).parts)]
 PAGES = {file.relative_to(ROOT).as_posix(): file.read_text(encoding="utf-8") for file in FILES if file.suffix == ".md"}
-READMES = ("README.md", "README.ko.md")
+READMES = ("README.md", "README.en.md")
 INSTALL = """claude plugin marketplace add Technoetic/webapp7
 claude plugin install webapp7@technoetic-webapp7
 codex plugin marketplace add Technoetic/webapp7
@@ -98,6 +98,13 @@ class Pages(unittest.TestCase):
 
 
 class Readmes(unittest.TestCase):
+    def test_default_readme_and_language_links(self):
+        self.assertIn("[English](README.en.md)", PAGES["README.md"])
+        self.assertIn("[한국어](README.md)", PAGES["README.en.md"])
+        index = PAGES["README.ko.md"]
+        self.assertIn("](README.md)", index)
+        self.assertEqual(index.splitlines()[0], PAGES["README.md"].splitlines()[0])
+
     def test_installing_comes_early_and_works(self):
         for name in READMES:
             lines = PAGES[name].splitlines()
@@ -113,8 +120,8 @@ class Readmes(unittest.TestCase):
     def test_the_number_of_files_is_right(self):
         files = [file for file in FILES if file.is_relative_to(PLUGIN)]
         self.assertEqual(len(files), 14)
-        self.assertIn("thirteen text files and an icon", PAGES["README.md"])
-        self.assertIn("텍스트 파일 13개와 아이콘 1개", PAGES["README.ko.md"])
+        self.assertIn("thirteen text files and an icon", PAGES["README.en.md"])
+        self.assertIn("텍스트 파일 13개와 아이콘 1개", PAGES["README.md"])
 
     def test_both_languages_have_the_same_parts(self):
         def parts(text):
@@ -126,15 +133,15 @@ class Readmes(unittest.TestCase):
                     "diagram": [re.sub(r"\[[^]]*\]|\{[^}]*\}|-- .*? -->", "", d) for d in re.findall(r"(?ms)^```mermaid\n(.*?)^```$", text)]}
 
         self.maxDiff = None
-        self.assertEqual(parts(PAGES["README.md"]), parts(PAGES["README.ko.md"]))
+        self.assertEqual(parts(PAGES["README.en.md"]), parts(PAGES["README.md"]))
 
     def test_what_ci_runs_is_what_the_readme_says(self):
         flows = "".join((ROOT / ".github/workflows" / name).read_text(encoding="utf-8") for name in ("ci.yml", "macos.yml"))
         python = sorted(int(minor) for minor in set(re.findall(r"python: '3\.(\d+)'", flows)))
         node = sorted(int(major) for major in set(re.findall(r"node: '(\d+)'", flows)))
         self.assertEqual({*re.findall(r"(?:runs-on|os): ([a-z]+)-", flows)}, {"ubuntu", "windows", "macos"})
-        self.assertIn(f"Python 3.{python[0]} to 3.{python[-1]} and Node.js {node[0]} to {node[-1]}", " ".join(PAGES["README.md"].split()))
-        self.assertIn(f"Python 3.{python[0]}–3.{python[-1]}, Node.js {node[0]}–{node[-1]}", " ".join(PAGES["README.ko.md"].split()))
+        self.assertIn(f"Python 3.{python[0]} to 3.{python[-1]} and Node.js {node[0]} to {node[-1]}", " ".join(PAGES["README.en.md"].split()))
+        self.assertIn(f"Python 3.{python[0]}–3.{python[-1]}, Node.js {node[0]}–{node[-1]}", " ".join(PAGES["README.md"].split()))
         for browser in ("chrome", "edge", "firefox"):
             self.assertIn(f"browser: {browser} }}", flows)
         self.assertIn("WEBAPP7_BROWSER: safari\n", flows)
@@ -220,8 +227,8 @@ class Repository(unittest.TestCase):
     def test_every_planted_fault_still_fits(self):
         faults = planted_faults.load()
         self.assertGreater(len(faults), 250)
-        self.assertIn("more than 250 times", PAGES["README.md"])
-        self.assertIn("250번 넘게", PAGES["README.ko.md"])
+        self.assertIn("more than 250 times", PAGES["README.en.md"])
+        self.assertIn("250번 넘게", PAGES["README.md"])
         broken = {fault["file"] for fault in faults}
         programs = {file.relative_to(ROOT).as_posix() for folder in ("cachekit", "tools", "plugins/webapp7/skills/webapp7/references")
                     for file in (ROOT / folder).rglob("*") if file.suffix in {".py", ".mjs", ".js", ".md"} and file in FILES}

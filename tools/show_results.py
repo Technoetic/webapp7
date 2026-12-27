@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the numbers of evals/results.json into the READMEs and draw their chart.
 
-    python tools/show_results.py            writes README.md, README.ko.md, evals/README.md and docs/art/scores-*.svg
+    python tools/show_results.py            writes README.md, README.en.md, evals/README.md and docs/art/scores-*.svg
     python tools/show_results.py --check    compares only
 
 The parts between <!-- numbers: NAME --> and <!-- /numbers --> belong to this program. Do not edit them by hand.
@@ -22,7 +22,7 @@ from evals import summarize  # noqa: E402
 COMPARISON = "0.7.0/round-2"
 REPAIRED = "0.7.1/round-1"  # Six apps made with the guide of this version. Nobody scored them.
 SIZES = ("small", "large")
-READMES = {"en": "README.md", "ko": "README.ko.md"}
+READMES = {"ko": "README.md", "en": "README.en.md"}
 ROUNDS = {"0.6.0/round-1": "v0.6.0", "0.7.0/round-1": "v0.7.0, first try", COMPARISON: "v0.7.0, second try"}
 
 # What a person using the app notices. (English, Korean, question to one app)
