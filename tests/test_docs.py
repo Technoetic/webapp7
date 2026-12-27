@@ -101,7 +101,9 @@ class Readmes(unittest.TestCase):
     def test_default_readme_and_language_links(self):
         self.assertIn("[English](README.en.md)", PAGES["README.md"])
         self.assertIn("[한국어](README.md)", PAGES["README.en.md"])
-        self.assertIn("](README.md)", PAGES["README.ko.md"])
+        index = PAGES["README.ko.md"]
+        self.assertIn("](README.md)", index)
+        self.assertEqual(index.splitlines()[0], PAGES["README.md"].splitlines()[0])
 
     def test_installing_comes_early_and_works(self):
         for name in READMES:
