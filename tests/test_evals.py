@@ -58,11 +58,14 @@ class EvaluationTests(unittest.TestCase):
             self.assertIn("README.md differs", said.getvalue())
 
     def test_a_changed_result_changes_the_documents(self):
-        text = (ROOT / "README.md").read_text(encoding="utf-8")
         facts = show_results.Facts(self.results)
-        self.assertIn(show_results.short(facts, "en"), text)
+        tables = {lang: show_results.short(facts, lang) for lang in show_results.READMES}
         self.results["comparisons"][AGAIN]["apps"][0]["browser"]["keepsTypedText"] = False
-        self.assertNotIn(show_results.short(facts, "en"), text)
+        for lang, name in show_results.READMES.items():
+            with self.subTest(readme=name):
+                text = (ROOT / name).read_text(encoding="utf-8")
+                self.assertIn(tables[lang], text)
+                self.assertNotIn(show_results.short(facts, lang), text)
 
     def test_sentences_with_numbers_in_the_report(self):
         text = (ROOT / "evals/README.md").read_text(encoding="utf-8")

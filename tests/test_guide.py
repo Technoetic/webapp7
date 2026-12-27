@@ -90,12 +90,13 @@ class Rules(unittest.TestCase):
 
     def test_a_number_is_the_same_everywhere(self):
         code = {name: source(f"src/js/{name}.js") for name in ("update", "api")}
-        documents = {name: (ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "cachekit/README.md", "evals/README.md", "evals/probe.js")}
+        documents = {name: (ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "README.en.md", "cachekit/README.md", "evals/README.md", "evals/probe.js")}
         wait = int(re.search(r"setTimeout\(done, (\d+)\)", code["update"])[1])
-        for name, text in {"SKILL": SKILL, "principles": PAGES["webapp-principles"], "update.js": code["update"], "README": documents["README.md"],
+        for name, text in {"SKILL": SKILL, "principles": PAGES["webapp-principles"], "update.js": code["update"], "README.en": documents["README.en.md"],
                            "cachekit": documents["cachekit/README.md"]}.items():
             with self.subTest(f"wait for the version: {name}"):
                 self.assertEqual([float(number) * 1000 for number in re.findall(r"(\d+\.\d+) seconds", flat(text))], [wait])
+        self.assertEqual([float(n) * 1000 for n in re.findall(r"(\d+\.\d+)초 안에", documents["README.md"])], [wait])
         for name, text in {"principles": PAGES["webapp-principles"], "api.js": code["api"]}.items():
             with self.subTest(f"limit of a request: {name}"):
                 self.assertEqual(re.findall(r"AbortSignal\.timeout\((\d+)\)", text), ["10000"])

@@ -1730,14 +1730,14 @@
  },
  {
   "id": "d02",
-  "file": "README.ko.md",
+  "file": "README.md",
   "what": "The Korean README installs an old version",
   "old": "/tree/v0.7.2/plugins/webapp7",
   "new": "/tree/v0.7.0/plugins/webapp7"
  },
  {
   "id": "d03",
-  "file": "README.md",
+  "file": "README.en.md",
   "what": "A link in the README goes nowhere",
   "old": "every weakness we know](evals/README.md)",
   "new": "every weakness we know](evals/REPORT.md)"
@@ -1758,7 +1758,7 @@
  },
  {
   "id": "d06",
-  "file": "README.md",
+  "file": "README.en.md",
   "what": "The README promises a Python version that CI does not try",
   "old": "Python 3.11 to 3.15",
   "new": "Python 3.9 to 3.15"
@@ -1772,7 +1772,7 @@
  },
  {
   "id": "d08",
-  "file": "README.ko.md",
+  "file": "README.md",
   "what": "A tilde in a text, and two of them cross out what is between them",
   "old": "규칙 1–6은",
   "new": "규칙 1~6은"
