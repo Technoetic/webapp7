@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="428" viewBox="0 0 640 428" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+<!-- md-viz bar light -->
+<title>0.7.1은 기본 10개와 파일·폼 검사 모두 100%</title>
+<desc>0.7.1은 기본 10개와 파일·폼 검사 모두 100%. 통과율(%), 길수록 좋음 · 그룹당 앱 6개(총 18개). 기본 10개 검사: 0.7.1 60/60, 0.7.0 60/60, 없음 22/60; 파일 링크 열기: 0.7.1 6/6, 0.7.0 0/6, 없음 1/6; 브라우저 폼 제출: 0.7.1 6/6, 0.7.0 0/6, 없음 6/6</desc>
+<rect x="0.75" y="0.75" width="638.5" height="426.5" rx="12" fill="#ffffff"/>
+<text x="20" y="39.52" font-size="24" fill="#1f2328" font-weight="600">0.7.1은 기본 10개와 파일·폼 검사 모두 100%</text>
+<text x="20" y="64.64" font-size="18" fill="#59636e">통과율(%), 길수록 좋음 · 그룹당 앱 6개(총 18개)</text>
+<rect x="20" y="88" width="14" height="14" fill="#0969da" rx="3"/>
+<text x="41" y="102" font-size="18" fill="#59636e">0.7.1</text>
+<rect x="105.93" y="88" width="14" height="14" fill="#f47230" rx="3"/>
+<text x="126.93" y="102" font-size="18" fill="#59636e">0.7.0</text>
+<rect x="191.87" y="88" width="14" height="14" fill="#00b894" rx="3"/>
+<text x="212.87" y="102" font-size="18" fill="#59636e">없음</text>
+<text x="177.25" y="164" font-size="20" fill="#1f2328" text-anchor="end">기본 10개 검사</text>
+<rect x="191.25" y="121" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="552.59" d="M191.25 121H548.59Q552.59 121 552.59 125V137Q552.59 141 548.59 141H191.25Z" fill="#0969da"/>
+<text x="560.59" y="138" font-size="20" fill="#1f2328" font-weight="600">60/60</text>
+<rect x="191.25" y="147" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="552.59" d="M191.25 147H548.59Q552.59 147 552.59 151V163Q552.59 167 548.59 167H191.25Z" fill="#f47230"/>
+<text x="560.59" y="164" font-size="20" fill="#1f2328" font-weight="600">60/60</text>
+<rect x="191.25" y="173" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="323.86" d="M191.25 173H319.86Q323.86 173 323.86 177V189Q323.86 193 319.86 193H191.25Z" fill="#00b894"/>
+<text x="560.59" y="190" font-size="20" fill="#1f2328" font-weight="600">22/60</text>
+<text x="177.25" y="253" font-size="20" fill="#1f2328" text-anchor="end">파일 링크 열기</text>
+<rect x="191.25" y="210" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="552.59" d="M191.25 210H548.59Q552.59 210 552.59 214V226Q552.59 230 548.59 230H191.25Z" fill="#0969da"/>
+<text x="560.59" y="227" font-size="20" fill="#1f2328" font-weight="600">6/6</text>
+<rect x="191.25" y="236" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<text x="560.59" y="253" font-size="20" fill="#1f2328" font-weight="600">0/6</text>
+<rect x="191.25" y="262" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="251.59" d="M191.25 262H247.59Q251.59 262 251.59 266V278Q251.59 282 247.59 282H191.25Z" fill="#00b894"/>
+<text x="560.59" y="279" font-size="20" fill="#1f2328" font-weight="600">1/6</text>
+<text x="177.25" y="342" font-size="20" fill="#1f2328" text-anchor="end">브라우저 폼 제출</text>
+<rect x="191.25" y="299" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="552.59" d="M191.25 299H548.59Q552.59 299 552.59 303V315Q552.59 319 548.59 319H191.25Z" fill="#0969da"/>
+<text x="560.59" y="316" font-size="20" fill="#1f2328" font-weight="600">6/6</text>
+<rect x="191.25" y="325" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<text x="560.59" y="342" font-size="20" fill="#1f2328" font-weight="600">0/6</text>
+<rect x="191.25" y="351" width="361.34" height="20" fill="#e6eaef" rx="4"/>
+<path data-from="191.25" data-to="552.59" d="M191.25 351H548.59Q552.59 351 552.59 355V367Q552.59 371 548.59 371H191.25Z" fill="#00b894"/>
+<text x="560.59" y="368" font-size="20" fill="#1f2328" font-weight="600">6/6</text>
+<line x1="191.25" y1="117" x2="191.25" y2="379" stroke="#8c959f" stroke-width="1.5"/>
+<text x="20" y="407.64" font-size="18" fill="#59636e">출처: evals/results.json (검색 실패 2항목도 0.7.1은 6/6)</text>
+</svg>

@@ -1,15 +1,21 @@
 # webapp7
 
-**webapp7은 배포 중에도 사용자가 쓰던 글을 지키도록 웹앱을 설계하는 코딩 에이전트용 스킬입니다.**
-열어 둔 탭은 다음 화면으로 이동할 때 새 버전을 불러오고, 저장에 실패해도 초안이 남습니다. Claude Code, Codex, Antigravity CLI에서 사용할 수 있습니다.
+**webapp7은 배포 중에도 사용자가 쓰던 글을 지키도록 웹앱을 설계하는 코딩 에이전트용 스킬입니다.** 열어 둔 탭은 다음 화면으로 이동할 때 새 버전을 불러오고, 저장에 실패해도 초안이 남습니다. Claude Code, Codex, Antigravity CLI에서 사용할 수 있습니다.
 
 [English](README.en.md) · [바뀐 점](CHANGELOG.md) · [v0.7.2](https://github.com/Technoetic/webapp7/releases/tag/v0.7.2) · [MIT](LICENSE) · [![CI](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml/badge.svg)](https://github.com/Technoetic/webapp7/actions/workflows/ci.yml)
 
-<a name="what-changes"></a>
+<!-- md-viz:start:open-tab-demo -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/art/mdviz.ko.open-tab-demo-dark.svg">
+  <img src="docs/art/mdviz.ko.open-tab-demo.svg" width="640" alt="배포 중 열린 탭에서 T-1 초안이 새 버전까지 유지되는 흐름. examples/starter에서 v1.0.0의 /tickets/T-1 화면에 메모를 입력하면 sessionStorage의 draft:ticket:T-1에 저장된다. v1.1.0 배포 뒤 강제 새로고침 없이 /version.json으로 변경을 0.3초 한도로 감지하고, /summary로 이동할 때 v1.1.0으로 전환한 뒤 복귀하면 초안을 복원한다">
+</picture>
+<!-- md-viz:end:open-tab-demo -->
+
+[무엇이 달라지나](#무엇이-달라지나) · [설치](#설치) · [쓰는 법](#쓰는-법) · [일곱 가지 규칙](#일곱-가지-규칙) · [측정 결과](#측정-결과) · [배포 전 확인](#배포하기-전에-확인하기) · [다른 대안](#다른-것이-나은-때) · [한계와 안전](#한계와-안전) <a name="what-changes"></a>
 
 ## 무엇이 달라지나
 
-한 에이전트에게 두 가지 웹앱을 각각 여섯 번씩 만들도록 했습니다. 각 과제에서 세 번은 webapp7을 사용했고 세 번은 사용하지 않았습니다. 12개 앱을 브라우저에서 자동으로 검사한 뒤, 같은 모델의 별도 세션 12개에 스킬 사용 여부를 알리지 않고 코드 평가를 맡겼습니다.
+한 에이전트에게 두 가지 웹앱을 각각 여섯 번씩(webapp7 있음 3회, 없음 3회) 만들게 한 뒤, 12개 앱을 브라우저로 자동 검사하고 같은 모델의 별도 세션 12개에 스킬 사용 여부를 알리지 않고 코드 평가를 맡겼습니다.
 
 <!-- numbers: short -->
 | 앱 12개, 같은 에이전트 | webapp7 0.7.0 있음 | 없음 |
@@ -24,41 +30,32 @@
 | 에이전트가 쓴 시간 | 5.0–14.9분 | **3.3–8.4분** |
 <!-- /numbers -->
 
-webapp7을 적용한 앱 6개는 다섯 가지 동작 검사에 모두 통과했습니다. 개발 시간은 더 길었고, 코드가 간결한지 묻는 항목에서는 점수가 낮았습니다.
-
-다만 0.7.0을 적용한 6개 앱 모두 파일 링크를 열거나 브라우저의 기본 방식으로 폼을 제출하면 ‘이 주소에는 화면이 없습니다’라는 오류가 났습니다. 처음에는 이 두 동작을 검사하지 않았습니다. 0.7.1에서 안내서를 수정한 뒤 새로 만든 앱 6개는 일곱 가지 동작을 모두 통과했습니다. 코드는 약 20% 길어졌고 별도의 코드 평가는 하지 않았습니다. [측정 결과](#측정-결과) · [측정 방법과 원자료(영문)](evals/README.md)
-
-<a name="install"></a>
+webapp7을 적용한 앱 6개는 위 다섯 가지 동작 검사에 모두 통과했지만 개발 시간은 더 길고 간결성 점수는 낮았습니다. 다만 0.7.0 앱 6개 모두 파일 링크를 열거나 브라우저 기본 방식으로 폼을 제출하면 ‘이 주소에는 화면이 없습니다’ 오류가 났습니다. 처음에는 이 두 동작을 검사하지 않았고, 0.7.1에서 안내서를 수정한 뒤 새로 만든 앱 6개는 일곱 가지 동작을 모두 통과했습니다(코드 약 20% 증가, 별도 코드 평가 없음). [측정 결과](#측정-결과) · [측정 방법과 원자료(영문)](evals/README.md) <a name="install"></a>
 
 ## 설치
 
 **Claude Code**
-
 ```sh
 claude plugin marketplace add Technoetic/webapp7
 claude plugin install webapp7@technoetic-webapp7
 ```
 
 **Codex**
-
 ```sh
 codex plugin marketplace add Technoetic/webapp7
 codex plugin add webapp7@technoetic-webapp7
 ```
 
 **Antigravity CLI**
-
 ```sh
 agy plugin install https://github.com/Technoetic/webapp7/tree/v0.7.2/plugins/webapp7
 ```
 
-Claude Code와 Codex에서는 첫 번째 명령의 저장소 이름에 `Technoetic/webapp7@v0.7.2`를 지정하면 이 버전으로 고정할 수 있습니다. 플러그인은 텍스트 파일 13개와 아이콘 1개로 구성됩니다. 별도 실행 프로그램이나 패키지, 계정이 필요 없고 플러그인 자체는 데이터를 전송하지 않습니다.
-
-<a name="use"></a>
+Claude Code와 Codex에서는 첫 번째 명령의 저장소 이름에 `Technoetic/webapp7@v0.7.2`를 지정하면 이 버전으로 고정할 수 있습니다. 플러그인은 텍스트 파일 13개와 아이콘 1개로 구성됩니다. 별도 실행 프로그램·패키지·계정이 필요 없고 플러그인 자체는 데이터를 전송하지 않습니다. <a name="use"></a>
 
 ## 쓰는 법
 
-웹앱 제작·수정·검토를 요청하면 에이전트가 스킬을 자동으로 선택합니다. 직접 지정하려면 아래 예시처럼 스킬 이름을 붙이세요.
+웹앱 제작·수정·검토를 요청하면 에이전트가 스킬을 자동으로 선택합니다. 직접 지정하려면 아래처럼 스킬 이름을 붙이세요.
 
 | 에이전트 | 예 |
 |---|---|
@@ -66,9 +63,7 @@ Claude Code와 Codex에서는 첫 번째 명령의 저장소 이름에 `Technoet
 | Codex | `$webapp7:webapp7 이 앱의 라우팅을 검토만 하고 고치지는 마` |
 | Antigravity CLI | `/webapp7 열려 있는 탭이 새 판을 알아차리게 해 줘` |
 
-작은 수정은 [스킬 안내서](plugins/webapp7/skills/webapp7/SKILL.md)만 참고하면 됩니다. 새 웹앱을 만들 때는 화면이 세 개인 [예제의 주요 코드](plugins/webapp7/skills/webapp7/references/starter.md)를 활용합니다. [전체 예제](examples/starter/)는 약 500줄이며 외부 패키지 없이 실행됩니다. `examples/starter`에서 `node build.mjs`와 `node server.mjs`를 차례로 실행한 뒤 http://127.0.0.1:3000 을 여세요.
-
-<a name="the-seven-rules"></a>
+작은 수정은 [스킬 안내서](plugins/webapp7/skills/webapp7/SKILL.md)만 참고하면 됩니다. 새 웹앱을 만들 때는 화면이 세 개인 [예제의 주요 코드](plugins/webapp7/skills/webapp7/references/starter.md)를 활용합니다. [전체 예제](examples/starter/)는 약 500줄이며 외부 패키지 없이 실행됩니다. `examples/starter`에서 `node build.mjs`와 `node server.mjs`를 차례로 실행한 뒤 http://127.0.0.1:3000 을 여세요. <a name="the-seven-rules"></a>
 
 ## 일곱 가지 규칙
 
@@ -82,9 +77,7 @@ Claude Code와 Codex에서는 첫 번째 명령의 저장소 이름에 `Technoet
 | 6 | 열려 있는 탭에도 새 버전 반영 | 쓰던 글을 유지하면서 다음 화면에서 새 버전으로 전환한다 |
 | 7 | 필요할 때 iPhone·Android 홈 화면에 설치 지원 | 홈 화면에서 실행해도 새 버전을 사용할 수 있다 |
 
-기존 프로젝트에서는 라우터, 컴포넌트, 스타일을 유지하고 [프레임워크가 제공하는 기능](plugins/webapp7/skills/webapp7/references/frameworks.md)을 먼저 활용합니다.
-
-<a name="how-an-open-tab-gets-the-new-version"></a>
+기존 프로젝트에서는 라우터, 컴포넌트, 스타일을 유지하고 [프레임워크가 제공하는 기능](plugins/webapp7/skills/webapp7/references/frameworks.md)을 먼저 활용합니다. <a name="how-an-open-tab-gets-the-new-version"></a>
 
 ### 열려 있던 탭이 새 판을 받는 방법
 
@@ -98,9 +91,7 @@ flowchart TD
     C --> E[작성 중이던 글을 복원]
 ```
 
-이전 버전으로 되돌릴 때도 같은 방식으로 작동합니다. 예제 앱은 새 버전이 준비되면 화면 아래에 알림을 표시합니다. 사용자가 직접 새로고침할 필요는 없습니다. [직접 확인하는 방법](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks)
-
-<a name="measured"></a>
+이전 버전으로 되돌릴 때도 같은 방식으로 작동합니다. 예제 앱은 새 버전이 준비되면 화면 아래에 알림을 표시하며, 사용자가 직접 새로고침할 필요는 없습니다. [직접 확인하는 방법](plugins/webapp7/skills/webapp7/references/webapp-principles.md#acceptance-checks) <a name="measured"></a>
 
 ## 측정 결과
 
@@ -116,7 +107,15 @@ flowchart TD
 둘 다 심사자 12명의 95% 구간입니다.
 <!-- /numbers -->
 
-맨 위 표에 없는 측정값입니다.
+<!-- md-viz:start:eval-pass -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/art/mdviz.ko.eval-pass-dark.svg">
+  <img src="docs/art/mdviz.ko.eval-pass.svg" width="640" alt="0.7.1은 기본 10개와 파일·폼 검사 모두 100%. 통과율(%), 길수록 좋음 · 그룹당 앱 6개(총 18개). 기본 10개 검사: 0.7.1 60/60, 0.7.0 60/60, 없음 22/60; 파일 링크 열기: 0.7.1 6/6, 0.7.0 0/6, 없음 1/6; 브라우저 폼 제출: 0.7.1 6/6, 0.7.0 0/6, 없음 6/6">
+</picture>
+<!-- md-viz:end:eval-pass -->
+
+<details>
+<summary>서버 응답·코드량·비용 세부 측정표 (앱 12개)</summary>
 
 <!-- numbers: full -->
 | 앱 12개, 같은 에이전트 | webapp7 0.7.0 있음 | 없음 |
@@ -133,17 +132,22 @@ flowchart TD
 | 큰 앱: 시험을 뺀 코드 줄 수 | 922–1,077 | 1,022–1,161 |
 <!-- /numbers -->
 
-12개 앱 모두 주소로 각 화면을 바로 열 수 있었습니다. 뒤늦게 도착한 응답은 무시했고, 저장 버튼을 두 번 눌러도 한 번만 저장했습니다. 없는 파일을 요청하면 404를 반환했고, 서버를 다시 시작한 뒤에도 저장한 내용이 남았습니다.
+</details>
 
-**결과를 해석할 때 유의할 점**
+12개 앱 모두 주소로 각 화면을 바로 열 수 있었고, 뒤늦게 도착한 응답은 무시했으며, 저장 버튼을 두 번 눌러도 한 번만 저장했고, 없는 파일 요청은 404를 반환했으며, 서버 재시작 뒤에도 저장한 내용이 남았습니다.
 
-프레임워크 없이 한 언어와 한 모델(Claude Opus 5.6)로 만든 앱 12개를 비교했습니다. 검사 항목은 이 스킬의 규칙에서 뽑았습니다. 같은 모델로 코드를 평가한 12개 세션 중 10개는 맡은 앱 네 개 중 두 개가 비슷하다는 점을 알아차렸습니다. 위 구간은 평가자 간 편차를 나타내며, 새 앱에서도 같은 결과가 나온다고 보장하지 않습니다. 첫 번째 시도에서는 미리 정한 간결성 기준을 충족하지 못했고 위 표는 두 번째 결과입니다. [두 차례의 평가와 한계(영문)](evals/README.md)
-
-<a name="check-a-deployment-before-it-goes-live"></a>
+**결과를 해석할 때 유의할 점:** 프레임워크 없이 한 언어와 한 모델(Claude Opus 5.6)로 만든 앱 12개를 비교했습니다. 검사 항목은 이 스킬의 규칙에서 뽑았습니다. 같은 모델로 코드를 평가한 12개 세션 중 10개는 맡은 앱 네 개 중 두 개가 비슷하다는 점을 알아차렸습니다. 위 구간은 평가자 간 편차를 나타내며, 새 앱에서도 같은 결과가 나온다고 보장하지 않습니다. 첫 번째 시도에서는 미리 정한 간결성 기준을 충족하지 못했고 위 표는 두 번째 결과입니다. [두 차례의 평가와 한계(영문)](evals/README.md) <a name="check-a-deployment-before-it-goes-live"></a>
 
 ## 배포하기 전에 확인하기
 
-[`cachekit`](cachekit/README.md)은 배포 절차에 추가할 수 있는 별도 검증 도구입니다. 시험 서버에서 현재 버전과 다음 버전을 비교하고, 실제 브라우저 탭을 열어 둔 채 배포와 롤백을 재현합니다. 탭의 버전 전환, 작성 중인 글의 보존, 진행 중인 저장의 완료를 확인합니다. 통과하면 종료 코드 0을 반환하고 실패하면 원인을 알려 줍니다.
+[`cachekit`](cachekit/README.md)은 배포 절차에 추가할 수 있는 별도 검증 도구입니다. 시험 서버에서 현재 버전과 다음 버전을 비교하고, 실제 브라우저 탭을 열어 둔 채 배포와 롤백을 재현합니다. 탭의 버전 전환, 작성 중인 글의 보존, 진행 중인 저장의 완료를 확인해 통과하면 종료 코드 0을, 실패하면 원인을 반환합니다.
+
+<!-- md-viz:start:cachekit-flow -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/art/mdviz.ko.cachekit-flow-dark.svg">
+  <img src="docs/art/mdviz.ko.cachekit-flow.svg" width="640" alt="cachekit 배포 전 4단계 검증. gate.py pin: 로컬 JS·CSS 해시 고정, 최대 1,000개; HTTP 정책 대조: no-cache·ETag·이전 판 보존, 서버 3대; 실제 브라우저 리허설: 갱신·롤백·초안·저장·3초 지연, 11+7 검사; gate.py verify">
+</picture>
+<!-- md-viz:end:cachekit-flow -->
 
 ```yaml
 - uses: Technoetic/webapp7@v0.7.2
@@ -153,9 +157,7 @@ flowchart TD
     rollback: http://127.0.0.1:4103
 ```
 
-Python 3.11, Node.js 22와 Chrome·Edge·Firefox·Safari 중 하나가 필요합니다. GitHub Actions 실행 환경에서 예제 앱을 그대로 시험할 수 있습니다. [예제 앱으로 따라 하기(영문)](cachekit/README.md#all-steps-with-the-starter-app)
-
-<a name="when-to-use-something-else"></a>
+Python 3.11, Node.js 22와 Chrome·Edge·Firefox·Safari 중 하나가 필요합니다. GitHub Actions 실행 환경에서 예제 앱을 그대로 시험할 수 있습니다. [예제 앱으로 따라 하기(영문)](cachekit/README.md#all-steps-with-the-starter-app) <a name="when-to-use-something-else"></a>
 
 ## 다른 것이 나은 때
 
@@ -166,7 +168,6 @@ Python 3.11, Node.js 22와 Chrome·Edge·Firefox·Safari 중 하나가 필요합
 | 네트워크 없이 쓰는 앱 | [Workbox](https://developer.chrome.com/docs/workbox)나 번들러의 PWA 플러그인. 규칙 7로 확인합니다 |
 | 보기 좋은 디자인 | 디자인 스킬. webapp7은 취향을 다루지 않습니다 |
 | 브라우저에서 하는 일반 시험 | [Playwright](https://playwright.dev/). `cachekit`은 배포만 압니다 |
-
 <a name="limits-and-safety"></a>
 
 ## 한계와 안전
@@ -174,9 +175,7 @@ Python 3.11, Node.js 22와 Chrome·Edge·Firefox·Safari 중 하나가 필요합
 - 에이전트가 규칙을 빠뜨릴 수 있습니다. 확인 목록을 실행하도록 요청하고 결과를 검토하세요.
 - 예제 앱은 Chrome·Edge 123, Firefox 124, Safari 17.5부터 지원합니다. 로그인 기능은 없습니다. 두 사람이 같은 기록을 수정하면 별도 알림 없이 마지막 저장 내용이 남습니다. 저장하지 않은 초안이 있는 상태에서 기록을 다시 열 때만 두 글을 함께 보여 줍니다.
 - 프레임워크와 호스팅 정보의 확인일은 2026-12-23입니다. 이후 변경 사항은 반영되지 않았을 수 있습니다.
-- `cachekit`은 다른 지역의 CDN, 모바일 기기, 로그인한 세션까지 검사하지 않습니다. 앱의 코드를 실행하므로 신뢰할 수 있는 코드에만 사용하세요. [자세한 내용(영문)](SECURITY.md)
-
-<a name="develop"></a>
+- `cachekit`은 다른 지역의 CDN, 모바일 기기, 로그인한 세션까지 검사하지 않습니다. 앱의 코드를 실행하므로 신뢰할 수 있는 코드에만 사용하세요. [자세한 내용(영문)](SECURITY.md) <a name="develop"></a>
 
 ## 개발
 
@@ -189,9 +188,7 @@ CI는 Linux·Windows·macOS에서 Python 3.11–3.15, Node.js 22–26으로 테�
 | [`cachekit`](cachekit/) | 배포 확인 프로그램 |
 | [`evals`](evals/) | 비교 자료: 요구서, 프로그램, 원자료 |
 
-`tools/build_cache_release.py`는 실행 환경이 달라도 바이트 단위로 동일한 배포 파일을 만듭니다. 내려받은 파일은 `gh release verify-asset v0.7.2 파일 --repo Technoetic/webapp7`과 `gh attestation verify 파일 --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.2`로 확인합니다.
-
-<a name="origin-and-license"></a>
+`tools/build_cache_release.py`는 실행 환경이 달라도 바이트 단위로 동일한 배포 파일을 만듭니다. 내려받은 파일은 `gh release verify-asset v0.7.2 파일 --repo Technoetic/webapp7`과 `gh attestation verify 파일 --repo Technoetic/webapp7 --source-ref refs/tags/v0.7.2`로 확인합니다. <a name="origin-and-license"></a>
 
 ## 출처와 라이선스
 

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 416" font-size="18" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Malgun Gothic', sans-serif">
+<!-- md-viz svg light -->
+  <title>배포 중 열린 탭에서 T-1 초안이 새 버전까지 유지되는 흐름</title>
+  <desc>examples/starter에서 v1.0.0의 /tickets/T-1 화면에 메모를 입력하면 sessionStorage의 draft:ticket:T-1에 저장된다. v1.1.0 배포 뒤 강제 새로고침 없이 /version.json으로 변경을 0.3초 한도로 감지하고, /summary로 이동할 때 v1.1.0으로 전환한 뒤 복귀하면 초안을 복원한다.</desc>
+  <rect width="640" height="416" rx="12" fill="#ffffff"/>
+  <g fill="#59636e">
+    <text x="16" y="28">열린 탭 (examples/starter)</text>
+    <text x="352" y="28">앱 내부 처리</text>
+  </g>
+  <g fill="#f6f8fa" stroke="#d1d9e0">
+    <rect x="16" y="44" width="308" height="104" rx="8"/>
+    <rect x="16" y="168" width="308" height="104" rx="8"/>
+    <rect x="16" y="292" width="308" height="108" rx="8"/>
+  </g>
+  <rect x="16" y="44" width="6" height="104" rx="3" fill="#0969da"/>
+  <rect x="16" y="168" width="6" height="104" rx="3" fill="#f47230"/>
+  <rect x="16" y="292" width="6" height="108" rx="3" fill="#1a7f37"/>
+  <rect x="34" y="84" width="278" height="48" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+  <rect x="34" y="356" width="278" height="34" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+  <rect x="352" y="44" width="272" height="104" rx="8" fill="#ddf4ff" stroke="#0969da"/>
+  <rect x="352" y="168" width="272" height="104" rx="8" fill="#fff1e5" stroke="#f47230"/>
+  <rect x="352" y="292" width="272" height="108" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+  <g fill="none" stroke-width="2">
+    <path d="M324 96H346" stroke="#0969da"/>
+    <path d="M324 220H346" stroke="#f47230"/>
+    <path d="M324 346H346" stroke="#1a7f37"/>
+    <path d="M170 148V163M170 272V287" stroke="#59636e"/>
+  </g>
+  <polygon points="351,96 343,91 343,101" fill="#0969da"/>
+  <polygon points="351,220 343,215 343,225" fill="#f47230"/>
+  <polygon points="351,346 343,341 343,351" fill="#1a7f37"/>
+  <polygon points="170,167 165,159 175,159" fill="#59636e"/>
+  <polygon points="170,291 165,283 175,283" fill="#59636e"/>
+  <g fill="#1f2328" font-weight="600">
+    <text x="34" y="72">1. /tickets/T-1 · v1.0.0</text>
+    <text x="34" y="196">2. v1.1.0 배포됨 (탭 유지)</text>
+    <text x="34" y="320">3. /summary → 복귀</text>
+  </g>
+  <g fill="#1f2328">
+    <text x="46" y="115">“새 케이블 도착, 곧 연결”</text>
+    <text x="34" y="226">강제 새로고침 없음 · 초안 유지</text>
+    <text x="46" y="379">“새 케이블 도착, 곧 연결”</text>
+  </g>
+  <g fill="#59636e">
+    <text x="34" y="255">하단 알림: 새 판이 준비됨</text>
+  </g>
+  <text x="34" y="346" fill="#1a7f37" font-weight="600">v1.1.0 새 판으로 전환</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="366" y="74" fill="#0969da" font-weight="600">sessionStorage</text>
+    <text x="366" y="102" fill="#1f2328">draft:ticket:T-1</text>
+    <text x="366" y="198" fill="#1f2328" font-weight="600">/version.json</text>
+    <text x="366" y="350" fill="#1f2328">draft:ticket:T-1</text>
+  </g>
+  <text x="366" y="130" fill="#59636e">입력 즉시 초안 저장</text>
+  <text x="366" y="226" fill="#1f2328">buildId 변경 감지</text>
+  <text x="366" y="254" fill="#59636e">0.3초 한도 · 저장 중 보류</text>
+  <text x="366" y="322" fill="#1a7f37" font-weight="600">초안 복원 + 판 전환</text>
+  <text x="366" y="378" fill="#59636e">저장 완료 시에만 삭제</text>
+</svg>
